@@ -23,6 +23,15 @@ LocaleConfig.defaultLocale = "nl";
 
 export default function ProfileCalendar({ events, selectedDate, onSelectDate }) {
 	const [visibleMonth, setVisibleMonth] = useState("2026-11-01");
+
+	const changeMonth = (monthOffset) => {
+		const [year, month] = visibleMonth.slice(0, 7).split("-").map(Number);
+		const nextDate = new Date(year, month - 1 + monthOffset, 1);
+		const nextMonth = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, "0")}-01`;
+		setVisibleMonth(nextMonth);
+		if (selectedDate) onSelectDate(null);
+	};
+
 	const markedDates = useMemo(() => {
 		const marks = {};
 
