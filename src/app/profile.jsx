@@ -1,7 +1,7 @@
-import ProfileCalendar from "@/components/ProfileCalendar";
+import ProfileCalendar from "@/components/profilecalender";
+import SmallHeader, { smallHeaderHeight } from "@/components/smallheader";
 import { Ionicons } from "@expo/vector-icons";
 import * as Calendar from "expo-calendar";
-import { Link } from "expo-router";
 import { useState } from "react";
 import {
 	Alert,
@@ -17,7 +17,6 @@ const MONTHS_SHORT = [
 	"JUL", "AUG", "SEP", "OKT", "NOV", "DEC",
 ];
 
-// Matches the fields your Laravel API returns so swapping to fetch() later is seamless
 const MOCK_EVENTS = [
 	{
 		event_id: "1",
@@ -78,153 +77,136 @@ export default function ProfileScreen() {
 	}
 
 	return (
-		<ScrollView
-			style={styles.container}
-			contentContainerStyle={styles.content}
-			showsVerticalScrollIndicator={false}
-		>
-			{/* Header */}
-			<View style={styles.header}>
-				<Text style={styles.pageTitle}>Profile</Text>
-				<Link href="/settings" asChild>
-					<TouchableOpacity style={styles.iconButton}>
-						<Ionicons name="settings-outline" size={24} color="#1EFF00" />
-					</TouchableOpacity>
-				</Link>
-			</View>
+		<View style={styles.screen}>
+			<SmallHeader title="Profile" />
 
-			{/* Avatar & User Info */}
-			<View style={styles.profileSection}>
-				<View style={styles.avatarWrapper}>
-					<View style={styles.avatarPlaceholder} />
-					<TouchableOpacity style={styles.editBadge}>
-						<Ionicons name="pencil" size={14} color="#1A1A1E" />
+			<ScrollView
+				style={styles.container}
+				contentContainerStyle={styles.content}
+				showsVerticalScrollIndicator={false}
+			>
+				{/* Avatar & User Info */}
+				<View style={styles.profileSection}>
+					<View style={styles.avatarWrapper}>
+						<View style={styles.avatarPlaceholder} />
+						<TouchableOpacity style={styles.editBadge}>
+							<Ionicons name="pencil" size={14} color="#1A1A1E" />
+						</TouchableOpacity>
+					</View>
+					<Text style={styles.userName}>Nathan Wouters</Text>
+					<Text style={styles.userCity}>Molenbeek</Text>
+				</View>
+
+				{/* Interactieve Kalender */}
+				<ProfileCalendar
+					events={tabEvents}
+					selectedDate={selectedDate}
+					onSelectDate={setSelectedDate}
+				/>
+
+				{/* Tabs: Upcoming / Saved */}
+				<View style={styles.tabRow}>
+					<TouchableOpacity
+						style={[styles.tabButton, activeTab === "upcoming" && styles.tabButtonActive]}
+						onPress={() => {
+							setActiveTab("upcoming");
+							setSelectedDate(null);
+						}}
+					>
+						<Text
+							style={[
+								styles.tabText,
+								activeTab === "upcoming" && styles.tabTextActive,
+							]}
+						>
+							Upcoming
+						</Text>
+					</TouchableOpacity>
+
+					<TouchableOpacity
+						style={[styles.tabButton, activeTab === "saved" && styles.tabButtonActive]}
+						onPress={() => {
+							setActiveTab("saved");
+							setSelectedDate(null);
+						}}
+					>
+						<Text
+							style={[
+								styles.tabText,
+								activeTab === "saved" && styles.tabTextActive,
+							]}
+						>
+							Saved
+						</Text>
 					</TouchableOpacity>
 				</View>
-				<Text style={styles.userName}>Nathan Wouters</Text>
-				<Text style={styles.userCity}>Molenbeek</Text>
-			</View>
 
-			{/* Interactieve Kalender */}
-			<ProfileCalendar
-				events={tabEvents}
-				selectedDate={selectedDate}
-				onSelectDate={setSelectedDate}
-			/>
-
-			{/* Tabs: Upcoming / Saved */}
-			<View style={styles.tabRow}>
-				<TouchableOpacity
-					style={[styles.tabButton, activeTab === "upcoming" && styles.tabButtonActive]}
-					onPress={() => {
-						setActiveTab("upcoming");
-						setSelectedDate(null);
-					}}
-				>
-					<Text
-						style={[
-							styles.tabText,
-							activeTab === "upcoming" && styles.tabTextActive,
-						]}
-					>
-						Upcoming
-					</Text>
-				</TouchableOpacity>
-
-				<TouchableOpacity
-					style={[styles.tabButton, activeTab === "saved" && styles.tabButtonActive]}
-					onPress={() => {
-						setActiveTab("saved");
-						setSelectedDate(null);
-					}}
-				>
-					<Text
-						style={[
-							styles.tabText,
-							activeTab === "saved" && styles.tabTextActive,
-						]}
-					>
-						Saved
-					</Text>
-				</TouchableOpacity>
-			</View>
-
-			{/* Actieve datumfilter badge */}
-			{selectedDate && (
-				<View style={styles.filterBar}>
-					<Text style={styles.filterText}>Datum: {selectedDate}</Text>
-					<TouchableOpacity onPress={() => setSelectedDate(null)}>
-						<Text style={styles.clearFilterText}>Toon alles</Text>
-					</TouchableOpacity>
-				</View>
-			)}
-
-			{/* Event lijst */}
-			<View style={styles.eventList}>
-				{visibleEvents.length === 0 ? (
-					<Text style={styles.emptyText}>Geen activiteiten op deze datum.</Text>
-				) : (
-					visibleEvents.map((event) => {
-						const { day, month, time } = formatEventDate(event.start_date);
-						return (
-							<View key={event.event_id} style={styles.eventCard}>
-								<View style={styles.dateBox}>
-									<Text style={styles.dateDay}>{day}</Text>
-									<Text style={styles.dateMonth}>{month}</Text>
-								</View>
-
-								<View style={styles.eventInfo}>
-									<Text style={styles.eventTitle}>{event.title}</Text>
-									<Text style={styles.eventMeta}>
-										{event.location_name} | {time}
-									</Text>
-								</View>
-
-								{activeTab === "upcoming" && (
-									<View style={styles.goingBadge}>
-										<Text style={styles.goingText}>✓ Going</Text>
-									</View>
-								)}
-
-								<TouchableOpacity
-									style={styles.calendarExportButton}
-									onPress={() => handleExportToCalendar(event)}
-									accessibilityLabel="Zet in agenda"
-								>
-									<Ionicons name="calendar-outline" size={18} color="#1EFF00" />
-								</TouchableOpacity>
-							</View>
-						);
-					})
+				{/* Actieve datumfilter badge */}
+				{selectedDate && (
+					<View style={styles.filterBar}>
+						<Text style={styles.filterText}>Datum: {selectedDate}</Text>
+						<TouchableOpacity onPress={() => setSelectedDate(null)}>
+							<Text style={styles.clearFilterText}>Toon alles</Text>
+						</TouchableOpacity>
+					</View>
 				)}
-			</View>
-		</ScrollView>
+
+				{/* Event lijst */}
+				<View style={styles.eventList}>
+					{visibleEvents.length === 0 ? (
+						<Text style={styles.emptyText}>Geen activiteiten op deze datum.</Text>
+					) : (
+						visibleEvents.map((event) => {
+							const { day, month, time } = formatEventDate(event.start_date);
+							return (
+								<View key={event.event_id} style={styles.eventCard}>
+									<View style={styles.dateBox}>
+										<Text style={styles.dateDay}>{day}</Text>
+										<Text style={styles.dateMonth}>{month}</Text>
+									</View>
+
+									<View style={styles.eventInfo}>
+										<Text style={styles.eventTitle}>{event.title}</Text>
+										<Text style={styles.eventMeta}>
+											{event.location_name} | {time}
+										</Text>
+									</View>
+
+									{activeTab === "upcoming" && (
+										<View style={styles.goingBadge}>
+											<Text style={styles.goingText}>✓ Going</Text>
+										</View>
+									)}
+
+									<TouchableOpacity
+										style={styles.calendarExportButton}
+										onPress={() => handleExportToCalendar(event)}
+										accessibilityLabel="Zet in agenda"
+									>
+										<Ionicons name="calendar-outline" size={18} color="#1EFF00" />
+									</TouchableOpacity>
+								</View>
+							);
+						})
+					)}
+				</View>
+			</ScrollView>
+		</View>
 	);
 }
 
 const styles = StyleSheet.create({
-	container: {
+	screen: {
 		flex: 1,
 		backgroundColor: "#3B3B40",
 	},
+	container: {
+		flex: 1,
+	},
 	content: {
-		paddingTop: 60,
+		paddingTop: smallHeaderHeight + 20,
 		paddingHorizontal: 20,
 		paddingBottom: 110,
-	},
-	header: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		marginBottom: 20,
-	},
-	pageTitle: {
-		fontSize: 28,
-		fontFamily: "Poppins-Bold",
-		color: "#FFFFFF",
-	},
-	iconButton: {
-		padding: 6,
 	},
 	profileSection: {
 		alignItems: "center",

@@ -80,8 +80,8 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 				firstDay={1}
 				enableSwipeMonths
 				disableMonthChange={false}
-				onPressArrowLeft={(subtractMonth) => subtractMonth?.()}
-				onPressArrowRight={(addMonth) => addMonth?.()}
+				onPressArrowLeft={() => changeMonth(-1)}
+				onPressArrowRight={() => changeMonth(1)}
 				onMonthChange={(month) => {
 					const nextMonth = `${month.year}-${String(month.month).padStart(2, "0")}-01`;
 					setVisibleMonth(nextMonth);
