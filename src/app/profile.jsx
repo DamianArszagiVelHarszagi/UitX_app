@@ -1,7 +1,8 @@
 import ProfileCalendar from "@/components/profilecalender";
-import SmallHeader, { smallHeaderHeight } from "@/components/smallheader";
+import SmallHeader from "@/components/smallheader";
 import { Ionicons } from "@expo/vector-icons";
 import * as Calendar from "expo-calendar";
+import { Image } from "expo-image";
 import { useState } from "react";
 import {
 	Alert,
@@ -11,6 +12,7 @@ import {
 	TouchableOpacity,
 	View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const MONTHS_SHORT = [
 	"JAN", "FEB", "MRT", "APR", "MEI", "JUN",
@@ -48,16 +50,26 @@ function formatEventDate(isoString) {
 }
 
 export default function ProfileScreen() {
+	const insets = useSafeAreaInsets();
 	const [activeTab, setActiveTab] = useState("upcoming");
 	const [selectedDate, setSelectedDate] = useState(null);
+	const [events, setEvents] = useState(MOCK_EVENTS);
 
-	const tabEvents = MOCK_EVENTS.filter((event) =>
+	const tabEvents = events.filter((event) =>
 		activeTab === "upcoming" ? event.is_going : event.is_saved
 	);
 
 	const visibleEvents = selectedDate
 		? tabEvents.filter((event) => event.start_date.startsWith(selectedDate))
 		: tabEvents;
+
+	function handleToggleGoing(eventId) {
+		setEvents((prev) =>
+			prev.map((ev) =>
+				ev.event_id === eventId ? { ...ev, is_going: !ev.is_going } : ev
+			)
+		);
+	}
 
 	async function handleExportToCalendar(event) {
 		try {
@@ -76,26 +88,37 @@ export default function ProfileScreen() {
 		}
 	}
 
+
 	return (
 		<View style={styles.screen}>
 			<SmallHeader title="Profile" />
 
 			<ScrollView
 				style={styles.container}
-				contentContainerStyle={styles.content}
+				contentContainerStyle={[
+					styles.content,
+					{ paddingBottom: 140 + insets.bottom },
+				]}
 				showsVerticalScrollIndicator={false}
 			>
 				{/* Avatar & User Info */}
-				<View style={styles.profileSection}>
-					<View style={styles.avatarWrapper}>
-						<View style={styles.avatarPlaceholder} />
-						<TouchableOpacity style={styles.editBadge}>
-							<Ionicons name="pencil" size={14} color="#1A1A1E" />
-						</TouchableOpacity>
-					</View>
-					<Text style={styles.userName}>Nathan Wouters</Text>
-					<Text style={styles.userCity}>Molenbeek</Text>
-				</View>
+		<View style={styles.profileSection}>
+		<View style={styles.avatarWrapper}>
+			<Image
+				source={require("@/assets/images/avatar_placeholder.jpg")}
+				style={styles.avatar}
+				contentFit="cover"
+			/>
+			<TouchableOpacity style={styles.editBadge} accessibilityLabel="Profiel bewerken">
+				<Ionicons name="pencil" size={14} color="#FFFFFF" />
+			</TouchableOpacity>
+	   </View>
+
+	   <View style={styles.userInfo}>
+			<Text style={styles.userName}>Nathan wouters</Text>
+			<Text style={styles.userCity}>Molenbeek</Text>
+	   </View>
+	   </View>
 
 				{/* Interactieve Kalender */}
 				<ProfileCalendar
@@ -104,92 +127,109 @@ export default function ProfileScreen() {
 					onSelectDate={setSelectedDate}
 				/>
 
-				{/* Tabs: Upcoming / Saved */}
-				<View style={styles.tabRow}>
-					<TouchableOpacity
-						style={[styles.tabButton, activeTab === "upcoming" && styles.tabButtonActive]}
-						onPress={() => {
-							setActiveTab("upcoming");
-							setSelectedDate(null);
-						}}
-					>
-						<Text
-							style={[
-								styles.tabText,
-								activeTab === "upcoming" && styles.tabTextActive,
-							]}
-						>
-							Upcoming
-						</Text>
-					</TouchableOpacity>
+{/* Tabs: Upcoming / Saved */}
+<View style={styles.tabContainer}>
+	<TouchableOpacity
+		style={[
+			styles.tabPill,
+			activeTab === "upcoming"
+				? styles.tabPillActive
+				: styles.tabPillInactive,
+		]}
+		onPress={() => {
+			setActiveTab("upcoming");
+			setSelectedDate(null);
+		}}
+	>
+		<Text
+			style={[
+				styles.tabText,
+				activeTab === "upcoming"
+					? styles.tabTextActive
+					: styles.tabTextInactive,
+			]}
+		>
+			Upcoming
+		</Text>
+	</TouchableOpacity>
 
-					<TouchableOpacity
-						style={[styles.tabButton, activeTab === "saved" && styles.tabButtonActive]}
-						onPress={() => {
-							setActiveTab("saved");
-							setSelectedDate(null);
-						}}
-					>
-						<Text
-							style={[
-								styles.tabText,
-								activeTab === "saved" && styles.tabTextActive,
-							]}
-						>
-							Saved
-						</Text>
-					</TouchableOpacity>
-				</View>
+	<TouchableOpacity
+		style={[
+			styles.tabPill,
+			activeTab === "saved" ? styles.tabPillActive : styles.tabPillInactive,
+		]}
+		onPress={() => {
+			setActiveTab("saved");
+			setSelectedDate(null);
+		}}
+	>
+		<Text
+			style={[
+				styles.tabText,
+				activeTab === "saved" ? styles.tabTextActive : styles.tabTextInactive,
+			]}
+		>
+			Saved
+		</Text>
+	</TouchableOpacity>
+</View>
 
-				{/* Actieve datumfilter badge */}
-				{selectedDate && (
-					<View style={styles.filterBar}>
-						<Text style={styles.filterText}>Datum: {selectedDate}</Text>
-						<TouchableOpacity onPress={() => setSelectedDate(null)}>
-							<Text style={styles.clearFilterText}>Toon alles</Text>
-						</TouchableOpacity>
+{/* Actieve datumfilter badge */}
+{selectedDate && (
+	<View style={styles.filterBar}>
+		<Text style={styles.filterText}>Datum: {selectedDate}</Text>
+		<TouchableOpacity onPress={() => setSelectedDate(null)}>
+			<Text style={styles.clearFilterText}>Toon alles</Text>
+		</TouchableOpacity>
+	</View>
+)}
+
+{/* Event lijst */}
+<View style={styles.eventList}>
+	{visibleEvents.length === 0 ? (
+		<Text style={styles.emptyText}>Geen activiteiten op deze datum.</Text>
+	) : (
+		visibleEvents.map((event) => {
+			const { day, month, time } = formatEventDate(event.start_date);
+			return (
+				<View key={event.event_id} style={styles.eventRow}>
+					<View style={styles.dateBox}>
+						<Text style={styles.dateDay}>{day}</Text>
+						<Text style={styles.dateMonth}>{month}</Text>
 					</View>
-				)}
 
-				{/* Event lijst */}
-				<View style={styles.eventList}>
-					{visibleEvents.length === 0 ? (
-						<Text style={styles.emptyText}>Geen activiteiten op deze datum.</Text>
-					) : (
-						visibleEvents.map((event) => {
-							const { day, month, time } = formatEventDate(event.start_date);
-							return (
-								<View key={event.event_id} style={styles.eventCard}>
-									<View style={styles.dateBox}>
-										<Text style={styles.dateDay}>{day}</Text>
-										<Text style={styles.dateMonth}>{month}</Text>
-									</View>
+					<View style={styles.eventInfo}>
+						<Text style={styles.eventTitle}>{event.title}</Text>
+						<Text style={styles.eventMeta}>
+							{event.location_name} | {time}
+						</Text>
+					</View>
 
-									<View style={styles.eventInfo}>
-										<Text style={styles.eventTitle}>{event.title}</Text>
-										<Text style={styles.eventMeta}>
-											{event.location_name} | {time}
-										</Text>
-									</View>
-
-									{activeTab === "upcoming" && (
-										<View style={styles.goingBadge}>
-											<Text style={styles.goingText}>✓ Going</Text>
-										</View>
-									)}
-
-									<TouchableOpacity
-										style={styles.calendarExportButton}
-										onPress={() => handleExportToCalendar(event)}
-										accessibilityLabel="Zet in agenda"
-									>
-										<Ionicons name="calendar-outline" size={18} color="#1EFF00" />
-									</TouchableOpacity>
-								</View>
-							);
-						})
-					)}
+					<TouchableOpacity
+						style={[
+							styles.goingButton,
+							event.is_going
+								? styles.goingButtonActive
+								: styles.goingButtonInactive,
+						]}
+						onPress={() => handleToggleGoing(event.event_id)}
+					>
+						<Text
+							style={[
+								styles.goingButtonText,
+								event.is_going
+									? styles.goingButtonTextActive
+									: styles.goingButtonTextInactive,
+							]}
+						>
+							{event.is_going ? "✓ Going" : "Ik ga"}
+						</Text>
+					</TouchableOpacity>
 				</View>
+			);
+		})
+	)}
+</View>
 			</ScrollView>
 		</View>
 	);
@@ -204,155 +244,205 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	content: {
-		paddingTop: smallHeaderHeight + 20,
 		paddingHorizontal: 20,
 		paddingBottom: 110,
 	},
 	profileSection: {
+		flexDirection: "row",
 		alignItems: "center",
+		gap: 18,
 		marginBottom: 24,
 	},
 	avatarWrapper: {
 		position: "relative",
-		marginBottom: 12,
 	},
-	avatarPlaceholder: {
-		width: 96,
-		height: 96,
-		borderRadius: 48,
+	avatar: {
+		width: 88,
+		height: 88,
+		borderRadius: 44,
 		backgroundColor: "#5A5A62",
-		borderWidth: 2,
-		borderColor: "#2E0F78",
 	},
 	editBadge: {
 		position: "absolute",
 		bottom: 0,
 		right: 0,
-		width: 30,
-		height: 30,
-		borderRadius: 15,
+		width: 28,
+		height: 28,
+		borderRadius: 14,
 		backgroundColor: "#1EFF00",
+		borderWidth: 2,
+		borderColor: "#FFFFFF",
 		alignItems: "center",
 		justifyContent: "center",
 	},
+	userInfo: {
+		flex: 1,
+		justifyContent: "center",
+		gap: 4,
+	},
 	userName: {
-		fontSize: 20,
-		fontFamily: "Poppins-Bold",
+		fontSize: 22,
+		fontFamily: "Reservation-Wide",
+		fontWeight: "bold",
 		color: "#FFFFFF",
 	},
 	userCity: {
-		fontSize: 14,
-		fontFamily: "Poppins-Regular",
-		color: "#C7C7CC",
+		fontSize: 16,
+		fontFamily: "Roboto",
+		color: "#E0E0E5",
 	},
-	tabRow: {
+	tabContainer: {
 		flexDirection: "row",
-		borderBottomWidth: 1,
-		borderColor: "#525259",
-		marginBottom: 16,
+		backgroundColor: "#2E0F78",
+		borderRadius: 999,
+		padding: 6,
+		gap: 40,
+		marginBottom: 18,
 	},
-	tabButton: {
+	tabPill: {
 		flex: 1,
 		paddingVertical: 10,
+		borderRadius: 999,
 		alignItems: "center",
-		borderBottomWidth: 2,
-		borderBottomColor: "transparent",
+		justifyContent: "center",
 	},
-	tabButtonActive: {
-		borderBottomColor: "#1EFF00",
+	tabPillActive: {
+		backgroundColor: "#3B3B40",
+		borderWidth: 1.5,
+		borderColor: "#1EFF00",
+	},
+	tabPillInactive: {
+		backgroundColor: "#1EFF00",
 	},
 	tabText: {
-		fontSize: 15,
-		fontFamily: "Poppins-Regular",
-		color: "#B0B0B8",
+		fontSize: 16,
+		fontFamily: "Roboto",
 	},
 	tabTextActive: {
-		fontFamily: "Poppins-Bold",
+		color: "#1EFF00",
+		fontWeight: "600",
+	},
+	tabTextInactive: {
 		color: "#FFFFFF",
+		fontWeight: "700",
 	},
 	filterBar: {
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "center",
-		marginBottom: 12,
+		marginBottom: 10,
 	},
 	filterText: {
 		fontSize: 13,
-		fontFamily: "Poppins-Regular",
+		fontFamily: "Roboto",
 		color: "#C7C7CC",
 	},
 	clearFilterText: {
 		fontSize: 13,
-		fontFamily: "Poppins-Bold",
+		fontFamily: "Roboto",
+		fontWeight: "700",
 		color: "#1EFF00",
 	},
 	eventList: {
-		gap: 12,
+		marginTop: 4,
 	},
 	emptyText: {
 		textAlign: "center",
 		fontSize: 14,
-		fontFamily: "Poppins-Regular",
+		fontFamily: "Roboto",
 		color: "#B0B0B8",
 		marginTop: 16,
 	},
-	eventCard: {
+	eventRow: {
 		flexDirection: "row",
 		alignItems: "center",
-		backgroundColor: "#2E0F78",
-		borderRadius: 16,
-		padding: 12,
-		gap: 10,
+		paddingVertical: 16,
+		borderBottomWidth: 1,
+		borderBottomColor: "#6A6A72",
+		gap: 14,
 	},
 	dateBox: {
-		width: 48,
-		height: 48,
-		borderRadius: 12,
-		backgroundColor: "#FFFFFF",
+		width: 58,
+		height: 58,
+		borderRadius: 14,
+		backgroundColor: "#2E0F78",
 		alignItems: "center",
 		justifyContent: "center",
 	},
 	dateDay: {
-		fontSize: 16,
-		fontFamily: "Poppins-Bold",
-		color: "#2E0F78",
-		lineHeight: 18,
+		fontSize: 20,
+		fontFamily: "Roboto",
+		fontWeight: "700",
+		color: "#FFFFFF",
+		lineHeight: 22,
 	},
 	dateMonth: {
-		fontSize: 11,
-		fontFamily: "Poppins-Bold",
-		color: "#2E0F78",
+		fontSize: 12,
+		fontFamily: "Roboto",
+		fontWeight: "600",
+		color: "#FFFFFF",
 	},
 	eventInfo: {
 		flex: 1,
+		gap: 2,
 	},
 	eventTitle: {
-		fontSize: 15,
-		fontFamily: "Poppins-Bold",
+		fontSize: 18,
+		fontFamily: "Roboto",
+		fontWeight: "700",
 		color: "#FFFFFF",
 	},
 	eventMeta: {
+		fontSize: 15,
+		fontFamily: "Roboto",
+		color: "#D5D5DC",
+	},
+	goingOutlineBadge: {
+		paddingHorizontal: 14,
+		paddingVertical: 6,
+		borderRadius: 999,
+		borderWidth: 1.5,
+		borderColor: "#1EFF00",
+		backgroundColor: "transparent",
+	},
+	goingOutlineText: {
 		fontSize: 13,
-		fontFamily: "Poppins-Regular",
-		color: "#D1C9EB",
-	},
-	goingBadge: {
-		paddingHorizontal: 10,
-		paddingVertical: 5,
-		borderRadius: 20,
-		backgroundColor: "#1EFF00",
-	},
-	goingText: {
-		fontSize: 12,
-		fontFamily: "Poppins-Bold",
-		color: "#1A1A1E",
+		fontFamily: "Roboto",
+		fontWeight: "600",
+		color: "#1EFF00",
 	},
 	calendarExportButton: {
 		width: 34,
 		height: 34,
 		borderRadius: 17,
-		backgroundColor: "rgba(30, 255, 0, 0.14)",
+		backgroundColor: "rgba(30, 255, 0, 0.12)",
 		alignItems: "center",
 		justifyContent: "center",
+	},
+	goingButton: {
+		width: 96, // pas deze breedte aan naar wens
+		paddingVertical: 7,
+		borderRadius: 999,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	goingButtonActive: {
+		borderWidth: 1.5,
+		borderColor: "#1EFF00",
+		backgroundColor: "transparent",
+	},
+	goingButtonInactive: {
+		backgroundColor: "#1EFF00",
+	},
+	goingButtonText: {
+		fontSize: 13,
+		fontFamily: "Roboto",
+		fontWeight: "700",
+	},
+	goingButtonTextActive: {
+		color: "#1EFF00",
+	},
+	goingButtonTextInactive: {
+		color: "#FFFFFF",
 	},
 });
