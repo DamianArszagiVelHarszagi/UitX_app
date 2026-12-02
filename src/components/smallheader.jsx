@@ -3,6 +3,7 @@ import { Link, usePathname } from "expo-router";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+
 export const smallHeaderHeight = 110;
 
 export default function SmallHeader({ title }) {
@@ -44,7 +45,6 @@ export default function SmallHeader({ title }) {
 
 const styles = StyleSheet.create({
 	header: {
-		position: "absolute",
 		top: 0,
 		left: 0,
 		right: 0,
@@ -58,7 +58,8 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 20,
 	},
 	title: {
-		fontFamily: "Reservation-Wide",
+		fontFamily: "ClashDisplay-Variable",
+		fontWeight: "bold",
 		fontSize: 50,
 		color: "#1EFF00",
 	},

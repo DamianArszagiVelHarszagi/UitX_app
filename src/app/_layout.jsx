@@ -12,6 +12,7 @@ export default function AppLayout() {
 		"Poppins-Bold": require("@/assets/fonts/Poppins-Bold.ttf"),
 		"Poppins-Black": require("@/assets/fonts/Poppins-Black.ttf"),
 		"Reservation-Wide": require("@/assets/fonts/Reservation-Wide-Bold.ttf"),
+		"ClashDisplay-Variable": require("@/assets/fonts/ClashDisplay-Variable.ttf"),
 	});
 
 	useEffect(() => {

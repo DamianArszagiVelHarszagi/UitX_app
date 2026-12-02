@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Calendar, LocaleConfig } from "react-native-calendars";
 
 LocaleConfig.locales["nl"] = {
@@ -21,30 +21,44 @@ LocaleConfig.locales["nl"] = {
 };
 LocaleConfig.defaultLocale = "nl";
 
-export default function ProfileCalendar({ events, selectedDate, onSelectDate }) {
-	const [visibleMonth, setVisibleMonth] = useState("2026-11-01");
+const MONTH_NAMES_NL = [
+	"Januari", "Februari", "Maart", "April", "Mei", "Juni",
+	"Juli", "Augustus", "September", "Oktober", "November", "December",
+];
 
-	const changeMonth = (monthOffset) => {
-		const [year, month] = visibleMonth.slice(0, 7).split("-").map(Number);
-		const nextDate = new Date(year, month - 1 + monthOffset, 1);
-		const nextMonth = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, "0")}-01`;
-		setVisibleMonth(nextMonth);
-		if (selectedDate) onSelectDate(null);
-	};
+function formatMonthTitle(monthString) {
+	const [year, month] = monthString.split("-").map(Number);
+	return `${MONTH_NAMES_NL[month - 1]} ${year}`;
+}
+
+function shiftMonth(monthString, delta) {
+	const [year, month] = monthString.split("-").map(Number);
+	const next = new Date(year, month - 1 + delta, 1);
+	const y = next.getFullYear();
+	const m = String(next.getMonth() + 1).padStart(2, "0");
+	return `${y}-${m}-01`;
+}
+
+export default function ProfileCalendar({ events, selectedDate, onSelectDate }) {
+	const [currentMonth, setCurrentMonth] = useState("2026-11-01");
 
 	const markedDates = useMemo(() => {
 		const marks = {};
 
 		events.forEach((event) => {
-			const dateKey = event.start_date.slice(0, 10); // "YYYY-MM-DD"
+			const dateKey = event.start_date.slice(0, 10);
 			marks[dateKey] = {
 				customStyles: {
 					container: {
 						backgroundColor: "#1EFF00",
-						borderRadius: 16,
+						borderRadius: 20,
+						width: 36,
+						height: 36,
+						alignItems: "center",
+						justifyContent: "center",
 					},
 					text: {
-						color: "#1A1A1E",
+						color: "#FFFFFF",
 						fontFamily: "Poppins-Bold",
 					},
 				},
@@ -57,7 +71,11 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 				customStyles: {
 					container: {
 						backgroundColor: existing.container?.backgroundColor || "#45219E",
-						borderRadius: 16,
+						borderRadius: 20,
+						width: 36,
+						height: 36,
+						alignItems: "center",
+						justifyContent: "center",
 						borderWidth: 2,
 						borderColor: "#FFFFFF",
 					},
@@ -73,58 +91,87 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 	}, [events, selectedDate]);
 
 	return (
-		<View style={styles.calendarCard}>
-			<Calendar
-				key={visibleMonth}
-				current={visibleMonth}
-				firstDay={1}
-				enableSwipeMonths
-				disableMonthChange={false}
-				onPressArrowLeft={() => changeMonth(-1)}
-				onPressArrowRight={() => changeMonth(1)}
-				onMonthChange={(month) => {
-					const nextMonth = `${month.year}-${String(month.month).padStart(2, "0")}-01`;
-					setVisibleMonth(nextMonth);
-					if (selectedDate) onSelectDate(null);
-				}}
-				renderArrow={(direction) => (
-					<Ionicons
-						name={direction === "left" ? "chevron-back" : "chevron-forward"}
-						size={20}
-						color="#1EFF00"
-					/>
-				)}
-				markingType="custom"
-				markedDates={markedDates}
-				onDayPress={(day) =>
-					onSelectDate(selectedDate === day.dateString ? null : day.dateString)
-				}
-				theme={{
-					calendarBackground: "#2E0F78",
-					monthTextColor: "#FFFFFF",
-					textMonthFontFamily: "Poppins-Bold",
-					textMonthFontSize: 16,
-					textSectionTitleColor: "#A799D1",
-					textDayHeaderFontFamily: "Poppins-Bold",
-					textDayHeaderFontSize: 12,
-					dayTextColor: "#FFFFFF",
-					textDayFontFamily: "Poppins-Regular",
-					textDayFontSize: 13,
-					textDisabledColor: "#7665A8",
-					todayTextColor: "#1EFF00",
-					arrowColor: "#1EFF00",
-				}}
-			/>
+		<View style={styles.wrapper}>
+			{/* Navigatie-header buiten de paarse kaart */}
+			<View style={styles.externalHeader}>
+				<Text style={styles.monthTitle}>{formatMonthTitle(currentMonth)}</Text>
+				<View style={styles.arrows}>
+					<TouchableOpacity
+						style={styles.arrowBtn}
+						onPress={() => setCurrentMonth((prev) => shiftMonth(prev, -1))}
+						accessibilityLabel="Vorige maand"
+					>
+						<Ionicons name="chevron-back" size={22} color="#FFFFFF" />
+					</TouchableOpacity>
+					<TouchableOpacity
+						style={styles.arrowBtn}
+						onPress={() => setCurrentMonth((prev) => shiftMonth(prev, 1))}
+						accessibilityLabel="Volgende maand"
+					>
+						<Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+					</TouchableOpacity>
+				</View>
+			</View>
+
+			{/* Paarse kalenderkaart zonder interne header */}
+			<View style={styles.calendarCard}>
+				<Calendar
+					key={currentMonth}
+					current={currentMonth}
+					firstDay={1}
+					hideArrows
+					renderHeader={() => null}
+					markingType="custom"
+					markedDates={markedDates}
+					onDayPress={(day) =>
+						onSelectDate(selectedDate === day.dateString ? null : day.dateString)
+					}
+					theme={{
+						calendarBackground: "#2E0F78",
+						textSectionTitleColor: "#FFFFFF",
+						textDayHeaderFontFamily: "Poppins-Regular",
+						textDayHeaderFontSize: 13,
+						dayTextColor: "#FFFFFF",
+						textDayFontFamily: "Poppins-Regular",
+						textDayFontSize: 14,
+						textDisabledColor: "#7665A8",
+						todayTextColor: "#1EFF00",
+					}}
+				/>
+			</View>
 		</View>
 	);
 }
 
 const styles = StyleSheet.create({
+	wrapper: {
+		marginBottom: 14,
+	},
+	externalHeader: {
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "center",
+		paddingHorizontal: 2,
+	},
+	monthTitle: {
+		fontSize: 16,
+		fontFamily: "Reservation-Wide",
+		color: "#FFFFFF",
+	},
+	arrows: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 24,
+		paddingRight: 6,
+	},
+	arrowBtn: {
+		padding: 4,
+	},
 	calendarCard: {
 		backgroundColor: "#2E0F78",
-		borderRadius: 18,
-		padding: 10,
-		marginBottom: 24,
+		borderRadius: 20,
+		paddingVertical: 10,
+		paddingHorizontal: 8,
 		overflow: "hidden",
 	},
 });
