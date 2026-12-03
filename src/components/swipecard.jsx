@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { AvatarStack, Chip, Tag } from "@/components/ui";
+import { photoUrl } from "@/lib/events";
 
 export default function SwipeCard({ event, onSwipe }) {
 	const router = useRouter();
@@ -52,7 +53,7 @@ export default function SwipeCard({ event, onSwipe }) {
 			{...panResponder.panHandlers}
 		>
 			<View style={styles.photoBox}>
-				<Image source={event.photo ? { uri: event.photo } : null} style={styles.photo} contentFit="cover" />
+				<Image source={event.photo ? { uri: photoUrl(event.photo, 1080, 1920) } : null} style={styles.photo} contentFit="cover" />
 				{event.category ? <Tag label={event.category} style={styles.tag} /> : null}
 			</View>
 			<View style={styles.info}>
