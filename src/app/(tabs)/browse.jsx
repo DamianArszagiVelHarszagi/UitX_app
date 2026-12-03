@@ -30,9 +30,58 @@ const emptyFilters = {
 	free: "",
 };
 
+// Een rij per categorie (zonder filter). Dezelfde namen als in category/[name].jsx.
+const categories = {
+	concert: "Concerten",
+	festival: "Festival",
+	nightlife: "Nightlife",
+	expo: "Expo",
+	theater: "Theater",
+	film: "Film",
+	workshop: "Workshop",
+	markt: "Markt",
+};
+
 // "concert" -> "Concert"
 function capitalize(text) {
 	return text ? text.charAt(0).toUpperCase() + text.slice(1) : null;
+}
+
+// Titel met pijltje (naar het volledige categorie-scherm) en een horizontale rij kaarten.
+function EventRow({ title, events, href, saved, onSave }) {
+	const router = useRouter();
+	if (events.length === 0) return null;
+
+	return (
+		<>
+			<Pressable style={[styles.padded, styles.rowTitleRow]} onPress={() => router.push(href)} disabled={!href}>
+				<Text style={styles.rowTitle}>{title}</Text>
+				{href ? <Ionicons name="chevron-forward" size={24} color="#1EFF00" /> : null}
+			</Pressable>
+			<FlatList
+				horizontal
+				data={events}
+				keyExtractor={(event) => String(event.id)}
+				showsHorizontalScrollIndicator={false}
+				contentContainerStyle={styles.row}
+				renderItem={({ item, index }) => (
+					<Animated.View entering={FadeInDown.delay(Math.min(index, 4) * 60).duration(250)}>
+						<EventCard
+							variant="grid"
+							photo={item.photo}
+							title={item.title}
+							date={item.dateText}
+							price={item.priceText}
+							saved={saved[item.id] ?? item.myStatus === "saved"}
+							onSave={() => onSave(item)}
+							onPress={() => router.push({ pathname: "/detail", params: { id: item.id } })}
+							style={styles.rowCard}
+						/>
+					</Animated.View>
+				)}
+			/>
+		</>
+	);
 }
 
 export default function BrowseScreen() {
@@ -44,6 +93,8 @@ export default function BrowseScreen() {
 	const [failed, setFailed] = useState(false);
 	const [reload, setReload] = useState(0);
 	const [jury, setJury] = useState([]);
+	// Per categorie de events van de eerste pagina, bv. { concert: [...], film: [...] }.
+	const [rows, setRows] = useState({});
 	const [saved, setSaved] = useState({});
 
 	useEffect(() => {
@@ -80,6 +131,11 @@ export default function BrowseScreen() {
 		api("/events/jury")
 			.then((json) => setJury((json.data ?? json).map(toEvent)))
 			.catch(() => setJury([]));
+		for (const name of Object.keys(categories)) {
+			api(`/events?category=${name}`)
+				.then((json) => setRows((old) => ({ ...old, [name]: json.data.map(toEvent) })))
+				.catch(() => {});
+		}
 	}, [reload]);
 
 	async function toggleSave(event) {
@@ -99,6 +155,7 @@ export default function BrowseScreen() {
 	}
 
 	const first = events?.[0];
+	const isFiltering = search.trim() !== "" || Object.values(filters).some(Boolean);
 
 	let main;
 	if (first) {
@@ -164,39 +221,29 @@ export default function BrowseScreen() {
 				</View>
 				<Filters value={filters} onChange={setFilters} />
 				{main}
-				{jury.length > 0 ? (
+				{isFiltering ? (
+					<EventRow title="Meer resultaten" events={events?.slice(1) ?? []} saved={saved} onSave={toggleSave} />
+				) : (
 					<>
-						<Pressable
-							style={[styles.padded, styles.juryTitleRow]}
-							onPress={() => router.push("/category/jury")}
-						>
-							<Text style={styles.juryTitle}>Gekozen door de jongerenjury</Text>
-							<Ionicons name="chevron-forward" size={24} color="#1EFF00" />
-						</Pressable>
-						<FlatList
-							horizontal
-							data={jury}
-							keyExtractor={(event) => String(event.id)}
-							showsHorizontalScrollIndicator={false}
-							contentContainerStyle={styles.juryRow}
-							renderItem={({ item, index }) => (
-								<Animated.View entering={FadeInDown.delay(Math.min(index, 4) * 60).duration(250)}>
-									<EventCard
-										variant="grid"
-										photo={item.photo}
-										title={item.title}
-										date={item.dateText}
-										price={item.priceText}
-										saved={saved[item.id] ?? item.myStatus === "saved"}
-										onSave={() => toggleSave(item)}
-										onPress={() => router.push({ pathname: "/detail", params: { id: item.id } })}
-										style={styles.juryCard}
-									/>
-								</Animated.View>
-							)}
+						<EventRow
+							title="Gekozen door de jongerenjury"
+							events={jury}
+							href="/category/jury"
+							saved={saved}
+							onSave={toggleSave}
 						/>
+						{Object.entries(categories).map(([name, title]) => (
+							<EventRow
+								key={name}
+								title={title}
+								events={rows[name] ?? []}
+								href={`/category/${name}`}
+								saved={saved}
+								onSave={toggleSave}
+							/>
+						))}
 					</>
-				) : null}
+				)}
 			</ScrollView>
 		</View>
 	);
@@ -228,14 +275,14 @@ const styles = StyleSheet.create({
 		color: "#000000",
 	},
 	loading: { height: 220 },
-	juryTitleRow: {
+	rowTitleRow: {
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "center",
 		gap: 8,
 		marginTop: 16,
 	},
-	juryTitle: { flex: 1, fontFamily: "Reservation-Wide", fontSize: 18, color: "#FFFFFF" },
-	juryRow: { paddingHorizontal: 16, gap: 12 },
-	juryCard: { width: 148 },
+	rowTitle: { flex: 1, fontFamily: "Reservation-Wide", fontSize: 18, color: "#FFFFFF" },
+	row: { paddingHorizontal: 16, gap: 12 },
+	rowCard: { width: 148 },
 });
