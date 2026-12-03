@@ -5,6 +5,7 @@ import { useFonts } from "expo-font";
 import { Tabs } from "expo-router/js-tabs";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -27,9 +28,11 @@ export default function AppLayout() {
 	}
 
 	return (
-		<AuthProvider>
-			<Routes />
-		</AuthProvider>
+		<GestureHandlerRootView style={{ flex: 1 }}>
+			<AuthProvider>
+				<Routes />
+			</AuthProvider>
+		</GestureHandlerRootView>
 	);
 }
 
