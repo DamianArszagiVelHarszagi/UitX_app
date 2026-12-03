@@ -1,10 +1,11 @@
-// Gebruik: <Filters value={filters} onChange={setFilters} /> met filters = { category, when, city, price_max, free }.
+// Gebruik: <Filters value={filters} onChange={setFilters} /> met filters = { category, when, city, coordinates, distance, price_max, free }.
 // Stuur het object rechtstreeks mee naar GET /events. Lege waarden zijn "" (category "concert,expo" is een komma-lijst, free is 1 of "").
+// "Mijn locatie" geeft coordinates ("lat,lng") en distance ("10km") zoals publiq ze noemt. Een stad geeft city. Nooit allebei tegelijk.
 import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
 import * as Location from "expo-location";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { BottomPanel, Button, SwitchRow } from "@/components/ui";
 
 const categories = [
@@ -33,7 +34,7 @@ const buttons = [
 	["price", "Prijs"],
 ];
 
-const emptyFilters = { category: "", when: "", city: "", price_max: "", free: "" };
+const emptyFilters = { category: "", when: "", city: "", coordinates: "", distance: "", price_max: "", free: "" };
 
 export default function Filters({ value = emptyFilters, onChange }) {
 	const [open, setOpen] = useState(null);
@@ -41,7 +42,8 @@ export default function Filters({ value = emptyFilters, onChange }) {
 	const [price, setPrice] = useState(0);
 
 	function openPanel(name) {
-		setDraft(value);
+		// browse geeft niet altijd elke sleutel mee: vul de ontbrekende aan met ""
+		setDraft({ ...emptyFilters, ...value });
 		setPrice(Number(value.price_max) || 0);
 		setOpen(name);
 	}
@@ -57,6 +59,8 @@ export default function Filters({ value = emptyFilters, onChange }) {
 		if (open === "price") {
 			setDraft({ ...draft, price_max: "", free: "" });
 			setPrice(0);
+		} else if (open === "city") {
+			setDraft({ ...draft, city: "", coordinates: "", distance: "" });
 		} else {
 			setDraft({ ...draft, [open]: "" });
 		}
@@ -70,10 +74,16 @@ export default function Filters({ value = emptyFilters, onChange }) {
 
 	async function useMyLocation() {
 		const { status } = await Location.requestForegroundPermissionsAsync();
-		if (status !== "granted") return;
-		const position = await Location.getCurrentPositionAsync({});
-		const [place] = await Location.reverseGeocodeAsync(position.coords);
-		if (place?.city) setDraft({ ...draft, city: place.city });
+		if (status !== "granted") {
+			Alert.alert("Geen locatie", "Geef UitX toegang tot je locatie om events in de buurt te zien.");
+			return;
+		}
+		try {
+			const { coords } = await Location.getCurrentPositionAsync({});
+			setDraft({ ...draft, city: "", coordinates: `${coords.latitude},${coords.longitude}`, distance: "10km" });
+		} catch {
+			Alert.alert("Geen locatie", "We konden je locatie niet vinden. Staat locatie aan op je gsm?");
+		}
 	}
 
 	const titles = { category: "Categorie", when: "Wanneer", city: "Waar", price: "Prijs" };
@@ -123,12 +133,13 @@ export default function Filters({ value = emptyFilters, onChange }) {
 					<View style={styles.block}>
 						<TextInput
 							value={draft.city}
-							onChangeText={(text) => setDraft({ ...draft, city: text })}
+							onChangeText={(text) => setDraft({ ...draft, city: text, coordinates: "", distance: "" })}
 							placeholder="Zoek een stad"
 							placeholderTextColor="#999999"
 							style={styles.input}
 						/>
 						<Button label="Mijn locatie" onPress={useMyLocation} />
+						{draft.coordinates !== "" && <Text style={styles.nearby}>Binnen 10 km van jouw locatie</Text>}
 					</View>
 				)}
 
@@ -177,6 +188,7 @@ const styles = StyleSheet.create({
 	option: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
 	optionText: { fontSize: 16, color: "#FFFFFF" },
 	chosen: { color: "#1EFF00", fontWeight: "700" },
+	nearby: { fontSize: 14, color: "#1EFF00" },
 	block: { gap: 12, paddingVertical: 8 },
 	input: {
 		height: 48,
