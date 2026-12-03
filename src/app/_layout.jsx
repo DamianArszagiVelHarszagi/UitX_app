@@ -2,7 +2,6 @@ import Navbar from "@/components/nav";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { colors } from "@/styles/colors";
 import { useFonts } from "expo-font";
-import { Redirect, usePathname } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
@@ -37,37 +36,35 @@ export default function AppLayout() {
 // Zonder token alleen de loginschermen, met token de rest.
 function Routes() {
 	const { token, loading } = useAuth();
-	const pathname = usePathname();
-	const onLogin = pathname.startsWith("/login");
 
 	if (loading) {
 		return null;
 	}
 
 	return (
-		<>
-			{!token && !onLogin && <Redirect href="/login" />}
-			{token && pathname === "/login" && <Redirect href="/" />}
-			<Tabs
-				backBehavior="history"
-				tabBar={() => <Navbar />}
-				screenOptions={{
-					sceneStyle: { backgroundColor: colors.background },
-					headerShown: false,
-				}}
-			>
+		<Tabs
+			backBehavior="history"
+			tabBar={() => <Navbar />}
+			screenOptions={{
+				sceneStyle: { backgroundColor: colors.background },
+				headerShown: false,
+			}}
+		>
+			<Tabs.Protected guard={!!token} redirectTo="/login">
 				<Tabs.Screen name="index" options={{ title: "Home" }} />
 				<Tabs.Screen name="browse" options={{ title: "Browse" }} />
 				<Tabs.Screen name="map" options={{ title: "Map" }} />
 				<Tabs.Screen name="friends" options={{ title: "Friends" }} />
 				<Tabs.Screen name="profile" options={{ title: "Profile" }} />
-				<Tabs.Screen name="login" options={{ href: null }} />
-				<Tabs.Screen name="login-code" options={{ href: null }} />
 				<Tabs.Screen name="login-name" options={{ href: null }} />
 				<Tabs.Screen name="friends-list" options={{ href: null }} />
 				<Tabs.Screen name="add-friend" options={{ href: null }} />
 				<Tabs.Screen name="category/[name]" options={{ href: null }} />
-			</Tabs>
-		</>
+			</Tabs.Protected>
+			<Tabs.Protected guard={!token}>
+				<Tabs.Screen name="login" options={{ href: null }} />
+				<Tabs.Screen name="login-code" options={{ href: null }} />
+			</Tabs.Protected>
+		</Tabs>
 	);
 }
