@@ -1,7 +1,8 @@
 import Navbar from "@/components/nav";
-import { AuthProvider } from "@/lib/auth";
+import { AuthProvider, useAuth } from "@/lib/auth";
 import { colors } from "@/styles/colors";
 import { useFonts } from "expo-font";
+import { Redirect, usePathname } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
@@ -28,6 +29,25 @@ export default function AppLayout() {
 
 	return (
 		<AuthProvider>
+			<Routes />
+		</AuthProvider>
+	);
+}
+
+// Zonder token alleen de loginschermen, met token de rest.
+function Routes() {
+	const { token, loading } = useAuth();
+	const pathname = usePathname();
+	const onLogin = pathname.startsWith("/login");
+
+	if (loading) {
+		return null;
+	}
+
+	return (
+		<>
+			{!token && !onLogin && <Redirect href="/login" />}
+			{token && pathname === "/login" && <Redirect href="/" />}
 			<Tabs
 				backBehavior="history"
 				tabBar={() => <Navbar />}
@@ -48,6 +68,6 @@ export default function AppLayout() {
 				<Tabs.Screen name="add-friend" options={{ href: null }} />
 				<Tabs.Screen name="category/[name]" options={{ href: null }} />
 			</Tabs>
-		</AuthProvider>
+		</>
 	);
 }
