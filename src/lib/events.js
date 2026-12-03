@@ -1,0 +1,81 @@
+function timeOf(iso) {
+	return iso ? iso.slice(11, 16) : null;
+}
+
+// 8 -> "8", 8.5 -> "8,50"
+function euro(amount) {
+	return Number.isInteger(amount) ? String(amount) : amount.toFixed(2).replace(".", ",");
+}
+
+// Prijsregels uit priceInfo, zonder de uitpas-regels en zonder regels zonder geldige prijs.
+function priceOf(priceInfo) {
+	const rules = (priceInfo ?? [])
+		.filter((rule) => rule.category !== "uitpas")
+		.map((rule) => ({ category: rule.category, amount: parseFloat(rule.price) }))
+		.filter((rule) => rule.amount >= 0);
+
+	if (rules.length === 0) {
+		return { price: null, priceText: null, isFree: false };
+	}
+
+	const amounts = rules.map((rule) => rule.amount);
+	const lowest = Math.min(...amounts);
+	const highest = Math.max(...amounts);
+	const price = rules.find((rule) => rule.category === "base")?.amount ?? lowest;
+
+	let priceText = `€${euro(lowest)} - ${euro(highest)}`;
+	if (price === 0) priceText = "Gratis";
+	else if (lowest === highest) priceText = `€${euro(lowest)}`;
+
+	return { price, priceText, isFree: price === 0 };
+}
+
+function labelOf(urlLabel) {
+	if (!urlLabel) return null;
+	if (typeof urlLabel === "string") return urlLabel;
+	return urlLabel.nl ?? null;
+}
+
+// Schaalt een foto van de UiTdatabank (bv. photoUrl(url, 1080, 1920)). Andere URL's blijven zoals ze zijn.
+export function photoUrl(url, width, height) {
+	if (!url) return null;
+	if (!/^https?:\/\/images\.uitdatabank\.be\//.test(url)) return url;
+	const separator = url.includes("?") ? "&" : "?";
+	return `${url}${separator}width=${width}&height=${height}&crop=auto`;
+}
+
+export function toEvent(apiEvent) {
+	const payload = apiEvent.payload ?? {};
+	const photos = (payload.mediaObject ?? [])
+		.filter((media) => media.contentUrl)
+		.map((media) => ({
+			contentUrl: media.contentUrl,
+			thumbnailUrl: media.thumbnailUrl ?? null,
+			copyrightHolder: media.copyrightHolder ?? null,
+		}));
+
+	return {
+		id: apiEvent.event_id,
+		title: payload.name?.nl ?? apiEvent.title,
+		photo: payload.image ?? null,
+		photos,
+		description: payload.description?.nl ?? null,
+		category: apiEvent.category ?? null,
+		date: apiEvent.start_date,
+		dateText: apiEvent.start_date ? apiEvent.start_date.slice(0, 10).split("-").reverse().join("/") : null,
+		startTime: timeOf(apiEvent.start_date),
+		endTime: timeOf(payload.endDate),
+		place: apiEvent.location_name,
+		city: apiEvent.city,
+		// De backend stuurt decimalen als tekst ("50.83830000"), de kaart wil een getal.
+		latitude: apiEvent.latitude == null ? null : Number(apiEvent.latitude),
+		longitude: apiEvent.longitude == null ? null : Number(apiEvent.longitude),
+		...priceOf(payload.priceInfo),
+		age: payload.typicalAgeRange ?? null,
+		organizer: payload.organizer?.name?.nl ?? null,
+		ticketUrl: payload.bookingInfo?.url ?? null,
+		ticketLabel: labelOf(payload.bookingInfo?.urlLabel),
+		friendsGoing: apiEvent.friends_going ?? [],
+		myStatus: apiEvent.my_status ?? null,
+	};
+}
