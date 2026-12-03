@@ -1,6 +1,4 @@
-import Navbar from "@/components/nav";
 import { AuthProvider, useAuth } from "@/lib/auth";
-import { colors } from "@/styles/colors";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -29,8 +27,6 @@ export default function RootLayout() {
 	}
 
 	return (
-		<Stack
-			screenOptions={{
 		<GestureHandlerRootView style={{ flex: 1 }}>
 			<AuthProvider>
 				<Routes />
@@ -39,7 +35,8 @@ export default function RootLayout() {
 	);
 }
 
-// Zonder token alleen de loginschermen, met token de rest.
+// Zonder token alleen het loginscherm, met token de rest.
+// De tabs (met navbar) staan in (tabs)/_layout.jsx. De pagina's hier staan erboven, zonder navbar.
 function Routes() {
 	const { token, loading } = useAuth();
 
@@ -48,38 +45,28 @@ function Routes() {
 	}
 
 	return (
-		<Tabs
-			backBehavior="history"
-			tabBar={() => <Navbar />}
+		<Stack
 			screenOptions={{
-				sceneStyle: { backgroundColor: colors.background },
 				headerShown: false,
 				contentStyle: { backgroundColor: "#3B3B40" },
 			}}
 		>
-			<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-			<Stack.Screen
-				name="detail"
-				options={{
-					headerShown: false,
-					presentation: "transparentModal",
-					animation: "none",
-				}}
-			/>
+			<Stack.Protected guard={!!token} redirectTo="/login">
+				<Stack.Screen name="(tabs)" />
+				<Stack.Screen
+					name="detail"
+					options={{
+						presentation: "transparentModal",
+						animation: "none",
+					}}
+				/>
+				<Stack.Screen name="friends-list" />
+				<Stack.Screen name="add-friend" />
+				<Stack.Screen name="category/[name]" />
+			</Stack.Protected>
+			<Stack.Protected guard={!token}>
+				<Stack.Screen name="login" />
+			</Stack.Protected>
 		</Stack>
-			<Tabs.Protected guard={!!token} redirectTo="/login">
-				<Tabs.Screen name="index" options={{ title: "Home" }} />
-				<Tabs.Screen name="browse" options={{ title: "Browse" }} />
-				<Tabs.Screen name="map" options={{ title: "Map" }} />
-				<Tabs.Screen name="friends" options={{ title: "Friends" }} />
-				<Tabs.Screen name="profile" options={{ title: "Profile" }} />
-				<Tabs.Screen name="friends-list" />
-				<Tabs.Screen name="add-friend" />
-				<Tabs.Screen name="category/[name]" />
-			</Tabs.Protected>
-			<Tabs.Protected guard={!token}>
-				<Tabs.Screen name="login" />
-			</Tabs.Protected>
-		</Tabs>
 	);
 }
