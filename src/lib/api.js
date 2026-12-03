@@ -4,6 +4,12 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL;
 const TOKEN_KEY = "token";
 
 let token = null;
+// auth.jsx vult dit in: bij een ongeldige token (401) gaat de app terug naar het loginscherm.
+let onLoggedOut = null;
+
+export function setOnLoggedOut(callback) {
+	onLoggedOut = callback;
+}
 
 export async function loadToken() {
 	token = await SecureStore.getItemAsync(TOKEN_KEY);
@@ -31,6 +37,10 @@ export async function api(path, { method = "GET", body } = {}) {
 		body: body && JSON.stringify(body),
 	});
 	const data = await response.json().catch(() => null);
+	if (response.status === 401 && token) {
+		await clearToken();
+		onLoggedOut?.();
+	}
 	if (!response.ok) {
 		const error = new Error(data?.message ?? "Request failed");
 		error.status = response.status;

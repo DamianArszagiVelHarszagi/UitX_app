@@ -142,7 +142,7 @@ export default function FriendsListScreen() {
 					>
 						<Pressable
 							style={styles.row}
-							onPress={() => goingTo[user.id] && router.push(`/event/${goingTo[user.id].id}`)}
+							onPress={() => goingTo[user.id] && router.push({ pathname: "/detail", params: { id: goingTo[user.id].id } })}
 							onLongPress={() => askRemove(user)}
 						>
 							<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />

@@ -6,7 +6,7 @@ import { headerHeight } from "./header";
 import { navHeight } from "./nav";
 
 // Verticale feed met één kaart per pagina. Is een kaart weg, dan schuift de volgende zacht omhoog.
-export default function EventFeed({ events, onSwipe }) {
+export default function EventFeed({ events, onSwipe, onEnd }) {
 	const [pageHeight, setPageHeight] = useState(0);
 
 	return (
@@ -20,6 +20,8 @@ export default function EventFeed({ events, onSwipe }) {
 					showsVerticalScrollIndicator={false}
 					windowSize={3}
 					itemLayoutAnimation={LinearTransition.duration(300)}
+					onEndReached={onEnd}
+					onEndReachedThreshold={2}
 					renderItem={({ item }) => (
 						<View style={[styles.page, { height: pageHeight }]}>
 							<SwipeCard event={item} onSwipe={(answer) => onSwipe(item, answer)} />

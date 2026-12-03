@@ -139,7 +139,6 @@ export default function MapScreen() {
 	function pickEvent(event) {
 		setSelected(event.id);
 		moveTo(event);
-		if (friend) api(`/events/${event.id}/going`, { method: "POST" }).catch(() => {});
 	}
 
 	function pickFriend(person) {
@@ -244,10 +243,10 @@ export default function MapScreen() {
 								<View style={styles.cardRow}>
 									<Text style={styles.info}>{selectedEvent.dateText?.slice(0, 5)}</Text>
 									<Text style={styles.info}>{timeText(selectedEvent)}</Text>
-									<Text style={[styles.info, styles.grow]}>{distanceText(position, selectedEvent)}</Text>
+									<Text style={[styles.info, styles.grow]}>{located ? distanceText(position, selectedEvent) : null}</Text>
 									<Button
 										label="Info"
-										onPress={() => router.push(`/event/${selectedEvent.id}`)}
+										onPress={() => router.push({ pathname: "/detail", params: { id: selectedEvent.id } })}
 										style={styles.infoButton}
 									/>
 								</View>
