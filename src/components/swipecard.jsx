@@ -142,7 +142,7 @@ export default function SwipeCard({ event, onSwipe }) {
 						style={styles.arrow}
 						hitSlop={12}
 						accessibilityLabel="Meer info"
-						onPress={() => router.push(`/event/${event.id}`)}
+						onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
 					>
 						<Animated.View style={arrowStyle}>
 							<Ionicons name="chevron-up" size={18} color={colors.white} style={styles.arrowTop} />

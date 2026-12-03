@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { clearToken, loadToken, saveToken } from "@/lib/api";
+import { clearToken, loadToken, saveToken, setOnLoggedOut } from "@/lib/api";
 
 const AuthContext = createContext(null);
 
@@ -8,10 +8,14 @@ export function AuthProvider({ children }) {
 	const [loading, setLoading] = useState(true);
 
 	useEffect(() => {
-		loadToken().then((saved) => {
-			setToken(saved);
-			setLoading(false);
-		});
+		setOnLoggedOut(() => setToken(null));
+		// Lukt het lezen van de token niet, dan gewoon naar het loginscherm.
+		loadToken()
+			.catch(() => null)
+			.then((saved) => {
+				setToken(saved);
+				setLoading(false);
+			});
 	}, []);
 
 	async function signIn(newToken) {
