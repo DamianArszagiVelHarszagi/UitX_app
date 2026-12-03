@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-nati
 import MapView, { Marker } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
-import { toEvent } from "@/lib/events";
+import { photoUrl, toEvent } from "@/lib/events";
 import MapPin from "@/components/mappin";
 import SmallHeader, { smallHeaderHeight } from "@/components/smallheader";
 import { navHeight } from "@/components/nav";
@@ -45,7 +45,7 @@ export default function MapScreen() {
 				lastPage = result.last_page;
 				page++;
 			}
-			setEvents(all.filter((event) => event.latitude && event.longitude));
+			setEvents(all);
 
 			const me = await api("/me");
 			const friendships = await api("/friends");
@@ -67,9 +67,9 @@ export default function MapScreen() {
 	}, []);
 
 	const friendIds = friendEvents.map((item) => item.event.id);
-	const shown = friend
-		? friendEvents.filter((item) => item.user.id === friend.id).map((item) => item.event)
-		: events;
+	const shown = (
+		friend ? friendEvents.filter((item) => item.user.id === friend.id).map((item) => item.event) : events
+	).filter((event) => event.latitude && event.longitude);
 	const selectedEvent = shown.find((event) => event.id === selected);
 
 	async function pickEvent(event) {
@@ -116,7 +116,7 @@ export default function MapScreen() {
 							onPress={() => pickEvent(selectedEvent)}
 						>
 							<View style={styles.cardRow}>
-								<Image source={{ uri: selectedEvent.photo }} style={styles.photo} contentFit="cover" />
+								<Image source={{ uri: photoUrl(selectedEvent.photo, 160, 160) }} style={styles.photo} contentFit="cover" />
 								<Text style={styles.title} numberOfLines={3}>
 									{selectedEvent.title}
 								</Text>
