@@ -13,10 +13,9 @@ import {
 	View,
 } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState, EventCard } from "@/components/ui";
 import Filters from "@/components/filters";
-import SmallHeader, { smallHeaderHeight } from "@/components/smallheader";
+import SmallHeader from "@/components/smallheader";
 import { navHeight } from "@/components/nav";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
@@ -38,7 +37,6 @@ function capitalize(text) {
 
 export default function BrowseScreen() {
 	const router = useRouter();
-	const insets = useSafeAreaInsets();
 	const [search, setSearch] = useState("");
 	const [filters, setFilters] = useState(emptyFilters);
 	// events is null zolang de eerste lijst laadt.
@@ -147,7 +145,7 @@ export default function BrowseScreen() {
 	return (
 		<View style={styles.container}>
 			<ScrollView
-				contentContainerStyle={[styles.content, { paddingTop: insets.top + smallHeaderHeight - 16 }]}
+				contentContainerStyle={styles.content}
 				keyboardShouldPersistTaps="handled"
 				keyboardDismissMode="on-drag"
 			>
@@ -209,6 +207,8 @@ const styles = StyleSheet.create({
 	content: { paddingBottom: navHeight + 40, gap: 16 },
 	padded: { marginHorizontal: 16 },
 	search: {
+		// De SmallHeader neemt zelf de ruimte bovenaan in. Het zoekveld schuift een beetje onder de header.
+		marginTop: -16,
 		flexDirection: "row",
 		alignItems: "center",
 		gap: 8,

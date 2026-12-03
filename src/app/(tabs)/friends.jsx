@@ -10,7 +10,6 @@ import Animated, {
 	withSequence,
 	withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
 import SmallHeader from "@/components/smallheader";
@@ -48,7 +47,6 @@ function PopHeart({ saved, onPress }) {
 }
 
 export default function FriendsScreen() {
-	const insets = useSafeAreaInsets();
 	const [friends, setFriends] = useState([]);
 	const [plans, setPlans] = useState([]);
 	const [saved, setSaved] = useState({});
@@ -98,7 +96,7 @@ export default function FriendsScreen() {
 
 	return (
 		<View style={styles.container}>
-			<ScrollView contentContainerStyle={{ paddingTop: insets.top + 82, paddingBottom: navHeight + 40 }}>
+			<ScrollView contentContainerStyle={{ paddingBottom: navHeight + 40 }}>
 				<SmallHeader title="Vrienden" />
 				<Link href="/friends-list" style={styles.checkAll}>
 					check all
@@ -166,6 +164,8 @@ const styles = StyleSheet.create({
 	},
 	// Boven de SmallHeader (zIndex 10), anders vangt de header de tik op.
 	checkAll: {
+		// De SmallHeader neemt zelf de ruimte bovenaan in. "check all" schuift een beetje onder de header.
+		marginTop: -28,
 		alignSelf: "flex-end",
 		marginRight: 15,
 		zIndex: 11,
