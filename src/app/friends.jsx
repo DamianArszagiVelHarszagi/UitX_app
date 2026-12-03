@@ -50,10 +50,10 @@ export default function FriendsScreen() {
 
 	return (
 		<View style={styles.container}>
-			<SmallHeader title="Vrienden" />
 			<ScrollView
 				contentContainerStyle={{ paddingTop: smallHeaderHeight + 50, paddingBottom: navHeight + 40 }}
 			>
+				<SmallHeader title="Vrienden" />
 				<Link href="/friends-list" style={styles.checkAll}>
 					check all
 				</Link>
