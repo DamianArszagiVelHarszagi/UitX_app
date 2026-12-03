@@ -1,4 +1,5 @@
 import Navbar from "@/components/nav";
+import { AuthProvider } from "@/lib/auth";
 import { useFonts } from "expo-font";
 import { Tabs } from "expo-router/js-tabs";
 import * as SplashScreen from "expo-splash-screen";
@@ -25,18 +26,27 @@ export default function AppLayout() {
 	}
 
 	return (
-		<Tabs
-			tabBar={() => <Navbar />}
-			screenOptions={{
-				sceneStyle: { backgroundColor: "white" },
-				headerShown: false,
-			}}
-		>
-			<Tabs.Screen name="index" options={{ title: "Home" }} />
-			<Tabs.Screen name="browse" options={{ title: "Browse" }} />
-			<Tabs.Screen name="map" options={{ title: "Map" }} />
-			<Tabs.Screen name="friends" options={{ title: "Friends" }} />
-			<Tabs.Screen name="profile" options={{ title: "Profile" }} />
-		</Tabs>
+		<AuthProvider>
+			<Tabs
+				backBehavior="history"
+				tabBar={() => <Navbar />}
+				screenOptions={{
+					sceneStyle: { backgroundColor: "white" },
+					headerShown: false,
+				}}
+			>
+				<Tabs.Screen name="index" options={{ title: "Home" }} />
+				<Tabs.Screen name="browse" options={{ title: "Browse" }} />
+				<Tabs.Screen name="map" options={{ title: "Map" }} />
+				<Tabs.Screen name="friends" options={{ title: "Friends" }} />
+				<Tabs.Screen name="profile" options={{ title: "Profile" }} />
+				<Tabs.Screen name="login" options={{ href: null }} />
+				<Tabs.Screen name="login-code" options={{ href: null }} />
+				<Tabs.Screen name="login-name" options={{ href: null }} />
+				<Tabs.Screen name="friends-list" options={{ href: null }} />
+				<Tabs.Screen name="add-friend" options={{ href: null }} />
+				<Tabs.Screen name="category/[name]" options={{ href: null }} />
+			</Tabs>
+		</AuthProvider>
 	);
 }
