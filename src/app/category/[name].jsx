@@ -1,0 +1,150 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, EmptyState, EventCard } from "@/components/ui";
+import { navHeight } from "@/components/nav";
+import { api } from "@/lib/api";
+import { toEvent } from "@/lib/events";
+
+const titles = {
+	jury: "Gekozen door de jongerenjury",
+	concert: "Concerten",
+	festival: "Festival",
+	nightlife: "Nightlife",
+	expo: "Expo",
+	theater: "Theater",
+	film: "Film",
+	workshop: "Workshop",
+	markt: "Markt",
+};
+
+export default function CategoryScreen() {
+	const router = useRouter();
+	const insets = useSafeAreaInsets();
+	const { width } = useWindowDimensions();
+	const { name } = useLocalSearchParams();
+	const isKnown = Object.keys(titles).includes(name);
+	// result.name: voor welke categorie de lijst is. Is dat een andere, dan laden we nog.
+	const [result, setResult] = useState({ name: null, events: [], failed: false });
+	const [reload, setReload] = useState(0);
+	const [saved, setSaved] = useState({});
+
+	useEffect(() => {
+		if (!isKnown) return;
+		let ignore = false;
+		const path = name === "jury" ? "/events/jury" : `/events?category=${name}`;
+		api(path)
+			.then((json) => {
+				if (!ignore) setResult({ name, events: (json.data ?? json).map(toEvent), failed: false });
+			})
+			.catch(() => {
+				if (!ignore) setResult({ name, events: [], failed: true });
+			});
+		return () => {
+			ignore = true;
+		};
+	}, [name, isKnown, reload]);
+
+	async function toggleSave(event) {
+		const isSaved = saved[event.id] ?? event.myStatus === "saved";
+		setSaved((old) => ({ ...old, [event.id]: !isSaved }));
+		try {
+			await api(`/events/${event.id}/save`, { method: isSaved ? "DELETE" : "POST" });
+		} catch {
+			setSaved((old) => ({ ...old, [event.id]: isSaved }));
+			Alert.alert("Niet gelukt", "Bewaren is niet gelukt. Probeer het opnieuw.");
+		}
+	}
+
+	function goBack() {
+		if (router.canGoBack()) router.back();
+		else router.replace("/browse");
+	}
+
+	function retry() {
+		setResult({ name: null, events: [], failed: false });
+		setReload(reload + 1);
+	}
+
+	const isCurrent = result.name === name;
+	const isLoading = isKnown && !isCurrent;
+	const events = isCurrent ? result.events : [];
+	// 2 kolommen: 16 marge links en rechts, 12 tussen de kaarten.
+	const cardWidth = (width - 44) / 2;
+
+	let empty;
+	if (isLoading) {
+		empty = <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />;
+	} else if (isCurrent && result.failed) {
+		empty = (
+			<EmptyState
+				title="Geen verbinding"
+				text="We konden de activiteiten niet laden. Kijk je internet na."
+				actionLabel="Opnieuw proberen"
+				onAction={retry}
+			/>
+		);
+	} else {
+		empty = (
+			<EmptyState
+				title="Geen activiteiten gevonden"
+				text="Probeer een andere categorie of wis je filters."
+				actionLabel="Wis alle filters"
+				onAction={goBack}
+			/>
+		);
+	}
+
+	return (
+		<View style={styles.container}>
+			<FlatList
+				key={name}
+				ListHeaderComponent={
+					<View style={styles.header}>
+						<Button
+							label="Terug"
+							icon={<Ionicons name="chevron-back" size={20} color="#FFFFFF" />}
+							onPress={goBack}
+							style={styles.back}
+						/>
+						<Text style={styles.title}>{isKnown ? titles[name] : "Activiteiten"}</Text>
+					</View>
+				}
+				data={events}
+				numColumns={2}
+				keyExtractor={(event) => String(event.id)}
+				columnWrapperStyle={styles.column}
+				contentContainerStyle={[styles.list, { paddingTop: insets.top + 16 }]}
+				ListEmptyComponent={<Animated.View entering={FadeIn.duration(250)}>{empty}</Animated.View>}
+				renderItem={({ item, index }) => (
+					<Animated.View entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(250)}>
+						<EventCard
+							variant="grid"
+							photo={item.photo}
+							title={item.title}
+							date={item.dateText}
+							price={item.priceText}
+							saved={saved[item.id] ?? item.myStatus === "saved"}
+							onSave={() => toggleSave(item)}
+							onPress={() => router.push(`/event/${item.id}`)}
+							style={{ width: cardWidth }}
+						/>
+					</Animated.View>
+				)}
+			/>
+		</View>
+	);
+}
+
+const styles = StyleSheet.create({
+	container: { flex: 1, backgroundColor: "#40404A" },
+	header: { paddingHorizontal: 16, gap: 20 },
+	back: { alignSelf: "flex-start", height: 36, paddingHorizontal: 12, gap: 4, borderRadius: 10 },
+	title: { fontFamily: "Reservation-Wide", fontSize: 28, color: "#FFFFFF" },
+	list: { paddingBottom: navHeight + 40, gap: 24 },
+	column: { paddingHorizontal: 16, gap: 12 },
+	loading: { marginTop: 40 },
+});
