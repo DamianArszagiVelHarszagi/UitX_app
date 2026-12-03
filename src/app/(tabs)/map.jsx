@@ -6,11 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { photoUrl, toEvent } from "@/lib/events";
 import MapPin from "@/components/mappin";
-import SmallHeader, { smallHeaderHeight } from "@/components/smallheader";
+import SmallHeader from "@/components/smallheader";
 import { navHeight } from "@/components/nav";
 import { Avatar, Button } from "@/components/ui";
 
@@ -63,7 +62,6 @@ function timeText(event) {
 
 export default function MapScreen() {
 	const router = useRouter();
-	const insets = useSafeAreaInsets();
 	const mapRef = useRef(null);
 	const [events, setEvents] = useState([]);
 	const [friends, setFriends] = useState(null);
@@ -167,7 +165,7 @@ export default function MapScreen() {
 	}
 
 	return (
-		<View style={[styles.screen, { paddingTop: insets.top + smallHeaderHeight }]}>
+		<View style={styles.screen}>
 			<SmallHeader title="Kaart" />
 			<View style={styles.mapBox}>
 				<MapView
