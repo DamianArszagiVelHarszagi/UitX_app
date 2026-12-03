@@ -76,6 +76,8 @@ export default function FriendsScreen() {
 					events[event.id].users.push(row.user);
 				}
 				setPlans(Object.values(events).sort((a, b) => (a.event.date ?? "").localeCompare(b.event.date ?? "")));
+				// Verse data van de backend: de hartjes van vorige keer vergeten.
+				setSaved({});
 				setFailed(false);
 			}
 			load()
@@ -135,7 +137,7 @@ export default function FriendsScreen() {
 				{plans.map(({ event, users }, index) => (
 					<Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(300)}>
 						{index > 0 && <View style={styles.line} />}
-						<Pressable style={styles.plan} onPress={() => router.push(`/event/${event.id}`)}>
+						<Pressable style={styles.plan} onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}>
 							<View style={styles.planTop}>
 								{event.category ? <Tag label={event.category} /> : <View />}
 								<PopHeart

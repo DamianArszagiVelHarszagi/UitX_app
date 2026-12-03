@@ -114,7 +114,7 @@ export default function BrowseScreen() {
 					place={first.city}
 					saved={saved[first.id] ?? first.myStatus === "saved"}
 					onSave={() => toggleSave(first)}
-					onPress={() => router.push(`/event/${first.id}`)}
+					onPress={() => router.push({ pathname: "/detail", params: { id: first.id } })}
 				/>
 			</Animated.View>
 		);
@@ -191,7 +191,7 @@ export default function BrowseScreen() {
 										price={item.priceText}
 										saved={saved[item.id] ?? item.myStatus === "saved"}
 										onSave={() => toggleSave(item)}
-										onPress={() => router.push(`/event/${item.id}`)}
+										onPress={() => router.push({ pathname: "/detail", params: { id: item.id } })}
 										style={styles.juryCard}
 									/>
 								</Animated.View>

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -11,23 +11,53 @@ import { navHeight } from "@/components/nav";
 import { EmptyState } from "@/components/ui";
 import { colors } from "@/styles/colors";
 
+// Laadt pagina's (20 events per pagina) tot er minstens 5 events zijn om te tonen.
+// Geen foto: niet tonen (publiq). Al geswipet (going of save): niet opnieuw tonen.
+async function loadPages(firstPage) {
+	const list = [];
+	let page = firstPage;
+	let lastPage = firstPage;
+	while (page <= lastPage && list.length < 5) {
+		const json = await api(`/events?page=${page}`);
+		list.push(...(json?.data ?? []).map(toEvent).filter((event) => event.photo && !event.myStatus));
+		lastPage = json?.last_page ?? page;
+		page++;
+	}
+	return { list, nextPage: page, lastPage };
+}
+
 export default function HomeScreen() {
 	const router = useRouter();
 	const [events, setEvents] = useState(null);
 	const [failed, setFailed] = useState(false);
 	// Een nieuwe key bij het verlaten van Home: terug op Home begint de feed weer bovenaan.
 	const [feedKey, setFeedKey] = useState(0);
+	// Welke pagina we daarna laden, en of dat al bezig is.
+	const pages = useRef({ nextPage: 1, lastPage: 1, loading: false });
 
 	const loadEvents = useCallback(() => {
 		setFailed(false);
-		api("/events")
-			.then((json) => {
-				// Geen foto: niet tonen (publiq). Al geswipet (going of save): niet opnieuw tonen.
-				const list = (json?.data ?? []).map(toEvent).filter((event) => event.photo && !event.myStatus);
-				setEvents(list);
+		loadPages(1)
+			.then((result) => {
+				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false };
+				setEvents(result.list);
 			})
 			.catch(() => setFailed(true));
 	}, []);
+
+	function loadMore() {
+		const { nextPage, lastPage, loading } = pages.current;
+		if (loading || nextPage > lastPage) return;
+		pages.current.loading = true;
+		loadPages(nextPage)
+			.then((result) => {
+				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false };
+				setEvents((list) => [...list, ...result.list.filter((event) => !list.some((item) => item.id === event.id))]);
+			})
+			.catch(() => {
+				pages.current.loading = false;
+			});
+	}
 
 	useFocusEffect(
 		useCallback(() => {
@@ -39,6 +69,8 @@ export default function HomeScreen() {
 	function handleSwipe(event, answer) {
 		setEvents((list) => list.filter((item) => item.id !== event.id));
 		api(`/events/${event.id}/${answer}`, { method: "POST" }).catch(() => {});
+		// Bijna door de kaarten: alvast de volgende pagina laden.
+		if (events.length <= 4) loadMore();
 	}
 
 	// Lukt een nieuwe poging niet terwijl er al events zijn, dan blijven die gewoon staan.
@@ -72,7 +104,7 @@ export default function HomeScreen() {
 					<View style={styles.message}>{message}</View>
 				) : (
 					<Animated.View style={styles.fill} entering={FadeIn.duration(300)}>
-						<EventFeed key={feedKey} events={events} onSwipe={handleSwipe} />
+						<EventFeed key={feedKey} events={events} onSwipe={handleSwipe} onEnd={loadMore} />
 					</Animated.View>
 				)}
 			</SafeAreaView>

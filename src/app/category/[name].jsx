@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,7 +28,9 @@ export default function CategoryScreen() {
 	const { name } = useLocalSearchParams();
 	const isKnown = Object.keys(titles).includes(name);
 	// result.name: voor welke categorie de lijst is. Is dat een andere, dan laden we nog.
-	const [result, setResult] = useState({ name: null, events: [], failed: false });
+	// page en lastPage: de backend geeft 20 events per pagina.
+	const [result, setResult] = useState({ name: null, events: [], failed: false, page: 1, lastPage: 1 });
+	const loadingMore = useRef(false);
 	const [reload, setReload] = useState(0);
 	const [saved, setSaved] = useState({});
 
@@ -38,10 +40,12 @@ export default function CategoryScreen() {
 		const path = name === "jury" ? "/events/jury" : `/events?category=${name}`;
 		api(path)
 			.then((json) => {
-				if (!ignore) setResult({ name, events: (json.data ?? json).map(toEvent), failed: false });
+				if (!ignore) {
+					setResult({ name, events: (json.data ?? json).map(toEvent), failed: false, page: 1, lastPage: json.last_page ?? 1 });
+				}
 			})
 			.catch(() => {
-				if (!ignore) setResult({ name, events: [], failed: true });
+				if (!ignore) setResult({ name, events: [], failed: true, page: 1, lastPage: 1 });
 			});
 		return () => {
 			ignore = true;
@@ -59,13 +63,28 @@ export default function CategoryScreen() {
 		}
 	}
 
+	// Onderaan de lijst: de volgende pagina erbij.
+	function loadMore() {
+		if (result.name !== name || loadingMore.current || result.page >= result.lastPage) return;
+		loadingMore.current = true;
+		const page = result.page + 1;
+		api(`/events?category=${name}&page=${page}`)
+			.then((json) => {
+				setResult((old) => (old.name === name ? { ...old, events: [...old.events, ...json.data.map(toEvent)], page } : old));
+			})
+			.catch(() => {})
+			.finally(() => {
+				loadingMore.current = false;
+			});
+	}
+
 	function goBack() {
 		if (router.canGoBack()) router.back();
 		else router.replace("/browse");
 	}
 
 	function retry() {
-		setResult({ name: null, events: [], failed: false });
+		setResult({ name: null, events: [], failed: false, page: 1, lastPage: 1 });
 		setReload(reload + 1);
 	}
 
@@ -118,6 +137,8 @@ export default function CategoryScreen() {
 				keyExtractor={(event) => String(event.id)}
 				columnWrapperStyle={styles.column}
 				contentContainerStyle={[styles.list, { paddingTop: insets.top + 16 }]}
+				onEndReached={loadMore}
+				onEndReachedThreshold={1}
 				ListEmptyComponent={<Animated.View entering={FadeIn.duration(250)}>{empty}</Animated.View>}
 				renderItem={({ item, index }) => (
 					<Animated.View entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(250)}>
@@ -129,7 +150,7 @@ export default function CategoryScreen() {
 							price={item.priceText}
 							saved={saved[item.id] ?? item.myStatus === "saved"}
 							onSave={() => toggleSave(item)}
-							onPress={() => router.push(`/event/${item.id}`)}
+							onPress={() => router.push({ pathname: "/detail", params: { id: item.id } })}
 							style={{ width: cardWidth }}
 						/>
 					</Animated.View>
