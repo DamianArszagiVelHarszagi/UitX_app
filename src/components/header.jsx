@@ -2,7 +2,6 @@ import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { t } from "@/i18n";
 import { colors, fonts, sizes } from "@/styles/colors";
 
 export const headerHeight = 110;
@@ -13,7 +12,7 @@ export default function Header() {
 			<View style={styles.row}>
 				<Text style={styles.logo}>UitX</Text>
 				<Link href="/profile" asChild>
-					<TouchableOpacity style={styles.profile} accessibilityLabel={t("common.profile")}>
+					<TouchableOpacity style={styles.profile} accessibilityLabel="Profiel">
 						<Image
 							source={require("@/assets/icons/profile_white.svg")}
 							style={styles.profileIcon}
