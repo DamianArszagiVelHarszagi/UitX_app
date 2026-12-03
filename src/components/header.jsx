@@ -2,6 +2,8 @@ import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { t } from "@/i18n";
+import { colors, fonts, sizes } from "@/styles/colors";
 
 export const headerHeight = 110;
 
@@ -11,7 +13,7 @@ export default function Header() {
 			<View style={styles.row}>
 				<Text style={styles.logo}>UitX</Text>
 				<Link href="/profile" asChild>
-					<TouchableOpacity style={styles.profile}>
+					<TouchableOpacity style={styles.profile} accessibilityLabel={t("common.profile")}>
 						<Image
 							source={require("@/assets/icons/profile_white.svg")}
 							style={styles.profileIcon}
@@ -36,18 +38,18 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "center",
-		paddingHorizontal: 20,
+		paddingHorizontal: sizes.padding,
 	},
 	logo: {
-		fontFamily: "Reservation-Wide",
-		fontSize: 100,
-		color: "#1EFF00",
+		fontFamily: fonts.title,
+		fontSize: sizes.logo,
+		color: colors.green,
 	},
 	profile: {
-		width: 40,
-		height: 40,
-		borderRadius: 20,
-		backgroundColor: "#1EFF00",
+		width: 44,
+		height: 44,
+		borderRadius: 22,
+		backgroundColor: colors.green,
 		alignItems: "center",
 		justifyContent: "center",
 	},
