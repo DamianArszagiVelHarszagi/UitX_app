@@ -67,8 +67,9 @@ export function toEvent(apiEvent) {
 		endTime: timeOf(payload.endDate),
 		place: apiEvent.location_name,
 		city: apiEvent.city,
-		latitude: apiEvent.latitude,
-		longitude: apiEvent.longitude,
+		// De backend stuurt decimalen als tekst ("50.83830000"), de kaart wil een getal.
+		latitude: apiEvent.latitude == null ? null : Number(apiEvent.latitude),
+		longitude: apiEvent.longitude == null ? null : Number(apiEvent.longitude),
 		...priceOf(payload.priceInfo),
 		age: payload.typicalAgeRange ?? null,
 		organizer: payload.organizer?.name?.nl ?? null,
