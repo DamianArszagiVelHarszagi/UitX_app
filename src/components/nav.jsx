@@ -1,30 +1,36 @@
 import { Link, usePathname } from "expo-router";
 import { View, StyleSheet, Pressable, Text } from "react-native";
 import { Image } from "expo-image";
+import { t } from "@/i18n";
+import { colors, fonts, sizes } from "@/styles/colors";
 
-export const navHeight = 135;
+export const navHeight = sizes.navHeight;
+
+// Op deze schermen is er geen navbar.
+const hiddenOn = ["/login", "/event", "/friends-list", "/add-friend", "/settings"];
+
 const tabs = [
 	{
 		href: "/",
-		label: "Home",
+		label: "common.home",
 		greenIcon: require("@/assets/icons/home_green.svg"),
 		whiteIcon: require("@/assets/icons/home_white.svg"),
 	},
 	{
 		href: "/browse",
-		label: "Browse",
+		label: "common.browse",
 		greenIcon: require("@/assets/icons/browse_green.svg"),
 		whiteIcon: require("@/assets/icons/browse_white.svg"),
 	},
 	{
 		href: "/map",
-		label: "Map",
+		label: "common.map",
 		greenIcon: require("@/assets/icons/map_green.svg"),
 		whiteIcon: require("@/assets/icons/map_white.svg"),
 	},
 	{
 		href: "/friends",
-		label: "Friends",
+		label: "common.friends",
 		greenIcon: require("@/assets/icons/friends_green.svg"),
 		whiteIcon: require("@/assets/icons/friends_white.svg"),
 	},
@@ -32,6 +38,10 @@ const tabs = [
 
 export default function Navbar() {
 	const pathname = usePathname();
+	if (hiddenOn.some((path) => pathname.startsWith(path))) {
+		return null;
+	}
+
 	return (
 		<View style={styles.nav}>
 			{tabs.map((tab) => {
@@ -45,7 +55,7 @@ export default function Navbar() {
 								style={styles.icon}
 								contentFit="contain"
 							/>
-							{isActive && <Text style={styles.label}>{tab.label}</Text>}
+							{isActive && <Text style={styles.label}>{t(tab.label)}</Text>}
 						</Pressable>
 					</Link>
 				);
@@ -64,36 +74,37 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		alignItems: "center",
 		gap: 16,
-		backgroundColor: "#40404A",
-		borderTopLeftRadius: 20,
-		borderTopRightRadius: 20,
+		paddingBottom: 12,
+		backgroundColor: colors.background,
+		borderTopLeftRadius: sizes.radiusLarge,
+		borderTopRightRadius: sizes.radiusLarge,
 	},
 	tab: {
-		width: 55,
-		height: 55,
-		borderRadius: 28,
-		backgroundColor: "#1EFF00",
+		width: 45,
+		height: 45,
+		borderRadius: 23,
+		backgroundColor: colors.green,
 		alignItems: "center",
 		justifyContent: "center",
 	},
 	activeTab: {
-		height: 48,
+		height: 46,
 		paddingHorizontal: 20,
-		borderRadius: 30,
-		borderWidth: 1.5,
-		borderColor: "#1EFF00",
+		borderRadius: sizes.radiusPill,
+		borderWidth: 1,
+		borderColor: colors.green,
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "center",
 		gap: 8,
 	},
 	icon: {
-		width: 24,
-		height: 24,
+		width: 22,
+		height: 22,
 	},
 	label: {
-		color: "#1EFF00",
-		fontFamily: "Poppins-Regular",
-		fontSize: 18,
+		color: colors.green,
+		fontFamily: fonts.body,
+		fontSize: sizes.textLarge,
 	},
 });
