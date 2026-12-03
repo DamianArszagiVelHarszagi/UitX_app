@@ -55,7 +55,7 @@ export default function MapScreen() {
 					.map((item) => (item.requester.id === me.id ? item.addressee : item.requester)),
 			);
 			const items = await api("/friends/events");
-			setFriendEvents(items.map((item) => ({ user: item.user, event: toEvent(item.event) })));
+			setFriendEvents(items.filter((item) => item.event).map((item) => ({ user: item.user, event: toEvent(item.event) })));
 		}
 		load().catch(() => {});
 
