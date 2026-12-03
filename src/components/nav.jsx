@@ -1,7 +1,6 @@
 import { Link, usePathname } from "expo-router";
 import { View, StyleSheet, Pressable, Text } from "react-native";
 import { Image } from "expo-image";
-import { t } from "@/i18n";
 import { colors, fonts, sizes } from "@/styles/colors";
 
 export const navHeight = sizes.navHeight;
@@ -12,25 +11,25 @@ const hiddenOn = ["/login", "/event", "/friends-list", "/add-friend", "/settings
 const tabs = [
 	{
 		href: "/",
-		label: "common.home",
+		label: "Home",
 		greenIcon: require("@/assets/icons/home_green.svg"),
 		whiteIcon: require("@/assets/icons/home_white.svg"),
 	},
 	{
 		href: "/browse",
-		label: "common.browse",
+		label: "Ontdekken",
 		greenIcon: require("@/assets/icons/browse_green.svg"),
 		whiteIcon: require("@/assets/icons/browse_white.svg"),
 	},
 	{
 		href: "/map",
-		label: "common.map",
+		label: "Kaart",
 		greenIcon: require("@/assets/icons/map_green.svg"),
 		whiteIcon: require("@/assets/icons/map_white.svg"),
 	},
 	{
 		href: "/friends",
-		label: "common.friends",
+		label: "Vrienden",
 		greenIcon: require("@/assets/icons/friends_green.svg"),
 		whiteIcon: require("@/assets/icons/friends_white.svg"),
 	},
@@ -55,7 +54,7 @@ export default function Navbar() {
 								style={styles.icon}
 								contentFit="contain"
 							/>
-							{isActive && <Text style={styles.label}>{t(tab.label)}</Text>}
+							{isActive && <Text style={styles.label}>{tab.label}</Text>}
 						</Pressable>
 					</Link>
 				);
