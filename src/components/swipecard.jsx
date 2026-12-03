@@ -1,78 +1,160 @@
-import { useState } from "react";
-import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect } from "react";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import Animated, {
+	Easing,
+	Extrapolation,
+	interpolate,
+	useAnimatedStyle,
+	useSharedValue,
+	withRepeat,
+	withSequence,
+	withSpring,
+	withTiming,
+} from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { AvatarStack, Chip, Tag } from "@/components/ui";
 import { photoUrl } from "@/lib/events";
+import { colors, fonts } from "@/styles/colors";
 
+// Swipe rechts = "going", swipe links = "save". onSwipe krijgt het antwoord als de kaart weg is.
 export default function SwipeCard({ event, onSwipe }) {
 	const router = useRouter();
-	const [swipe] = useState(() => new Animated.ValueXY());
+	const { width } = useWindowDimensions();
+	const offset = useSharedValue(0);
+	const arrowY = useSharedValue(0);
+	// Vanaf hier telt een swipe (30% van het scherm).
+	const limit = width * 0.3;
 
-	function springBack() {
-		Animated.spring(swipe, {
-			toValue: { x: 0, y: 0 },
-			friction: 5,
-			useNativeDriver: true,
-		}).start();
-	}
-	const panResponder = PanResponder.create({
-			onMoveShouldSetPanResponder: (_, g) =>
-				Math.abs(g.dx) > Math.abs(g.dy) && Math.abs(g.dx) > 10,
-			onPanResponderMove: (_, g) => swipe.setValue({ x: g.dx, y: 0 }),
-			onPanResponderTerminationRequest: () => false,
-			onPanResponderTerminate: () => springBack(),
-			onPanResponderRelease: (_, g) => {
-				const direction = Math.sign(g.dx);
-				if (Math.abs(g.dx) > 100) {
-					Animated.timing(swipe, {
-						toValue: { x: direction * 500, y: 0 },
-						duration: 300,
-						useNativeDriver: true,
-					}).start(() => onSwipe(direction > 0 ? "join" : "save"));
-					return;
+	function flyAway(direction) {
+		"worklet";
+		const answer = direction > 0 ? "going" : "save";
+		offset.set(
+			withTiming(direction * width * 1.5, { duration: 250, easing: Easing.out(Easing.quad) }, (finished) => {
+				"worklet";
+				if (finished) {
+					scheduleOnRN(onSwipe, answer);
 				}
-				springBack();
-			},
+			}),
+		);
+	}
+
+	const pan = usePanGesture({
+		activeOffsetX: [-12, 12],
+		failOffsetY: [-12, 12],
+		onUpdate: (e) => {
+			"worklet";
+			offset.set(e.translationX);
+		},
+		onDeactivate: (e) => {
+			"worklet";
+			// Een snelle beweging telt ook, ook al is de vinger nog niet ver.
+			const throwX = e.translationX + e.velocityX * 0.2;
+			if (!e.canceled && Math.abs(throwX) > limit) {
+				flyAway(Math.sign(throwX));
+			} else {
+				offset.set(withSpring(0));
+			}
+		},
 	});
 
-	const rotate = swipe.x.interpolate({
-		inputRange: [-100, 0, 100],
-		outputRange: ["-10deg", "0deg", "10deg"],
+	// De dubbele pijl beweegt zacht op en neer.
+	useEffect(() => {
+		arrowY.set(withRepeat(withSequence(withTiming(-4, { duration: 700 }), withTiming(0, { duration: 700 })), -1));
+	}, [arrowY]);
+
+	const cardStyle = useAnimatedStyle(() => {
+		"worklet";
+		const rotate = interpolate(offset.get(), [-width, 0, width], [-10, 0, 10]);
+		return { transform: [{ translateX: offset.get() }, { rotate: `${rotate}deg` }] };
+	});
+
+	const goingStyle = useAnimatedStyle(() => {
+		"worklet";
+		const progress = interpolate(offset.get(), [0, limit], [0, 1], Extrapolation.CLAMP);
+		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
+	});
+
+	const saveStyle = useAnimatedStyle(() => {
+		"worklet";
+		const progress = interpolate(offset.get(), [0, -limit], [0, 1], Extrapolation.CLAMP);
+		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
+	});
+
+	const arrowStyle = useAnimatedStyle(() => {
+		"worklet";
+		return { transform: [{ translateY: arrowY.get() }] };
 	});
 
 	const place = [event.place, event.city].filter(Boolean).join(", ");
+	const friends = event.friendsGoing.slice(0, 3);
 
 	return (
-		<Animated.View
-			style={[
-				styles.card,
-				{ transform: [{ translateX: swipe.x }, { rotate }] },
-			]}
-			{...panResponder.panHandlers}
-		>
-			<View style={styles.photoBox}>
-				<Image source={event.photo ? { uri: photoUrl(event.photo, 1080, 1920) } : null} style={styles.photo} contentFit="cover" />
-				{event.category ? <Tag label={event.category} style={styles.tag} /> : null}
-			</View>
-			<View style={styles.info}>
-				<Text style={styles.title} numberOfLines={2}>{event.title}</Text>
-				<View style={styles.row}>
-					<View style={styles.chips}>
-						{event.dateText ? <Chip label={event.dateText} /> : null}
-						{event.startTime ? <Chip label={event.startTime} /> : null}
-						{place ? <Chip label={place} /> : null}
+		<GestureDetector gesture={pan}>
+			<Animated.View
+				style={[styles.card, cardStyle]}
+				accessibilityActions={[
+					{ name: "going", label: "Ik ga" },
+					{ name: "save", label: "Bewaren" },
+				]}
+				onAccessibilityAction={(e) => onSwipe(e.nativeEvent.actionName)}
+			>
+				{/* De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px. */}
+				<View style={styles.photoBox}>
+					<Image
+						source={photoUrl(event.photo, 1080, 1920)}
+						style={styles.photo}
+						contentFit="cover"
+						transition={300}
+					/>
+					{event.category ? <Tag label={event.category} style={styles.tag} /> : null}
+					<View style={styles.badges}>
+						<Animated.View style={[styles.badge, goingStyle]}>
+							<Ionicons name="checkmark" size={22} color={colors.white} />
+							<Text style={styles.badgeText}>Ik ga</Text>
+						</Animated.View>
+						<Animated.View style={[styles.badge, styles.badgeOnTop, saveStyle]}>
+							<Ionicons name="heart" size={20} color={colors.white} />
+							<Text style={styles.badgeText}>Bewaren</Text>
+						</Animated.View>
 					</View>
-					<AvatarStack uris={event.friendsGoing.map((f) => f.avatar)} size={56} />
 				</View>
-				<Pressable style={styles.arrow} onPress={() => router.push(`/event/${event.id}`)}>
-					<Ionicons name="chevron-up" size={24} color="#ddd" style={styles.arrowTop} />
-					<Ionicons name="chevron-up" size={24} color="#ddd" />
-				</Pressable>
-				{event.organizer ? <Text style={styles.organizer}>Door {event.organizer}</Text> : null}
-			</View>
-		</Animated.View>
+				<View style={styles.info}>
+					<Text style={styles.title} numberOfLines={2}>{event.title}</Text>
+					<View style={styles.row}>
+						<View style={styles.chips}>
+							{event.dateText ? <Chip label={event.dateText} style={styles.chip} /> : null}
+							{event.startTime ? <Chip label={event.startTime} style={styles.chip} /> : null}
+							{place ? <Chip label={place} style={styles.chip} /> : null}
+						</View>
+						{friends.length > 0 ? (
+							<AvatarStack
+								uris={friends.map((friend) => friend.avatar)}
+								names={friends.map((friend) => friend.name)}
+								size={56}
+							/>
+						) : null}
+					</View>
+					<Pressable
+						style={styles.arrow}
+						hitSlop={12}
+						accessibilityLabel="Meer info"
+						onPress={() => router.push(`/event/${event.id}`)}
+					>
+						<Animated.View style={arrowStyle}>
+							<Ionicons name="chevron-up" size={18} color={colors.white} style={styles.arrowTop} />
+							<Ionicons name="chevron-up" size={18} color={colors.white} />
+						</Animated.View>
+					</Pressable>
+					{event.organizer ? (
+						<Text style={styles.organizer} numberOfLines={1}>Door {event.organizer}</Text>
+					) : null}
+				</View>
+			</Animated.View>
+		</GestureDetector>
 	);
 }
 
@@ -81,53 +163,84 @@ const styles = StyleSheet.create({
 		width: "100%",
 		maxWidth: 450,
 		flex: 1,
-		backgroundColor: "#340C7F",
-		borderRadius: 20,
+		backgroundColor: colors.purple,
+		borderRadius: 12,
 		overflow: "hidden",
-		boxShadow: "0 0 30px 5px rgba(255, 255, 255, 0.5)",
 	},
 	photoBox: {
 		flex: 1,
 	},
 	photo: {
 		flex: 1,
-		backgroundColor: "#ddd",
+		backgroundColor: colors.purple,
 	},
 	tag: {
 		position: "absolute",
 		left: 24,
-		bottom: 16,
+		bottom: 22,
+	},
+	badges: {
+		...StyleSheet.absoluteFillObject,
+		alignItems: "center",
+		justifyContent: "center",
+		pointerEvents: "none",
+	},
+	badge: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 8,
+		height: 46,
+		paddingHorizontal: 20,
+		borderRadius: 12,
+		backgroundColor: colors.green,
+	},
+	badgeOnTop: {
+		position: "absolute",
+	},
+	badgeText: {
+		fontFamily: fonts.title,
+		fontSize: 18,
+		color: colors.white,
 	},
 	info: {
-		padding: 24,
-		gap: 12,
+		paddingTop: 20,
+		paddingHorizontal: 24,
+		// De onderkant van de kaart zit achter de navbar.
+		paddingBottom: 44,
+		gap: 10,
 	},
 	title: {
-		color: "#fff",
-		fontSize: 22,
-		fontWeight: "600",
+		fontFamily: fonts.title,
+		fontSize: 24,
+		lineHeight: 40,
+		color: colors.white,
+		marginBottom: 12,
 	},
 	row: {
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
-		gap: 8,
+		gap: 12,
 	},
 	chips: {
 		flex: 1,
 		flexDirection: "row",
 		flexWrap: "wrap",
-		gap: 8,
+		gap: 10,
+	},
+	chip: {
+		maxWidth: "100%",
 	},
 	arrow: {
-		alignItems: "center",
+		alignSelf: "center",
 		padding: 4,
 	},
 	arrowTop: {
-		marginBottom: -14,
+		marginBottom: -11,
 	},
 	organizer: {
-		color: "#fff",
+		fontFamily: fonts.bodyBold,
 		fontSize: 14,
+		color: colors.white,
 	},
 });
