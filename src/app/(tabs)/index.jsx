@@ -70,7 +70,8 @@ export default function HomeScreen() {
 		setEvents((list) => list.filter((item) => item.id !== event.id));
 		api(`/events/${event.id}/${answer}`, { method: "POST" }).catch(() => {});
 		// Bijna door de kaarten: alvast de volgende pagina laden.
-		if (events.length <= 4) loadMore();
+		// Met ?. omdat de React Compiler events.length al bij het renderen leest, ook als events nog null is.
+		if (events?.length <= 4) loadMore();
 	}
 
 	// Lukt een nieuwe poging niet terwijl er al events zijn, dan blijven die gewoon staan.
