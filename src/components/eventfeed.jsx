@@ -3,13 +3,15 @@ import { useState, useRef } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { headerHeight } from "./header";
 import { navHeight } from "./nav";
+import { api } from "@/lib/api";
 
 export default function EventFeed({ events }) {
 	const listRef = useRef(null);
 	const [pageHeight, setPageHeight] = useState(0);
 
 	function handleSwipe(answer, event, index) {
-		console.log(answer, event.id);
+		const action = answer === "join" ? "going" : "save";
+		api(`/events/${event.id}/${action}`, { method: "POST" }).catch(() => {});
 		const nextIndex = index + 1;
 		if (nextIndex < events.length) {
 			listRef.current.scrollToOffset({ offset: nextIndex * pageHeight });
