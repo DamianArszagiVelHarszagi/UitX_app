@@ -59,7 +59,8 @@ export default function Navbar() {
 							accessibilityRole="tab"
 							accessibilityLabel={tab.label}
 							accessibilityState={{ selected: isActive }}
-							style={[styles.tab, isActive && styles.activeTab]}
+							// Link met asChild aanvaardt geen lijst van stijlen (Expo Router), dus eerst samenvoegen.
+							style={StyleSheet.flatten([styles.tab, isActive && styles.activeTab])}
 						>
 							<Animated.View layout={grow}>
 								<Image
