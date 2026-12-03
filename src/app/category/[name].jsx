@@ -39,9 +39,13 @@ export default function CategoryScreen() {
 
 	return (
 		<View style={styles.container}>
-			<Button label="Terug" onPress={() => router.back()} style={styles.back} />
-			<Text style={styles.title}>{titles[name] ?? name}</Text>
 			<FlatList
+				ListHeaderComponent={
+					<>
+						<Button label="Terug" onPress={() => router.back()} style={styles.back} />
+						<Text style={styles.title}>{titles[name] ?? name}</Text>
+					</>
+				}
 				data={events}
 				numColumns={2}
 				keyExtractor={(event) => String(event.id)}
@@ -73,9 +77,9 @@ export default function CategoryScreen() {
 }
 
 const styles = StyleSheet.create({
-	container: { flex: 1, backgroundColor: "#40404A", paddingTop: 60 },
+	container: { flex: 1, backgroundColor: "#40404A" },
 	back: { alignSelf: "flex-start", marginLeft: 16 },
 	title: { fontFamily: "Reservation-Wide", fontSize: 28, color: "#FFFFFF", margin: 16 },
-	list: { paddingBottom: navHeight + 40, gap: 16 },
+	list: { paddingTop: 60, paddingBottom: navHeight + 40, gap: 16 },
 	column: { justifyContent: "space-around" },
 });

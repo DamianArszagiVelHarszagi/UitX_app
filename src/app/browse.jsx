@@ -1,7 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+	FlatList,
+	Pressable,
+	ScrollView,
+	StyleSheet,
+	Text,
+	TextInput,
+	View,
+} from "react-native";
 import { EventCard } from "@/components/ui";
 import Filters from "@/components/filters";
 import SmallHeader, { smallHeaderHeight } from "@/components/smallheader";
@@ -12,7 +20,13 @@ import { toEvent } from "@/lib/events";
 export default function BrowseScreen() {
 	const router = useRouter();
 	const [search, setSearch] = useState("");
-	const [filters, setFilters] = useState({ category: "", when: "", city: "", price_max: "", free: "" });
+	const [filters, setFilters] = useState({
+		category: "",
+		when: "",
+		city: "",
+		price_max: "",
+		free: "",
+	});
 	const [events, setEvents] = useState([]);
 	const [jury, setJury] = useState([]);
 	const [saved, setSaved] = useState({});
@@ -37,15 +51,17 @@ export default function BrowseScreen() {
 	async function toggleSave(event) {
 		const isSaved = saved[event.id] ?? event.myStatus === "saved";
 		setSaved({ ...saved, [event.id]: !isSaved });
-		await api(`/events/${event.id}/save`, { method: isSaved ? "DELETE" : "POST" }).catch(() => {});
+		await api(`/events/${event.id}/save`, {
+			method: isSaved ? "DELETE" : "POST",
+		}).catch(() => {});
 	}
 
 	const first = events[0];
 
 	return (
 		<View style={styles.container}>
-			<SmallHeader title="Ontdekken" />
 			<ScrollView contentContainerStyle={styles.content}>
+				<SmallHeader title="Ontdekken" />
 				<View style={styles.search}>
 					<Ionicons name="search" size={18} color="#1EFF00" />
 					<TextInput
@@ -71,9 +87,14 @@ export default function BrowseScreen() {
 						/>
 					</View>
 				) : (
-					<Text style={[styles.padded, styles.empty]}>Geen activiteiten gevonden</Text>
+					<Text style={[styles.padded, styles.empty]}>
+						Geen activiteiten gevonden
+					</Text>
 				)}
-				<Pressable style={[styles.padded, styles.juryTitleRow]} onPress={() => router.push("/category/jury")}>
+				<Pressable
+					style={[styles.padded, styles.juryTitleRow]}
+					onPress={() => router.push("/category/jury")}
+				>
 					<Text style={styles.juryTitle}>Gekozen door de jongerenjury</Text>
 					<Ionicons name="chevron-forward" size={22} color="#1EFF00" />
 				</Pressable>
@@ -103,7 +124,11 @@ export default function BrowseScreen() {
 
 const styles = StyleSheet.create({
 	container: { flex: 1, backgroundColor: "#40404A" },
-	content: { paddingTop: smallHeaderHeight + 40, paddingBottom: navHeight + 40, gap: 16 },
+	content: {
+		paddingTop: smallHeaderHeight + 40,
+		paddingBottom: navHeight + 40,
+		gap: 16,
+	},
 	padded: { marginHorizontal: 16 },
 	search: {
 		flexDirection: "row",
@@ -119,7 +144,11 @@ const styles = StyleSheet.create({
 	},
 	searchInput: { flex: 1, fontSize: 16, color: "#000000" },
 	empty: { color: "#FFFFFF", fontSize: 16 },
-	juryTitleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+	juryTitleRow: {
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "center",
+	},
 	juryTitle: { fontFamily: "Reservation-Wide", fontSize: 18, color: "#FFFFFF" },
 	juryRow: { paddingHorizontal: 16, gap: 12 },
 });
