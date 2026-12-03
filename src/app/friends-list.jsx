@@ -50,6 +50,7 @@ export default function FriendsListScreen() {
 
 	return (
 		<SafeAreaView style={styles.container}>
+			<ScrollView>
 			<View style={styles.top}>
 				<Pressable style={styles.round} onPress={() => router.back()}>
 					<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
@@ -69,7 +70,7 @@ export default function FriendsListScreen() {
 				/>
 			</View>
 
-			<ScrollView style={{ marginTop: 40 }}>
+			<View style={{ height: 40 }} />
 				{requests.map((user) => (
 					<View key={user.id} style={styles.row}>
 						<Avatar uri={user.avatar_url} size={50} />
