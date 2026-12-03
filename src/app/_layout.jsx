@@ -56,14 +56,14 @@ function Routes() {
 				<Tabs.Screen name="map" options={{ title: "Map" }} />
 				<Tabs.Screen name="friends" options={{ title: "Friends" }} />
 				<Tabs.Screen name="profile" options={{ title: "Profile" }} />
-				<Tabs.Screen name="login-name" options={{ href: null }} />
-				<Tabs.Screen name="friends-list" options={{ href: null }} />
-				<Tabs.Screen name="add-friend" options={{ href: null }} />
-				<Tabs.Screen name="category/[name]" options={{ href: null }} />
+				<Tabs.Screen name="login-name" />
+				<Tabs.Screen name="friends-list" />
+				<Tabs.Screen name="add-friend" />
+				<Tabs.Screen name="category/[name]" />
 			</Tabs.Protected>
 			<Tabs.Protected guard={!token}>
-				<Tabs.Screen name="login" options={{ href: null }} />
-				<Tabs.Screen name="login-code" options={{ href: null }} />
+				<Tabs.Screen name="login" />
+				<Tabs.Screen name="login-code" />
 			</Tabs.Protected>
 		</Tabs>
 	);
