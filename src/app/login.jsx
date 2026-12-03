@@ -16,7 +16,7 @@ export default function Login() {
 			await api("/login/code", { method: "POST", body: { email: email.trim() } });
 			router.push({ pathname: "/login-code", params: { email: email.trim() } });
 		} catch (e) {
-			setError(e.status === 429 ? "Te veel pogingen. Probeer het later opnieuw." : "Vul een geldig e-mailadres in.");
+			setError(e.status === 429 ? "Te veel pogingen. Probeer het later opnieuw." : e.status ? "Vul een geldig e-mailadres in." : "Geen verbinding met de server.");
 		}
 	}
 
