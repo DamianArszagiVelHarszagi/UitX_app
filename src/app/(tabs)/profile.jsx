@@ -3,6 +3,7 @@ import SmallHeader from "@/components/smallheader";
 import { Ionicons } from "@expo/vector-icons";
 import * as Calendar from "expo-calendar";
 import { Image } from "expo-image";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
 	Alert,
@@ -50,6 +51,7 @@ function formatEventDate(isoString) {
 }
 
 export default function ProfileScreen() {
+	const router = useRouter();
 	const insets = useSafeAreaInsets();
 	const [activeTab, setActiveTab] = useState("upcoming");
 	const [selectedDate, setSelectedDate] = useState(null);
@@ -198,12 +200,20 @@ export default function ProfileScreen() {
 						<Text style={styles.dateMonth}>{month}</Text>
 					</View>
 
-					<View style={styles.eventInfo}>
+					<TouchableOpacity
+						style={styles.eventInfo}
+						onPress={() =>
+							router.push({
+								pathname: "/detail",
+								params: { id: event.event_id },
+							})
+						}
+					>
 						<Text style={styles.eventTitle}>{event.title}</Text>
 						<Text style={styles.eventMeta}>
 							{event.location_name} | {time}
 						</Text>
-					</View>
+					</TouchableOpacity>
 
 					<TouchableOpacity
 						style={[

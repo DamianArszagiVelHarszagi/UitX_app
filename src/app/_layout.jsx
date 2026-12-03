@@ -1,12 +1,11 @@
-import Navbar from "@/components/nav";
 import { useFonts } from "expo-font";
-import { Tabs } from "expo-router/js-tabs";
+import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 
 SplashScreen.preventAutoHideAsync();
 
-export default function AppLayout() {
+export default function RootLayout() {
 	const [loaded] = useFonts({
 		"Poppins-Regular": require("@/assets/fonts/Poppins-Regular.ttf"),
 		"Poppins-Bold": require("@/assets/fonts/Poppins-Bold.ttf"),
@@ -26,18 +25,21 @@ export default function AppLayout() {
 	}
 
 	return (
-		<Tabs
-			tabBar={() => <Navbar />}
+		<Stack
 			screenOptions={{
-				sceneStyle: { backgroundColor: "white" },
 				headerShown: false,
+				contentStyle: { backgroundColor: "#3B3B40" },
 			}}
 		>
-			<Tabs.Screen name="index" options={{ title: "Home" }} />
-			<Tabs.Screen name="browse" options={{ title: "Browse" }} />
-			<Tabs.Screen name="map" options={{ title: "Map" }} />
-			<Tabs.Screen name="friends" options={{ title: "Friends" }} />
-			<Tabs.Screen name="profile" options={{ title: "Profile" }} />
-		</Tabs>
+			<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+			<Stack.Screen
+				name="detail"
+				options={{
+					headerShown: false,
+					presentation: "transparentModal",
+					animation: "none",
+				}}
+			/>
+		</Stack>
 	);
 }
