@@ -1,5 +1,6 @@
 import Navbar from "@/components/nav";
 import { AuthProvider } from "@/lib/auth";
+import { colors } from "@/styles/colors";
 import { useFonts } from "expo-font";
 import { Tabs } from "expo-router/js-tabs";
 import * as SplashScreen from "expo-splash-screen";
@@ -31,7 +32,7 @@ export default function AppLayout() {
 				backBehavior="history"
 				tabBar={() => <Navbar />}
 				screenOptions={{
-					sceneStyle: { backgroundColor: "white" },
+					sceneStyle: { backgroundColor: colors.background },
 					headerShown: false,
 				}}
 			>
