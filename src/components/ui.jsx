@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Modal, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { photoUrl } from "@/lib/events";
 import { colors, fonts, sizes } from "@/styles/colors";
 
 // <Button label="Toepassen" onPress={fn} /> groen. variant="secondary" groen omlijnd, "clear" rosé-rood omlijnd (filters).
@@ -43,31 +44,49 @@ export function Chip({ label, variant = "white", icon, style }) {
 	);
 }
 
-// <Avatar uri={foto} size={56} selected name="Ahmed" /> ronde foto, groene rand als selected.
+// Ronde foto. Zonder foto: paarse cirkel met de voorletter van name (publiq heeft geen foto's van gebruikers).
+function AvatarCircle({ uri, name, size, selected, style }) {
+	const circle = [
+		styles.avatar,
+		{ width: size, height: size, borderRadius: size / 2 },
+		selected && styles.avatarSelected,
+		style,
+	];
+	if (uri) {
+		return <Image source={{ uri }} style={circle} contentFit="cover" />;
+	}
+	const letter = name?.trim().charAt(0).toUpperCase();
+	return (
+		<View style={[circle, styles.avatarEmpty]}>
+			{letter ? <Text style={[styles.avatarLetter, { fontSize: Math.max(14, size * 0.4) }]}>{letter}</Text> : null}
+		</View>
+	);
+}
+
+// <Avatar uri={foto} size={56} selected name="Ahmed" /> ronde foto met naam eronder, groene rand als selected.
 export function Avatar({ uri, size = 56, selected, name, style }) {
 	return (
 		<View style={[styles.avatarBox, style]}>
-			<Image
-				source={uri ? { uri } : null}
-				style={[
-					styles.avatar,
-					{ width: size, height: size, borderRadius: size / 2 },
-					selected && styles.avatarSelected,
-				]}
-				contentFit="cover"
-			/>
+			<AvatarCircle uri={uri} name={name} size={size} selected={selected} />
 			{name ? <Text style={[styles.avatarName, selected && styles.greenText]}>{name}</Text> : null}
 		</View>
 	);
 }
 
-// <AvatarStack uris={[foto1, foto2]} label="Ahmed and 2 others" /> overlappende avatars.
-export function AvatarStack({ uris = [], label, size = 28, style }) {
+// <AvatarStack uris={[foto1, foto2]} names={["Ahmed", "Sara"]} label="Ahmed and 2 others" /> overlappende avatars.
+// names is optioneel (zelfde volgorde als uris), voor de voorletter als er geen foto is.
+export function AvatarStack({ uris = [], names = [], label, size = 28, style }) {
 	return (
 		<View style={[styles.row, style]}>
 			<View style={styles.row}>
 				{uris.map((uri, index) => (
-					<Avatar key={index} uri={uri} size={size} style={index > 0 && { marginLeft: -size / 3 }} />
+					<AvatarCircle
+						key={index}
+						uri={uri}
+						name={names[index]}
+						size={size}
+						style={index > 0 && { marginLeft: -size / 3 }}
+					/>
 				))}
 			</View>
 			{label ? <Text style={styles.stackLabel}>{label}</Text> : null}
@@ -93,13 +112,15 @@ export function Heart({ saved, onPress, size = 40, style }) {
 }
 
 // <EventCard photo tag title date place onPress saved onSave /> grote kaart (Ontdekken).
-// variant="grid" is de kleine kaart met price="€5".
+// variant="grid" is de kleine kaart met price="€5" (geen price: geen badge).
+// De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px.
 export function EventCard({ photo, tag, title, date, place, price, saved, onSave, onPress, variant = "large", style }) {
+	const photoSource = photoUrl(photo, 400, 500);
 	if (variant === "grid") {
 		return (
 			<Pressable onPress={onPress} style={[styles.grid, style]}>
 				<View style={styles.gridPhotoBox}>
-					<Image source={photo ? { uri: photo } : null} style={styles.fill} contentFit="cover" />
+					<Image source={photoSource} style={styles.fill} contentFit="cover" />
 					<LinearGradient colors={["transparent", colors.purple]} style={styles.gridFade} />
 					<Heart saved={saved} onPress={onSave} size={28} style={styles.gridHeart} />
 					{price ? (
@@ -115,12 +136,12 @@ export function EventCard({ photo, tag, title, date, place, price, saved, onSave
 	}
 	return (
 		<Pressable onPress={onPress} style={[styles.large, style]}>
-			<Image source={photo ? { uri: photo } : null} style={styles.fill} contentFit="cover" />
+			<Image source={photoSource} style={styles.fill} contentFit="cover" />
 			<LinearGradient colors={["transparent", colors.purple]} style={styles.fill} />
 			<Heart saved={saved} onPress={onSave} style={styles.largeHeart} />
 			<View style={styles.largeText}>
 				{tag ? <Tag label={tag} /> : null}
-				<Text style={styles.largeTitle}>{title}</Text>
+				<Text style={styles.largeTitle} numberOfLines={2}>{title}</Text>
 				<Text style={styles.smallText}>{[date, place].filter(Boolean).join(" - ")}</Text>
 			</View>
 		</Pressable>
@@ -231,6 +252,8 @@ const styles = StyleSheet.create({
 	avatarBox: { alignItems: "center", gap: 4 },
 	avatar: { backgroundColor: colors.purple, borderWidth: 1, borderColor: colors.white },
 	avatarSelected: { borderWidth: 2, borderColor: colors.green },
+	avatarEmpty: { alignItems: "center", justifyContent: "center" },
+	avatarLetter: { fontFamily: fonts.bodyBold, color: colors.white, includeFontPadding: false },
 	avatarName: { fontFamily: fonts.bodyBold, fontSize: sizes.textSmall, color: colors.text },
 	stackLabel: { fontFamily: fonts.title, fontSize: sizes.textSmall, color: colors.text },
 
