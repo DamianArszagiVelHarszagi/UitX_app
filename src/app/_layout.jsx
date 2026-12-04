@@ -60,6 +60,13 @@ function Routes() {
 						animation: "none",
 					}}
 				/>
+				<Stack.Screen
+					name="settings"
+					options={{
+						presentation: "transparentModal",
+						animation: "none",
+					}}
+				/>
 				<Stack.Screen name="friends-list" />
 				<Stack.Screen name="add-friend" />
 				<Stack.Screen name="category/[name]" />
