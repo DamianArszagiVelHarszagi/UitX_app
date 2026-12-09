@@ -12,6 +12,7 @@ import {
 	hasNotificationPermission,
 	setEventNotificationsPref,
 } from "@/lib/notifications";
+import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -303,7 +304,10 @@ export default function SettingsScreen() {
 					{/* Er is nog maar één stad, dus geen keuzelijst. */}
 					<View style={styles.cityRow}>
 						<Text style={styles.cityLabel}>Default city</Text>
-						<Text style={styles.cityValue}>Brussel</Text>
+						<View style={styles.cityValueRow}>
+							<Text style={styles.cityValue}>Brussel</Text>
+							<Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
+						</View>
 					</View>
 				</View>
 			</ScrollView>
@@ -450,7 +454,7 @@ const styles = StyleSheet.create({
 	cityRow: {
 		height: 56,
 		paddingLeft: 17,
-		paddingRight: 20,
+		paddingRight: 14,
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
@@ -459,6 +463,11 @@ const styles = StyleSheet.create({
 		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
+	},
+	cityValueRow: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 5,
 	},
 	cityValue: {
 		fontFamily: "Poppins-Regular",
