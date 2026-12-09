@@ -52,8 +52,9 @@ export default function SwipeCard({ event, onSwipe }) {
 		onDeactivate: (e) => {
 			"worklet";
 			// Losgelaten op 60 graden: de keuze telt. Eerder losgelaten: de kaart veert terug.
-			if (!e.canceled && Math.abs(offset.get()) >= limit) {
-				flyAway(Math.sign(offset.get()));
+			const position = offset.get();
+			if (!e.canceled && Math.abs(position) >= limit) {
+				flyAway(Math.sign(position));
 			} else {
 				offset.set(withSpring(0));
 			}
