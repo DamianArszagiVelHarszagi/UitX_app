@@ -206,8 +206,7 @@ const styles = StyleSheet.create({
 	info: {
 		paddingTop: 20,
 		paddingHorizontal: 24,
-		// De onderkant van de kaart zit achter de navbar.
-		paddingBottom: 44,
+		paddingBottom: 16,
 		gap: 10,
 	},
 	title: {
