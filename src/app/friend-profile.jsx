@@ -51,13 +51,18 @@ export default function FriendProfileScreen() {
 		}, [id]),
 	);
 
+	// Een hartje dat je hier aantikte wint van wat de backend zei.
+	function isSaved(event) {
+		return saved[event.id] ?? event.myStatus === "saved";
+	}
+
 	async function toggleSave(event) {
-		const isSaved = saved[event.id] ?? event.myStatus === "saved";
-		setSaved((current) => ({ ...current, [event.id]: !isSaved }));
+		const wasSaved = isSaved(event);
+		setSaved((current) => ({ ...current, [event.id]: !wasSaved }));
 		try {
-			await api(`/events/${event.id}/save`, { method: isSaved ? "DELETE" : "POST" });
+			await api(`/events/${event.id}/save`, { method: wasSaved ? "DELETE" : "POST" });
 		} catch {
-			setSaved((current) => ({ ...current, [event.id]: isSaved }));
+			setSaved((current) => ({ ...current, [event.id]: wasSaved }));
 		}
 	}
 
@@ -133,7 +138,7 @@ export default function FriendProfileScreen() {
 										{event.category ? <Tag label={capitalize(event.category)} /> : <View />}
 										{/* Heart popt zelf al als het aan gaat. */}
 										<Heart
-											saved={saved[event.id] ?? event.myStatus === "saved"}
+											saved={isSaved(event)}
 											onPress={() => toggleSave(event)}
 											size={42}
 										/>
