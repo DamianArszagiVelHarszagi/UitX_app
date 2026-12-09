@@ -69,13 +69,19 @@ export default function SettingsScreen() {
 	const insets = useSafeAreaInsets();
 	const { width } = useWindowDimensions();
 	const { signOut } = useAuth();
-	const [language, setLanguage] = useState("Nederlands");
+	const [language, setLanguage] = useState("nl");
 	const [notifications, setNotifications] = useState(true);
 	const [updatingNotifications, setUpdatingNotifications] = useState(false);
 	const [useLocation, setUseLocation] = useState(true);
 	const [updatingLocation, setUpdatingLocation] = useState(false);
 	const isClosingRef = useRef(false);
 	const translateX = useSharedValue(width);
+
+	useEffect(() => {
+		api("/me")
+			.then((me) => setLanguage(me.language ?? "nl"))
+			.catch(() => null);
+	}, []);
 
 	useEffect(() => {
 		let active = true;
@@ -229,6 +235,11 @@ export default function SettingsScreen() {
 		}
 	}
 
+	function chooseLanguage(code) {
+		setLanguage(code);
+		api("/me", { method: "PATCH", body: { language: code } }).catch(() => null);
+	}
+
 	async function handleLogout() {
 		// De backend wist de token en het push-token. Lukt dat niet, dan loggen we toch uit.
 		await api("/logout", { method: "POST" }).catch(() => null);
@@ -252,9 +263,9 @@ export default function SettingsScreen() {
 			>
 				<Text style={styles.sectionTitle}>Taal</Text>
 				<View style={styles.card}>
-					<RadioRow label="Nederlands" selected={language === "Nederlands"} onPress={() => setLanguage("Nederlands")} />
-					<RadioRow label="Français" selected={language === "Français"} onPress={() => setLanguage("Français")} />
-					<RadioRow label="English" selected={language === "English"} onPress={() => setLanguage("English")} isLast />
+					<RadioRow label="Nederlands" selected={language === "nl"} onPress={() => chooseLanguage("nl")} />
+					<RadioRow label="Français" selected={language === "fr"} onPress={() => chooseLanguage("fr")} />
+					<RadioRow label="English" selected={language === "en"} onPress={() => chooseLanguage("en")} isLast />
 				</View>
 
 				<Text style={styles.sectionTitle}>Notificaties</Text>
