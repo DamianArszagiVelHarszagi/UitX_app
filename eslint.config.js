@@ -7,4 +7,12 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*'],
   },
+  {
+    // the @/ alias lives in jsconfig.json, the typescript resolver only reads tsconfig.json by default
+    settings: {
+      'import/resolver': {
+        typescript: { project: 'jsconfig.json' },
+      },
+    },
+  },
 ]);
