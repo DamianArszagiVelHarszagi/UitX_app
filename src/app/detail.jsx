@@ -4,19 +4,19 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
-    BackHandler,
-    Linking,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    useWindowDimensions,
-    View,
+	BackHandler,
+	Linking,
+	ScrollView,
+	StyleSheet,
+	Text,
+	TouchableOpacity,
+	useWindowDimensions,
+	View,
 } from "react-native";
 import Animated, {
-    useAnimatedStyle,
-    useSharedValue,
-    withTiming,
+	useAnimatedStyle,
+	useSharedValue,
+	withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
@@ -128,21 +128,24 @@ export default function DetailScreen() {
 			>
 				{/* Hero afbeelding + overlay badges */}
 				<View style={styles.heroContainer}>
-					<Image
-						source={{ uri: event.image_url }}
-						style={styles.heroImage}
-						contentFit="cover"
-					/>
+					<View style={StyleSheet.absoluteFill}>
+						<Image
+							source={{ uri: event.image_url }}
+							style={StyleSheet.absoluteFill}
+							contentFit="cover"
+						/>
+					</View>
 
 					<LinearGradient
 						colors={[
-							"rgba(217, 217, 217, 0.01)",
-							"rgba(52, 12, 127, 0.55)",
-							"rgba(52, 12, 127, 0.92)",
+							"rgba(52, 12, 127, 0)",
+							"rgba(52, 12, 127, 0)",
+							"rgba(52, 12, 127, 0.72)",
 							"#340C7F",
 						]}
-						locations={[0, 0.52, 0.84, 1]}
-						style={styles.heroGradient}
+						locations={[0, 0.28, 0.78, 1]}
+						style={[StyleSheet.absoluteFill, { zIndex: 1 }]}
+						pointerEvents="none"
 					/>
 
 					{/* Terugknop linksboven */}
@@ -161,7 +164,11 @@ export default function DetailScreen() {
 						</View>
 
 						<View style={styles.heroPill}>
-							<Ionicons name="time-outline" size={14} color="#FFFFFF" />
+							<Image
+								source={require("@/assets/icons/clock_white.svg")}
+								style={styles.pillIcon}
+								contentFit="contain"
+							/>
 							<Text style={styles.pillText}>{event.time}</Text>
 						</View>
 					</View>
@@ -173,37 +180,37 @@ export default function DetailScreen() {
 
 					<View style={styles.metaGrid}>
 						<View style={styles.metaRow}>
-							<View style={styles.metaGroup}>
-								<Ionicons name="calendar-outline" size={20} color="#FFFFFF" />
-								<View style={styles.metaPill}>
-									<Text style={styles.pillText}>{event.date}</Text>
-								</View>
+							<View style={styles.metaPill}>
+								<Image
+									source={require("@/assets/icons/calendar_white.svg")}
+									style={styles.pillIcon}
+									contentFit="contain"
+								/>
+								<Text style={styles.pillText}>{event.date}</Text>
 							</View>
 
 							{event.age_label ? (
-								<View style={styles.metaGroup}>
-									<Ionicons name="person-outline" size={20} color="#FFFFFF" />
-									<View style={styles.metaPill}>
-										<Text style={styles.pillText}>{event.age_label}</Text>
-									</View>
+								<View style={styles.metaPill}>
+									<Text style={styles.pillText}>{event.age_label}</Text>
 								</View>
 							) : null}
 						</View>
 
 						<View style={styles.metaRow}>
-							<View style={styles.metaGroup}>
-								<Ionicons name="location-outline" size={20} color="#FFFFFF" />
-								<View style={styles.metaPill}>
-									<Text style={styles.pillText}>{event.location}</Text>
-								</View>
+							<View style={styles.metaPill}>
+								<Image
+									source={require("@/assets/icons/pin_white.png")}
+									style={styles.pillIcon}
+									contentFit="contain"
+								/>
+								<Text style={styles.pillText}>{event.location}</Text>
 							</View>
 
-							<View style={styles.metaGroup}>
-								<Ionicons name="pricetag-outline" size={20} color="#FFFFFF" />
+							{event.price ? (
 								<View style={styles.metaPill}>
 									<Text style={styles.pillText}>{event.price}</Text>
 								</View>
-							</View>
+							) : null}
 						</View>
 					</View>
 
@@ -310,16 +317,22 @@ const styles = StyleSheet.create({
 		borderBottomRightRadius: 30,
 	},
 	heroImage: {
+		position: "absolute",
+		inset: 0,
 		width: "100%",
 		height: "100%",
+		zIndex: 0,
 		borderBottomLeftRadius: 30,
 		borderBottomRightRadius: 30,
 	},
 	heroGradient: {
 		...StyleSheet.absoluteFillObject,
+		zIndex: 1,
+		elevation: 1,
 	},
 	backButton: {
 		position: "absolute",
+		zIndex: 2,
 		left: 20,
 		width: 42,
 		height: 42,
@@ -330,6 +343,7 @@ const styles = StyleSheet.create({
 	},
 	heroPillsRow: {
 		position: "absolute",
+		zIndex: 2,
 		bottom: 16,
 		left: 20,
 		flexDirection: "row",
@@ -344,16 +358,22 @@ const styles = StyleSheet.create({
 		backgroundColor: "#2E0F78",
 		paddingHorizontal: 14,
 		paddingVertical: 7,
-		borderRadius: 10,
+		borderRadius: 5,
 	},
 	metaPill: {
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "center",
+		gap: 7,
+		alignSelf: "flex-start",
 		backgroundColor: "#2E0F78",
 		paddingHorizontal: 16,
 		paddingVertical: 9,
-		borderRadius: 10,
+		borderRadius: 5,
+	},
+	pillIcon: {
+		width: 18,
+		height: 18,
 	},
 	pillText: {
 		fontFamily: "Reservation-Wide",
@@ -365,22 +385,22 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 20,
 	},
 	title: {
-		paddingTop: 25,
+		paddingTop: 26,
 		fontFamily: "Reservation-Wide",
 		fontWeight: "bold",
-		fontSize: 22,
+		fontSize: 24,
 		color: "#FFFFFF",
-		lineHeight: 28,
-		marginBottom: 16,
+		lineHeight: 30,
+		marginBottom: 26,
 	},
 	metaGrid: {
 		gap: 12,
-		marginBottom: 22,
+		marginBottom: 0,
 	},
 	metaRow: {
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 16,
+		gap: 8,
 	},
 	metaGroup: {
 		flexDirection: "row",
@@ -392,11 +412,12 @@ const styles = StyleSheet.create({
 		fontWeight: "bold",
 		fontSize: 16,
 		color: "#FFFFFF",
-		marginBottom: 10,
+		marginTop: 26,
+		marginBottom: 5,
 	},
 	descriptionBlock: {
 		gap: 12,
-		marginBottom: 14,
+		marginBottom: 0,
 	},
 	descriptionText: {
 		fontFamily: "Roboto",
@@ -408,7 +429,7 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		flexWrap: "wrap",
 		alignItems: "center",
-		marginBottom: 24,
+		marginBottom: 0,
 	},
 	ticketPrefix: {
 		fontFamily: "Roboto",
