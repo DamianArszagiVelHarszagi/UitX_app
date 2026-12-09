@@ -268,7 +268,7 @@ export default function SettingsScreen() {
 				showsVerticalScrollIndicator={false}
 			>
 				<Text style={styles.sectionTitle}>Taal</Text>
-				<View style={styles.card}>
+				<View style={[styles.card, styles.languageCard]}>
 					<RadioRow label="Nederlands" selected={language === "nl"} onPress={() => chooseLanguage("nl")} />
 					<RadioRow label="Français" selected={language === "fr"} onPress={() => chooseLanguage("fr")} />
 					<RadioRow label="English" selected={language === "en"} onPress={() => chooseLanguage("en")} isLast />
@@ -288,7 +288,7 @@ export default function SettingsScreen() {
 				</View>
 
 				<Text style={styles.sectionTitle}>Locatie</Text>
-				<View style={[styles.card, styles.locationCard]}>
+				<View style={styles.card}>
 					<View style={styles.locationRow}>
 						<View style={styles.locationText}>
 							<Text style={styles.locationTitle}>Use my location</Text>
@@ -326,25 +326,28 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	content: {
-		paddingHorizontal: 20,
+		paddingHorizontal: 16,
 	},
 	sectionTitle: {
 		fontFamily: "Reservation-Wide",
 		fontWeight: "bold",
 		fontSize: 20,
 		color: "#FFFFFF",
-		marginBottom: 16,
+		marginBottom: 13,
 	},
 	card: {
 		backgroundColor: "#2E0F78",
 		borderRadius: 17,
-		marginBottom: 26,
+		marginHorizontal: 4,
 		overflow: "hidden",
 	},
+	languageCard: {
+		marginBottom: 34,
+	},
 	radioRow: {
-		height: 76,
-		marginHorizontal: 20,
-		borderBottomWidth: 2,
+		height: 56,
+		marginHorizontal: 17,
+		borderBottomWidth: 1,
 		borderBottomColor: "#FFFFFF",
 		flexDirection: "row",
 		alignItems: "center",
@@ -378,15 +381,16 @@ const styles = StyleSheet.create({
 	},
 	notificationCard: {
 		height: 72,
-		minHeight: 72,
-		paddingHorizontal: 20,
+		marginBottom: 51,
+		paddingLeft: 17,
+		paddingRight: 15,
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
 	},
 	notificationText: {
 		flex: 1,
-		gap: 4,
+		gap: 3,
 	},
 	notificationTitle: {
 		fontFamily: "Poppins-Regular",
@@ -395,7 +399,7 @@ const styles = StyleSheet.create({
 	},
 	notificationSubtitle: {
 		fontFamily: "Poppins-Regular",
-		fontSize: 16,
+		fontSize: 14,
 		color: "#FFFFFF",
 	},
 	switch: {
@@ -418,14 +422,11 @@ const styles = StyleSheet.create({
 	switchThumbOn: {
 		alignSelf: "flex-end",
 	},
-	locationCard: {
-		height: 129,
-	},
 	locationRow: {
-		height: 64,
-		minHeight: 64,
-		marginHorizontal: 20,
-		borderBottomWidth: 2,
+		height: 73,
+		paddingLeft: 17,
+		paddingRight: 15,
+		borderBottomWidth: 1,
 		borderBottomColor: "#FFFFFF",
 		flexDirection: "row",
 		alignItems: "center",
@@ -433,7 +434,7 @@ const styles = StyleSheet.create({
 	},
 	locationText: {
 		flex: 1,
-		gap: 6,
+		gap: 3,
 		paddingRight: 12,
 	},
 	locationTitle: {
@@ -443,12 +444,13 @@ const styles = StyleSheet.create({
 	},
 	locationSubtitle: {
 		fontFamily: "Poppins-Regular",
-		fontSize: 16,
+		fontSize: 14,
 		color: "#FFFFFF",
 	},
 	cityRow: {
-		height: 65,
-		marginHorizontal: 20,
+		height: 56,
+		paddingLeft: 17,
+		paddingRight: 20,
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
@@ -460,7 +462,7 @@ const styles = StyleSheet.create({
 	},
 	cityValue: {
 		fontFamily: "Poppins-Regular",
-		fontSize: 16,
+		fontSize: 14,
 		color: "#FFFFFF",
 	},
 	bottomBar: {
