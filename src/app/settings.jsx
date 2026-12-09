@@ -4,6 +4,13 @@ import {
 	getUseMyLocation,
 	setUseMyLocationPref,
 } from "@/lib/location-pref";
+import {
+	disableEventNotifications,
+	enableEventNotifications,
+	getEventNotificationsPref,
+	hasNotificationPermission,
+	setEventNotificationsPref,
+} from "@/lib/notifications";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -63,34 +70,49 @@ export default function SettingsScreen() {
 	const { signOut } = useAuth();
 	const [language, setLanguage] = useState("Nederlands");
 	const [notifications, setNotifications] = useState(true);
+	const [updatingNotifications, setUpdatingNotifications] = useState(false);
 	const [useLocation, setUseLocation] = useState(true);
 	const [updatingLocation, setUpdatingLocation] = useState(false);
 	const isClosingRef = useRef(false);
 	const translateX = useSharedValue(width);
 
-useEffect(() => {
-	let active = true;
+	useEffect(() => {
+		let active = true;
 
-	async function loadLocationSetting() {
-		const saved = await getUseMyLocation(true);
-		if (!saved) {
-			if (active) setUseLocation(false);
-			return;
+		async function loadPrefs() {
+			const [savedLocation, savedNotifications] = await Promise.all([
+				getUseMyLocation(true),
+				getEventNotificationsPref(true),
+			]);
+
+			let locationAllowed = savedLocation;
+			if (savedLocation) {
+				const { status } = await Location.getForegroundPermissionsAsync();
+				locationAllowed = status === "granted";
+				if (!locationAllowed) {
+					await setUseMyLocationPref(false);
+				}
+			}
+
+			let notificationsAllowed = savedNotifications;
+			if (savedNotifications) {
+				notificationsAllowed = await hasNotificationPermission();
+				if (!notificationsAllowed) {
+					await setEventNotificationsPref(false);
+				}
+			}
+
+			if (active) {
+				setUseLocation(locationAllowed);
+				setNotifications(notificationsAllowed);
+			}
 		}
 
-		const { status } = await Location.getForegroundPermissionsAsync();
-		const isAllowed = status === "granted";
-		if (!isAllowed) {
-			await setUseMyLocationPref(false);
-		}
-		if (active) setUseLocation(isAllowed);
-	}
-
-	loadLocationSetting();
-	return () => {
-		active = false;
-	};
-}, []);
+		loadPrefs();
+		return () => {
+			active = false;
+		};
+	}, []);
 
 	useEffect(() => {
 		isClosingRef.current = false;
@@ -121,6 +143,48 @@ useEffect(() => {
 		});
 		return () => subscription.remove();
 	}, [width]);
+
+	async function handleToggleNotifications(nextValue) {
+		if (updatingNotifications) return;
+		const previous = notifications;
+		setUpdatingNotifications(true);
+
+		try {
+			if (!nextValue) {
+				setNotifications(false);
+				await disableEventNotifications();
+				return;
+			}
+
+			const result = await enableEventNotifications();
+			if (result.ok) {
+				setNotifications(true);
+			} else {
+				setNotifications(false);
+				Alert.alert(
+					"Meldingen geweigerd",
+					"Geef toestemming voor meldingen om herinneringen voor events te ontvangen.",
+					result.canAskAgain
+						? [{ text: "OK" }]
+						: [
+								{ text: "Annuleren", style: "cancel" },
+								{
+									text: "Open instellingen",
+									onPress: () => Linking.openSettings(),
+								},
+							],
+				);
+			}
+		} catch {
+			setNotifications(previous);
+			Alert.alert(
+				"Niet gelukt",
+				"Je meldingsvoorkeur kon niet worden bijgewerkt. Probeer het opnieuw.",
+			);
+		} finally {
+			setUpdatingNotifications(false);
+		}
+	}
 
 	async function handleToggleLocation(nextValue) {
 		if (updatingLocation) return;
@@ -153,7 +217,7 @@ useEffect(() => {
 									text: "Open instellingen",
 									onPress: () => Linking.openSettings(),
 								},
-							]
+							],
 				);
 			}
 		} catch {
@@ -196,7 +260,11 @@ useEffect(() => {
 						<Text style={styles.notificationTitle}>Notifications for events</Text>
 						<Text style={styles.notificationSubtitle}>Get a reminder before an events</Text>
 					</View>
-					<Switch value={notifications} onChange={setNotifications} />
+					<Switch
+						value={notifications}
+						onChange={handleToggleNotifications}
+						disabled={updatingNotifications}
+					/>
 				</View>
 
 				<Text style={styles.sectionTitle}>Locatie</Text>
