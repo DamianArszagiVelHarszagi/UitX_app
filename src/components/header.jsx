@@ -10,7 +10,7 @@ export default function Header() {
 	return (
 		<SafeAreaView style={styles.header} edges={["top"]}>
 			<View style={styles.row}>
-				<Text style={styles.logo}>UitX</Text>
+				<Text style={styles.logo}>UiTX</Text>
 				<Link href="/profile" asChild>
 					<TouchableOpacity style={styles.profile} accessibilityLabel="Profiel">
 						<Image
