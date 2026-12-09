@@ -5,7 +5,21 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Tex
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
-import { AvatarStack, Button } from "@/components/ui";
+import { AvatarStack, Button, EmptyState } from "@/components/ui";
+
+// Kleine knop in een rij: groen gevuld, of groen omlijnd met outline.
+function Pill({ label, onPress, outline }) {
+	return (
+		<Pressable
+			onPress={onPress}
+			hitSlop={6}
+			accessibilityRole="button"
+			style={[styles.pill, outline && styles.pillOutline]}
+		>
+			<Text style={styles.pillLabel}>{label}</Text>
+		</Pressable>
+	);
+}
 
 export default function AddFriendScreen() {
 	const [search, setSearch] = useState("");
@@ -75,7 +89,13 @@ export default function AddFriendScreen() {
 		<SafeAreaView style={styles.container}>
 			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 				<View style={styles.top}>
-					<Pressable style={styles.round} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Terug">
+					<Pressable
+						style={styles.round}
+						hitSlop={4}
+						onPress={() => router.back()}
+						accessibilityRole="button"
+						accessibilityLabel="Terug"
+					>
 						<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
 					</Pressable>
 				</View>
@@ -113,61 +133,57 @@ export default function AddFriendScreen() {
 						const status = changed[user.id] ?? user.relation ?? "none";
 						return (
 							<Animated.View key={user.id} entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(250)}>
+								{/* Alleen een vriend opent het profiel. Geen lijn onder de laatste rij. */}
 								<Pressable
-									style={styles.row}
+									style={[styles.row, index === result.users.length - 1 && styles.noLine]}
 									onPress={() => openProfile(user)}
 									disabled={status !== "friend"}
+									accessibilityRole="button"
+									accessibilityLabel={user.name}
 								>
-									<View style={styles.rowTop}>
-										<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
+									<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
+									<View style={styles.rowText}>
 										<Text style={styles.name} numberOfLines={1}>
 											{user.name}
 										</Text>
-										{/* Nieuwe key bij elke status: de knop komt zacht opnieuw binnen. */}
-										<Animated.View key={status} entering={FadeIn.duration(200)}>
-											{status === "none" && (
-												<Button
-													label="Toevoegen"
-													onPress={() => change(user, status, "sent", `/friends/${user.id}`, "POST")}
+										{status === "incoming" && (
+											<Animated.View entering={FadeIn.duration(200)} style={styles.pills}>
+												<Pill
+													label="Accepteren"
+													onPress={() => change(user, status, "friend", `/friends/${user.id}/accept`, "POST")}
 												/>
-											)}
-											{status === "sent" && (
-												<Button
-													label="Annuleren"
-													variant="secondary"
+												<Pill
+													label="Weigeren"
+													outline
 													onPress={() => change(user, status, "none", `/friends/${user.id}`, "DELETE")}
 												/>
-											)}
-											{status === "friend" && (
-												<Button label="Vriend" variant="secondary" onPress={() => openProfile(user)} />
-											)}
-										</Animated.View>
+											</Animated.View>
+										)}
 									</View>
-									{status === "incoming" && (
-										<Animated.View entering={FadeIn.duration(200)} style={styles.requestButtons}>
-											<Button
-												label="Accepteren"
-												onPress={() => change(user, status, "friend", `/friends/${user.id}/accept`, "POST")}
-												style={styles.flex}
-											/>
-											<Button
-												label="Weigeren"
-												variant="secondary"
+									{/* Nieuwe key bij elke status: de knop komt zacht opnieuw binnen. */}
+									<Animated.View key={status} entering={FadeIn.duration(200)}>
+										{status === "none" && (
+											<Pill label="Toevoegen" onPress={() => change(user, status, "sent", `/friends/${user.id}`, "POST")} />
+										)}
+										{status === "sent" && (
+											<Pill
+												label="Annuleren"
+												outline
 												onPress={() => change(user, status, "none", `/friends/${user.id}`, "DELETE")}
-												style={styles.flex}
 											/>
-										</Animated.View>
-									)}
+										)}
+										{status === "friend" && <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />}
+									</Animated.View>
 								</Pressable>
 							</Animated.View>
 						);
 					})}
 
 				{searching && done && result.failed && (
-					<Text style={styles.empty}>Kan niet zoeken. Controleer je verbinding.</Text>
+					<EmptyState title="Kan niet zoeken" text="Controleer je verbinding." />
 				)}
 				{searching && done && !result.failed && result.users.length === 0 && (
-					<Text style={styles.empty}>Niemand gevonden.</Text>
+					<EmptyState title="Niemand gevonden" text="Probeer een andere naam of code." />
 				)}
 			</ScrollView>
 		</SafeAreaView>
@@ -181,9 +197,6 @@ const styles = StyleSheet.create({
 	},
 	content: {
 		paddingBottom: 40,
-	},
-	flex: {
-		flex: 1,
 	},
 	top: {
 		flexDirection: "row",
@@ -213,9 +226,10 @@ const styles = StyleSheet.create({
 	searchInput: {
 		flex: 1,
 		marginLeft: 8,
+		paddingVertical: 0,
 		fontSize: 16,
 		fontFamily: "Poppins-Regular",
-		color: "#40404A",
+		color: "#000000",
 	},
 	codeBox: {
 		alignItems: "center",
@@ -228,8 +242,8 @@ const styles = StyleSheet.create({
 	},
 	codeLabel: {
 		color: "#FFFFFF",
-		fontFamily: "Poppins-Bold",
-		fontSize: 16,
+		fontFamily: "Reservation-Wide",
+		fontSize: 18,
 	},
 	code: {
 		color: "#1EFF00",
@@ -250,32 +264,47 @@ const styles = StyleSheet.create({
 		marginTop: 20,
 	},
 	row: {
+		flexDirection: "row",
+		alignItems: "center",
 		paddingVertical: 10,
+		paddingRight: 6,
 		borderBottomWidth: 1,
 		borderBottomColor: "#FFFFFF",
 	},
-	rowTop: {
-		flexDirection: "row",
-		alignItems: "center",
+	noLine: {
+		borderBottomWidth: 0,
+	},
+	rowText: {
+		flex: 1,
+		marginLeft: 19,
+		marginRight: 8,
 	},
 	name: {
-		flex: 1,
-		marginLeft: 16,
-		marginRight: 8,
 		color: "#FFFFFF",
 		fontFamily: "Reservation-Wide",
 		fontSize: 18,
 	},
-	requestButtons: {
+	pills: {
 		flexDirection: "row",
 		gap: 8,
-		marginTop: 12,
+		marginTop: 8,
 	},
-	empty: {
+	pill: {
+		height: 32,
+		paddingHorizontal: 16,
+		borderRadius: 10,
+		backgroundColor: "#1EFF00",
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	pillOutline: {
+		borderWidth: 1,
+		borderColor: "#1EFF00",
+		backgroundColor: "transparent",
+	},
+	pillLabel: {
 		color: "#FFFFFF",
-		fontSize: 16,
-		fontFamily: "Poppins-Regular",
-		textAlign: "center",
-		marginTop: 20,
+		fontFamily: "Poppins-Bold",
+		fontSize: 14,
 	},
 });
