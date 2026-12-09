@@ -1,20 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, {
-	FadeInDown,
-	FadeInRight,
-	useAnimatedStyle,
-	useSharedValue,
-	withSequence,
-	withTiming,
-} from "react-native-reanimated";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeInDown, FadeInRight, FadeOut, LinearTransition } from "react-native-reanimated";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
 import SmallHeader from "@/components/smallheader";
 import { navHeight } from "@/components/nav";
-import { Avatar, AvatarStack, Button, Heart, Tag } from "@/components/ui";
+import { Avatar, AvatarStack, Button, EmptyState, Heart, Tag } from "@/components/ui";
 
 // Voornaam van een vriend. De naam kan leeg zijn.
 function firstName(user) {
@@ -29,25 +22,9 @@ function othersText(users) {
 	return `${first} and ${users.length - 1} others`;
 }
 
-// Hartje dat even groter wordt als je erop drukt.
-function PopHeart({ saved, onPress }) {
-	const scale = useSharedValue(1);
-	const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
-
-	function press() {
-		scale.set(withSequence(withTiming(1.2, { duration: 120 }), withTiming(1, { duration: 120 })));
-		onPress();
-	}
-
-	return (
-		<Animated.View style={popStyle}>
-			<Heart saved={saved} onPress={press} size={42} />
-		</Animated.View>
-	);
-}
-
 export default function FriendsScreen() {
 	const [friends, setFriends] = useState([]);
+	const [requests, setRequests] = useState([]);
 	const [plans, setPlans] = useState([]);
 	const [saved, setSaved] = useState({});
 	const [loaded, setLoaded] = useState(false);
@@ -56,16 +33,16 @@ export default function FriendsScreen() {
 	useFocusEffect(
 		useCallback(() => {
 			async function load() {
-				const me = await api("/me");
-				const all = await api("/friends");
+				const [me, all, rows] = await Promise.all([api("/me"), api("/friends"), api("/friends/events")]);
+				const links = all.filter((f) => f.requester && f.addressee);
+				setRequests(links.filter((f) => f.status === "pending" && f.addressee.id === me.id).map((f) => f.requester));
 				setFriends(
-					all
-						.filter((f) => f.status === "accepted" && f.requester && f.addressee)
+					links
+						.filter((f) => f.status === "accepted")
 						.map((f) => (f.requester.id === me.id ? f.addressee : f.requester)),
 				);
 
 				// Eén event per rij, met alle vrienden die ernaartoe gaan.
-				const rows = await api("/friends/events");
 				const events = {};
 				for (const row of rows) {
 					if (!row.event || !row.user) continue;
@@ -83,6 +60,30 @@ export default function FriendsScreen() {
 				.finally(() => setLoaded(true));
 		}, []),
 	);
+
+	async function accept(user) {
+		setRequests((current) => current.filter((r) => r.id !== user.id));
+		setFriends((current) => [...current, user]);
+		try {
+			await api(`/friends/${user.id}/accept`, { method: "POST" });
+		} catch {
+			setRequests((current) => [...current, user]);
+			setFriends((current) => current.filter((f) => f.id !== user.id));
+			Alert.alert("Dat lukte niet", "Probeer het later opnieuw.");
+		}
+	}
+
+	async function decline(user) {
+		setRequests((current) => current.filter((r) => r.id !== user.id));
+		try {
+			await api(`/friends/${user.id}`, { method: "DELETE" });
+		} catch (error) {
+			// 404: het verzoek is al weg.
+			if (error.status === 404) return;
+			setRequests((current) => [...current, user]);
+			Alert.alert("Dat lukte niet", "Probeer het later opnieuw.");
+		}
+	}
 
 	async function toggleSave(event) {
 		const isSaved = saved[event.id] ?? event.myStatus === "saved";
@@ -102,6 +103,34 @@ export default function FriendsScreen() {
 					check all
 				</Link>
 
+				{!loaded && <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />}
+				{failed && <Text style={styles.error}>Kan je vrienden niet laden. Controleer je verbinding.</Text>}
+
+				{requests.length > 0 && <Text style={styles.sectionTitle}>Vriendschapsverzoeken</Text>}
+				{requests.map((user) => (
+					<Animated.View
+						key={`request-${user.id}`}
+						style={styles.request}
+						exiting={FadeOut.duration(200)}
+						layout={LinearTransition.duration(250)}
+					>
+						<View style={styles.requestTop}>
+							{/* AvatarStack met 1 foto: voorletter zonder foto, geen naam eronder. */}
+							<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
+							<View style={styles.requestText}>
+								<Text style={styles.requestName} numberOfLines={1}>
+									{user.name}
+								</Text>
+								<Text style={styles.requestSub}>Wil je vriend zijn</Text>
+							</View>
+						</View>
+						<View style={styles.requestButtons}>
+							<Button label="Accepteren" onPress={() => accept(user)} style={styles.flex} />
+							<Button label="Weigeren" variant="secondary" onPress={() => decline(user)} style={styles.flex} />
+						</View>
+					</Animated.View>
+				))}
+
 				{friends.length > 0 && (
 					<View style={styles.friendsRow}>
 						<ScrollView
@@ -111,25 +140,35 @@ export default function FriendsScreen() {
 						>
 							{friends.map((friend, index) => (
 								<Animated.View key={friend.id} entering={FadeInRight.delay(Math.min(index, 6) * 50).duration(250)}>
-									<Pressable onPress={() => router.push("/friends-list")}>
+									<Pressable
+										onPress={() => router.push({ pathname: "/friend-profile", params: { id: friend.id } })}
+										accessibilityRole="button"
+										accessibilityLabel={friend.name}
+									>
 										<Avatar uri={friend.avatar_url} size={58} name={firstName(friend)} />
 									</Pressable>
 								</Animated.View>
 							))}
 						</ScrollView>
-						<Pressable style={styles.addButton} onPress={() => router.push("/add-friend")}>
+						<Pressable
+							style={styles.addButton}
+							onPress={() => router.push("/add-friend")}
+							accessibilityRole="button"
+							accessibilityLabel="Vriend toevoegen"
+						>
 							<Ionicons name="person-add" size={20} color="#FFFFFF" />
 						</Pressable>
 					</View>
 				)}
 
 				{loaded && !failed && friends.length === 0 && (
-					<Button label="Vriend toevoegen" onPress={() => router.push("/add-friend")} style={styles.addWide} />
+					<View>
+						<EmptyState title="Je hebt nog geen vrienden" />
+						<Button label="Vriend toevoegen" onPress={() => router.push("/add-friend")} style={styles.addWide} />
+					</View>
 				)}
-
-				{failed && <Text style={styles.empty}>Kan je vrienden niet laden. Controleer je verbinding.</Text>}
-				{loaded && !failed && plans.length === 0 && (
-					<Text style={styles.empty}>Je vrienden hebben nog geen plannen.</Text>
+				{loaded && !failed && friends.length > 0 && plans.length === 0 && (
+					<EmptyState title="Je vrienden hebben nog geen plannen." />
 				)}
 
 				{plans.map(({ event, users }, index) => (
@@ -138,9 +177,11 @@ export default function FriendsScreen() {
 						<Pressable style={styles.plan} onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}>
 							<View style={styles.planTop}>
 								{event.category ? <Tag label={event.category} /> : <View />}
-								<PopHeart
+								{/* Heart popt zelf al als het aan gaat. */}
+								<Heart
 									saved={saved[event.id] ?? event.myStatus === "saved"}
 									onPress={() => toggleSave(event)}
+									size={42}
 								/>
 							</View>
 							<Text style={styles.planTitle}>{event.title}</Text>
@@ -162,6 +203,9 @@ const styles = StyleSheet.create({
 	container: {
 		flex: 1,
 	},
+	flex: {
+		flex: 1,
+	},
 	// Boven de SmallHeader (zIndex 10), anders vangt de header de tik op.
 	checkAll: {
 		// De SmallHeader neemt zelf de ruimte bovenaan in. "check all" schuift een beetje onder de header.
@@ -173,6 +217,52 @@ const styles = StyleSheet.create({
 		fontSize: 14,
 		textDecorationLine: "underline",
 		fontFamily: "Poppins-Regular",
+	},
+	loading: {
+		marginTop: 40,
+	},
+	error: {
+		color: "#FFFFFF",
+		fontSize: 16,
+		fontFamily: "Poppins-Regular",
+		margin: 16,
+		marginTop: 30,
+	},
+	sectionTitle: {
+		color: "#FFFFFF",
+		fontFamily: "Reservation-Wide",
+		fontSize: 20,
+		marginHorizontal: 16,
+		marginTop: 20,
+	},
+	request: {
+		marginHorizontal: 16,
+		paddingVertical: 12,
+		borderBottomWidth: 1,
+		borderBottomColor: "#FFFFFF",
+	},
+	requestTop: {
+		flexDirection: "row",
+		alignItems: "center",
+	},
+	requestText: {
+		flex: 1,
+		marginLeft: 16,
+	},
+	requestName: {
+		color: "#FFFFFF",
+		fontFamily: "Reservation-Wide",
+		fontSize: 18,
+	},
+	requestSub: {
+		color: "#FFFFFF",
+		fontFamily: "Poppins-Regular",
+		fontSize: 14,
+	},
+	requestButtons: {
+		flexDirection: "row",
+		gap: 8,
+		marginTop: 12,
 	},
 	friendsRow: {
 		flexDirection: "row",
@@ -198,14 +288,6 @@ const styles = StyleSheet.create({
 	},
 	addWide: {
 		marginHorizontal: 16,
-		marginTop: 24,
-	},
-	empty: {
-		color: "#FFFFFF",
-		fontSize: 16,
-		fontFamily: "Poppins-Regular",
-		margin: 16,
-		marginTop: 30,
 	},
 	plan: {
 		paddingHorizontal: 16,

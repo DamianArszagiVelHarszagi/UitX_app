@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown, FadeOut, LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
@@ -26,17 +26,16 @@ export default function FriendsListScreen() {
 	useFocusEffect(
 		useCallback(() => {
 			async function load() {
-				const me = await api("/me");
-				const all = (await api("/friends")).filter((f) => f.requester && f.addressee);
-				setRequests(all.filter((f) => f.status === "pending" && f.addressee.id === me.id).map((f) => f.requester));
+				const [me, all, rows] = await Promise.all([api("/me"), api("/friends"), api("/friends/events")]);
+				const links = all.filter((f) => f.requester && f.addressee);
+				setRequests(links.filter((f) => f.status === "pending" && f.addressee.id === me.id).map((f) => f.requester));
 				setFriends(
-					all
+					links
 						.filter((f) => f.status === "accepted")
 						.map((f) => (f.requester.id === me.id ? f.addressee : f.requester)),
 				);
 
 				// Per vriend het eerste event waar hij naartoe gaat.
-				const rows = await api("/friends/events");
 				const plans = {};
 				for (const row of rows) {
 					if (!row.event || !row.user) continue;
@@ -65,24 +64,16 @@ export default function FriendsListScreen() {
 		}
 	}
 
-	async function remove(user) {
-		setFriends((current) => current.filter((f) => f.id !== user.id));
+	async function decline(user) {
+		setRequests((current) => current.filter((r) => r.id !== user.id));
 		try {
 			await api(`/friends/${user.id}`, { method: "DELETE" });
 		} catch (error) {
-			// 404: de vriendschap is al weg.
+			// 404: het verzoek is al weg.
 			if (error.status === 404) return;
-			setFriends((current) => [...current, user]);
+			setRequests((current) => [...current, user]);
 			Alert.alert("Dat lukte niet", "Probeer het later opnieuw.");
 		}
-	}
-
-	// Lang drukken op een vriend om hem te verwijderen.
-	function askRemove(user) {
-		Alert.alert(`${user.name || "Deze vriend"} verwijderen?`, "", [
-			{ text: "Annuleren", style: "cancel" },
-			{ text: "Verwijderen", style: "destructive", onPress: () => remove(user) },
-		]);
 	}
 
 	const query = search.trim().toLowerCase();
@@ -92,10 +83,15 @@ export default function FriendsListScreen() {
 		<SafeAreaView style={styles.container}>
 			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 				<View style={styles.top}>
-					<Pressable style={styles.round} onPress={() => router.back()}>
+					<Pressable style={styles.round} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Terug">
 						<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
 					</Pressable>
-					<Pressable style={styles.round} onPress={() => router.push("/add-friend")}>
+					<Pressable
+						style={styles.round}
+						onPress={() => router.push("/add-friend")}
+						accessibilityRole="button"
+						accessibilityLabel="Vriend toevoegen"
+					>
 						<Ionicons name="person-add" size={20} color="#FFFFFF" />
 					</Pressable>
 				</View>
@@ -116,20 +112,25 @@ export default function FriendsListScreen() {
 				{requests.map((user, index) => (
 					<Animated.View
 						key={`request-${user.id}`}
-						style={styles.row}
+						style={styles.request}
 						entering={rowEntering(index)}
 						exiting={rowExiting}
 						layout={rowLayout}
 					>
-						{/* AvatarStack met 1 foto: voorletter zonder foto, geen naam eronder. */}
-						<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
-						<View style={styles.rowText}>
-							<Text style={styles.name} numberOfLines={1}>
-								{user.name}
-							</Text>
-							<Text style={styles.sub}>Wil je vriend zijn</Text>
+						<View style={styles.requestTop}>
+							{/* AvatarStack met 1 foto: voorletter zonder foto, geen naam eronder. */}
+							<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
+							<View style={styles.rowText}>
+								<Text style={styles.name} numberOfLines={1}>
+									{user.name}
+								</Text>
+								<Text style={styles.sub}>Wil je vriend zijn</Text>
+							</View>
 						</View>
-						<Button label="Accepteren" onPress={() => accept(user)} />
+						<View style={styles.requestButtons}>
+							<Button label="Accepteren" onPress={() => accept(user)} style={styles.flex} />
+							<Button label="Weigeren" variant="secondary" onPress={() => decline(user)} style={styles.flex} />
+						</View>
 					</Animated.View>
 				))}
 
@@ -142,8 +143,9 @@ export default function FriendsListScreen() {
 					>
 						<Pressable
 							style={styles.row}
-							onPress={() => goingTo[user.id] && router.push({ pathname: "/detail", params: { id: goingTo[user.id].id } })}
-							onLongPress={() => askRemove(user)}
+							onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
+							accessibilityRole="button"
+							accessibilityLabel={user.name}
 						>
 							<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
 							<View style={styles.rowText}>
@@ -159,6 +161,7 @@ export default function FriendsListScreen() {
 					</Animated.View>
 				))}
 
+				{!loaded && <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />}
 				{failed && <Text style={styles.empty}>Kan je vrienden niet laden. Controleer je verbinding.</Text>}
 				{loaded && !failed && friends.length === 0 && requests.length === 0 && (
 					<Text style={styles.empty}>Je hebt nog geen vrienden.</Text>
@@ -217,6 +220,26 @@ const styles = StyleSheet.create({
 		paddingRight: 6,
 		borderBottomWidth: 1,
 		borderBottomColor: "#FFFFFF",
+	},
+	request: {
+		paddingVertical: 12,
+		borderBottomWidth: 1,
+		borderBottomColor: "#FFFFFF",
+	},
+	requestTop: {
+		flexDirection: "row",
+		alignItems: "center",
+	},
+	requestButtons: {
+		flexDirection: "row",
+		gap: 8,
+		marginTop: 12,
+	},
+	flex: {
+		flex: 1,
+	},
+	loading: {
+		marginTop: 20,
 	},
 	rowText: {
 		flex: 1,
