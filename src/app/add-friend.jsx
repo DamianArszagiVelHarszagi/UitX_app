@@ -32,7 +32,8 @@ export default function AddFriendScreen() {
 
 	const query = search.trim();
 	const searching = query.length >= 2;
-	const done = result.query === query;
+	// Het antwoord hoort bij de tekst die nu in het zoekveld staat.
+	const done = searching && result.query === query;
 
 	// Je eigen vriendencode, om te delen.
 	useEffect(() => {
@@ -66,10 +67,6 @@ export default function AddFriendScreen() {
 		} catch (error) {
 			Alert.alert(error.message);
 		}
-	}
-
-	function openProfile(user) {
-		router.push({ pathname: "/friend-profile", params: { id: user.id } });
 	}
 
 	// Toont meteen de nieuwe relatie, stuurt de vraag en zet terug als het mislukt.
@@ -127,8 +124,7 @@ export default function AddFriendScreen() {
 
 				{searching && !done && <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />}
 
-				{searching &&
-					done &&
+				{done &&
 					result.users.map((user, index) => {
 						const status = changed[user.id] ?? user.relation ?? "none";
 						return (
@@ -136,7 +132,7 @@ export default function AddFriendScreen() {
 								{/* Alleen een vriend opent het profiel. Geen lijn onder de laatste rij. */}
 								<Pressable
 									style={[styles.row, index === result.users.length - 1 && styles.noLine]}
-									onPress={() => openProfile(user)}
+									onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
 									disabled={status !== "friend"}
 									accessibilityRole="button"
 									accessibilityLabel={user.name}
@@ -179,10 +175,10 @@ export default function AddFriendScreen() {
 						);
 					})}
 
-				{searching && done && result.failed && (
+				{done && result.failed && (
 					<EmptyState title="Kan niet zoeken" text="Controleer je verbinding." />
 				)}
-				{searching && done && !result.failed && result.users.length === 0 && (
+				{done && !result.failed && result.users.length === 0 && (
 					<EmptyState title="Niemand gevonden" text="Probeer een andere naam of code." />
 				)}
 			</ScrollView>
