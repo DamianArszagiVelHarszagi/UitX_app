@@ -93,7 +93,12 @@ export default function ProfileScreen() {
 
 	return (
 		<View style={styles.screen}>
-			<SmallHeader title="Profile" />
+			<SmallHeader
+				title="Profile"
+				actionHref="/settings"
+				actionIcon={require("@/assets/icons/settings_white.svg")}
+				actionAccessibilityLabel="Settings"
+			/>
 
 			<ScrollView
 				style={styles.container}
