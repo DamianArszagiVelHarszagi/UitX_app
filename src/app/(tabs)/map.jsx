@@ -76,13 +76,14 @@ export default function MapScreen() {
 	useEffect(() => {
 		// Pagina per pagina: de pins verschijnen al terwijl de rest nog laadt.
 		async function loadEvents() {
-			const all = [];
+			// Een Map op id: hetzelfde event kan op 2 pagina's staan, en een dubbele key breekt de pins.
+			const all = new Map();
 			let page = 1;
 			let lastPage = 1;
 			while (page <= lastPage && page <= maxPages) {
 				const result = await api(`/events?page=${page}`);
-				all.push(...result.data.map(toEvent));
-				setEvents([...all]);
+				for (const event of result.data.map(toEvent)) all.set(event.id, event);
+				setEvents([...all.values()]);
 				lastPage = result.last_page ?? 1;
 				page++;
 			}
@@ -148,7 +149,7 @@ export default function MapScreen() {
 			return () => {
 				cancelled = true;
 			};
-		}, [tries]),
+		}, []),
 	);
 
 	const friendIds = friendEvents.map((item) => item.event.id);
