@@ -1,4 +1,5 @@
 import SmallHeader from "@/components/smallheader";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
 	getUseMyLocation,
@@ -229,6 +230,8 @@ export default function SettingsScreen() {
 	}
 
 	async function handleLogout() {
+		// De backend wist de token en het push-token. Lukt dat niet, dan loggen we toch uit.
+		await api("/logout", { method: "POST" }).catch(() => null);
 		await signOut();
 		router.replace("/login");
 	}
