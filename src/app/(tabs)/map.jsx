@@ -1,17 +1,18 @@
+import MapPin from "@/components/mappin";
+import { navHeight } from "@/components/nav";
+import SmallHeader from "@/components/smallheader";
+import { Avatar, Button } from "@/components/ui";
+import { api } from "@/lib/api";
+import { photoUrl, toEvent } from "@/lib/events";
+import { getUseMyLocation, setUseMyLocationPref } from "@/lib/location-pref";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import * as Location from "expo-location";
-import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from "react-native-reanimated";
-import { api } from "@/lib/api";
-import { photoUrl, toEvent } from "@/lib/events";
-import MapPin from "@/components/mappin";
-import SmallHeader from "@/components/smallheader";
-import { navHeight } from "@/components/nav";
-import { Avatar, Button } from "@/components/ui";
 
 const brussels = { latitude: 50.8503, longitude: 4.3517 };
 const zoom = { latitudeDelta: 0.03, longitudeDelta: 0.03 };
@@ -105,18 +106,50 @@ export default function MapScreen() {
 			);
 		}
 
-		async function locate() {
-			const { status } = await Location.requestForegroundPermissionsAsync();
-			if (status !== "granted") return;
-			const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-			setPosition({ latitude: coords.latitude, longitude: coords.longitude });
-		}
-
 		loadEvents().catch(() => setFailed(true));
 		loadFriends().catch(() => setFailed(true));
-		// Locatie geweigerd of uit: we blijven bij Brussel.
-		locate().catch(() => {});
 	}, [tries]);
+
+	useFocusEffect(
+		useCallback(() => {
+			let cancelled = false;
+
+			async function syncLocation() {
+				const enabled = await getUseMyLocation(true);
+				if (!enabled) {
+					if (!cancelled) setPosition(brussels);
+					return;
+				}
+
+				let { status } = await Location.getForegroundPermissionsAsync();
+				if (status === "undetermined") {
+					const req = await Location.requestForegroundPermissionsAsync();
+					status = req.status;
+				}
+
+				if (status !== "granted") {
+					await setUseMyLocationPref(false);
+					if (!cancelled) setPosition(brussels);
+					return;
+				}
+
+				const { coords } = await Location.getCurrentPositionAsync({
+					accuracy: Location.Accuracy.Balanced,
+				});
+				if (!cancelled) {
+					setPosition({ latitude: coords.latitude, longitude: coords.longitude });
+				}
+			}
+
+			syncLocation().catch(() => {
+				if (!cancelled) setPosition(brussels);
+			});
+
+			return () => {
+				cancelled = true;
+			};
+		}, [tries]),
+	);
 
 	const friendIds = friendEvents.map((item) => item.event.id);
 	const eventsOfFriend = friend

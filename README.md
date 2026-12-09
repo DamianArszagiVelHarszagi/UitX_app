@@ -25,6 +25,17 @@ Voor Studio Multi moeten we in groep een app maken voor Publiq/UitX
 - Rijen die opschuiven als er een weggaat (LinearTransition): https://docs.swmansion.com/react-native-reanimated/docs/layout-animations/layout-transitions
 
 
+De app gebruikt `EXPO_PUBLIC_API_URL`, bijvoorbeeld `http://10.38.90.174:8000/api`. Alle JSON-requests sturen standaard deze headers:
+
+```http
+Accept: application/json
+Content-Type: application/json
+```
+
+Voor beveiligde routes: `Authorization: Bearer <Sanctum-token>`.
+
+
+
 ## Mail van Publiq IT
 - Client id aanvragen: https://platform.publiq.be/nl
 - Gebruiksvoorwaarden (limiet van 60.000 requests per dag): https://www.publiq.be/projecten/publiq-platform/gebruiksvoorwaarden
