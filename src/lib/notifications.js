@@ -1,6 +1,9 @@
 import { api } from "@/lib/api";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { isRunningInExpoGo } from "expo";
 import Constants from "expo-constants";
+import * as Device from "expo-device";
+import { Platform } from "react-native";
 
 const EVENT_NOTIFICATIONS_KEY = "@uitx:event_notifications";
 
@@ -27,21 +30,16 @@ export async function setEventNotificationsPref(enabled) {
 
 function getProjectId() {
 	return (
-		Constants?.expoConfig?.extra?.eas?.projectId ??
-		Constants?.easConfig?.projectId ??
+		Constants.expoConfig?.extra?.eas?.projectId ??
+		Constants.easConfig?.projectId ??
 		null
 	);
 }
 
-function isExpoGo() {
-	return (
-		Constants?.appOwnership === "expo" ||
-		Constants?.executionEnvironment === "storeClient"
-	);
-}
-
+// Expo Go ondersteunt geen push (sinds SDK 53) en de import zelf geeft daar een waarschuwing.
+// Daarom laden we expo-notifications alleen in een development build.
 async function loadNotificationsModule() {
-	if (isExpoGo()) {
+	if (isRunningInExpoGo()) {
 		return null;
 	}
 
@@ -73,31 +71,35 @@ export async function hasNotificationPermission() {
 export async function enableEventNotifications() {
 	const Notifications = await loadNotificationsModule();
 
+	// Lukt de toestemming niet (fout), dan gooien we de fout door: settings toont dan "Niet gelukt".
 	if (Notifications) {
-		try {
-			let { status, canAskAgain } = await Notifications.getPermissionsAsync();
-			if (status !== "granted" && canAskAgain) {
-				const req = await Notifications.requestPermissionsAsync();
-				status = req.status;
-				canAskAgain = req.canAskAgain;
-			}
+		// Android 13+: de vraag om toestemming verschijnt pas als er een kanaal bestaat.
+		if (Platform.OS === "android") {
+			await Notifications.setNotificationChannelAsync("default", {
+				name: "default",
+				importance: Notifications.AndroidImportance.DEFAULT,
+			});
+		}
 
-			if (status !== "granted") {
-				await setEventNotificationsPref(false);
-				return { ok: false, canAskAgain };
-			}
-		} catch (err) {
-			console.warn("Notification permission check failed:", err?.message ?? err);
+		let { status, canAskAgain } = await Notifications.getPermissionsAsync();
+		if (status !== "granted" && canAskAgain) {
+			const req = await Notifications.requestPermissionsAsync();
+			status = req.status;
+			canAskAgain = req.canAskAgain;
+		}
+
+		if (status !== "granted") {
+			await setEventNotificationsPref(false);
+			return { ok: false, canAskAgain };
 		}
 	}
 
+	// Zonder EAS projectId of op een emulator is er geen push-token: dan blijft het een lokale voorkeur.
 	let pushToken = null;
-	if (Notifications) {
+	const projectId = getProjectId();
+	if (Notifications && projectId && Device.isDevice) {
 		try {
-			const projectId = getProjectId();
-			const tokenResponse = projectId
-				? await Notifications.getExpoPushTokenAsync({ projectId })
-				: await Notifications.getExpoPushTokenAsync();
+			const tokenResponse = await Notifications.getExpoPushTokenAsync({ projectId });
 			pushToken = tokenResponse.data;
 		} catch (err) {
 			console.warn("Expo push token unavailable:", err?.message ?? err);
