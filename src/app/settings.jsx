@@ -1,4 +1,5 @@
 import SmallHeader from "@/components/smallheader";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
 	getUseMyLocation,
@@ -68,13 +69,19 @@ export default function SettingsScreen() {
 	const insets = useSafeAreaInsets();
 	const { width } = useWindowDimensions();
 	const { signOut } = useAuth();
-	const [language, setLanguage] = useState("Nederlands");
+	const [language, setLanguage] = useState("nl");
 	const [notifications, setNotifications] = useState(true);
 	const [updatingNotifications, setUpdatingNotifications] = useState(false);
 	const [useLocation, setUseLocation] = useState(true);
 	const [updatingLocation, setUpdatingLocation] = useState(false);
 	const isClosingRef = useRef(false);
 	const translateX = useSharedValue(width);
+
+	useEffect(() => {
+		api("/me")
+			.then((me) => setLanguage(me.language ?? "nl"))
+			.catch(() => null);
+	}, []);
 
 	useEffect(() => {
 		let active = true;
@@ -228,7 +235,14 @@ export default function SettingsScreen() {
 		}
 	}
 
+	function chooseLanguage(code) {
+		setLanguage(code);
+		api("/me", { method: "PATCH", body: { language: code } }).catch(() => null);
+	}
+
 	async function handleLogout() {
+		// De backend wist de token en het push-token. Lukt dat niet, dan loggen we toch uit.
+		await api("/logout", { method: "POST" }).catch(() => null);
 		await signOut();
 		router.replace("/login");
 	}
@@ -249,9 +263,9 @@ export default function SettingsScreen() {
 			>
 				<Text style={styles.sectionTitle}>Taal</Text>
 				<View style={styles.card}>
-					<RadioRow label="Nederlands" selected={language === "Nederlands"} onPress={() => setLanguage("Nederlands")} />
-					<RadioRow label="Français" selected={language === "Français"} onPress={() => setLanguage("Français")} />
-					<RadioRow label="English" selected={language === "English"} onPress={() => setLanguage("English")} isLast />
+					<RadioRow label="Nederlands" selected={language === "nl"} onPress={() => chooseLanguage("nl")} />
+					<RadioRow label="Français" selected={language === "fr"} onPress={() => chooseLanguage("fr")} />
+					<RadioRow label="English" selected={language === "en"} onPress={() => chooseLanguage("en")} isLast />
 				</View>
 
 				<Text style={styles.sectionTitle}>Notificaties</Text>
@@ -280,10 +294,11 @@ export default function SettingsScreen() {
 							disabled={updatingLocation}
 						/>
 					</View>
-					<TouchableOpacity style={styles.cityRow} activeOpacity={0.8}>
+					{/* Er is nog maar één stad, dus geen keuzelijst. */}
+					<View style={styles.cityRow}>
 						<Text style={styles.cityLabel}>Default city</Text>
-						<Text style={styles.cityValue}>Brussel  ›</Text>
-					</TouchableOpacity>
+						<Text style={styles.cityValue}>Brussel</Text>
+					</View>
 				</View>
 			</ScrollView>
 
@@ -333,7 +348,7 @@ const styles = StyleSheet.create({
 		borderBottomWidth: 0,
 	},
 	radioLabel: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
@@ -368,12 +383,12 @@ const styles = StyleSheet.create({
 		gap: 4,
 	},
 	notificationTitle: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
 	notificationSubtitle: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
@@ -416,12 +431,12 @@ const styles = StyleSheet.create({
 		paddingRight: 12,
 	},
 	locationTitle: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
 	locationSubtitle: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
@@ -433,12 +448,12 @@ const styles = StyleSheet.create({
 		justifyContent: "space-between",
 	},
 	cityLabel: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
 	cityValue: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
