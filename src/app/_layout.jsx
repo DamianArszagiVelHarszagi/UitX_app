@@ -62,6 +62,7 @@ function Routes() {
 				/>
 				<Stack.Screen name="friends-list" />
 				<Stack.Screen name="add-friend" />
+				<Stack.Screen name="friend-profile" />
 				<Stack.Screen name="category/[name]" />
 			</Stack.Protected>
 			<Stack.Protected guard={!token}>
