@@ -99,83 +99,89 @@ export default function SwipeCard({ event, onSwipe }) {
 	const friends = event.friendsGoing.slice(0, 3);
 
 	return (
-		<GestureDetector gesture={pan}>
-			<Animated.View
-				style={[styles.card, cardStyle]}
-				accessibilityActions={[
-					{ name: "going", label: "Ik ga" },
-					{ name: "save", label: "Bewaren" },
-				]}
-				onAccessibilityAction={(e) => onSwipe(e.nativeEvent.actionName)}
-			>
-				{/* De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px. */}
-				<View style={styles.photoBox}>
-					<Image
-						source={photoUrl(event.photo, 1080, 1920)}
-						style={styles.photo}
-						contentFit="cover"
-						transition={300}
-					/>
-					{/* "concert" -> "Concert" */}
-					{event.category ? <Tag label={event.category[0].toUpperCase() + event.category.slice(1)} style={styles.tag} /> : null}
-					{/* Hints: links swipen = bewaren, rechts swipen = ik ga. */}
-					<Animated.View style={[styles.hint, styles.hintLeft, hintStyle]}>
-						<Ionicons name="chevron-back" size={20} color={colors.white} />
-					</Animated.View>
-					<Animated.View style={[styles.hint, styles.hintRight, hintStyle]}>
-						<Ionicons name="chevron-forward" size={20} color={colors.white} />
-					</Animated.View>
-					<View style={styles.badges}>
-						<Animated.View style={[styles.badge, goingStyle]}>
-							<Ionicons name="checkmark" size={22} color={colors.white} />
-							<Text style={styles.badgeText}>Ik ga</Text>
+		<View style={styles.box}>
+			<GestureDetector gesture={pan}>
+				<Animated.View
+					style={[styles.card, cardStyle]}
+					accessibilityActions={[
+						{ name: "going", label: "Ik ga" },
+						{ name: "save", label: "Bewaren" },
+					]}
+					onAccessibilityAction={(e) => onSwipe(e.nativeEvent.actionName)}
+				>
+					{/* De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px. */}
+					<View style={styles.photoBox}>
+						<Image
+							source={photoUrl(event.photo, 1080, 1920)}
+							style={styles.photo}
+							contentFit="cover"
+							transition={300}
+						/>
+						{/* "concert" -> "Concert" */}
+						{event.category ? <Tag label={event.category[0].toUpperCase() + event.category.slice(1)} style={styles.tag} /> : null}
+						{/* Hints: links swipen = bewaren, rechts swipen = ik ga. */}
+						<Animated.View style={[styles.hint, styles.hintLeft, hintStyle]}>
+							<Ionicons name="chevron-back" size={20} color={colors.white} />
 						</Animated.View>
-						<Animated.View style={[styles.badge, styles.badgeOnTop, saveStyle]}>
-							<Ionicons name="heart" size={20} color={colors.white} />
-							<Text style={styles.badgeText}>Bewaren</Text>
+						<Animated.View style={[styles.hint, styles.hintRight, hintStyle]}>
+							<Ionicons name="chevron-forward" size={20} color={colors.white} />
 						</Animated.View>
 					</View>
-				</View>
-				<View style={styles.info}>
-					<Text style={styles.title} numberOfLines={2}>{event.title}</Text>
-					<View style={styles.row}>
-						<View style={styles.chips}>
-							{event.dateText ? <Chip label={event.dateText} style={styles.chip} /> : null}
-							{event.startTime ? <Chip label={event.startTime} style={styles.chip} /> : null}
-							{place ? <Chip label={place} style={styles.chip} /> : null}
+					<View style={styles.info}>
+						<Text style={styles.title} numberOfLines={2}>{event.title}</Text>
+						<View style={styles.row}>
+							<View style={styles.chips}>
+								{event.dateText ? <Chip label={event.dateText} style={styles.chip} /> : null}
+								{event.startTime ? <Chip label={event.startTime} style={styles.chip} /> : null}
+								{place ? <Chip label={place} style={styles.chip} /> : null}
+							</View>
+							{friends.length > 0 ? (
+								<AvatarStack
+									uris={friends.map((friend) => friend.avatar)}
+									names={friends.map((friend) => friend.name)}
+									size={56}
+								/>
+							) : null}
 						</View>
-						{friends.length > 0 ? (
-							<AvatarStack
-								uris={friends.map((friend) => friend.avatar)}
-								names={friends.map((friend) => friend.name)}
-								size={56}
-							/>
+						<Pressable
+							style={styles.arrow}
+							hitSlop={12}
+							accessibilityLabel="Meer info"
+							onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
+						>
+							<Animated.View style={arrowStyle}>
+								<Ionicons name="chevron-up" size={18} color={colors.white} style={styles.arrowTop} />
+								<Ionicons name="chevron-up" size={18} color={colors.white} />
+							</Animated.View>
+						</Pressable>
+						{event.organizer ? (
+							<Text style={styles.organizer} numberOfLines={1}>Door {event.organizer}</Text>
 						) : null}
 					</View>
-					<Pressable
-						style={styles.arrow}
-						hitSlop={12}
-						accessibilityLabel="Meer info"
-						onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
-					>
-						<Animated.View style={arrowStyle}>
-							<Ionicons name="chevron-up" size={18} color={colors.white} style={styles.arrowTop} />
-							<Ionicons name="chevron-up" size={18} color={colors.white} />
-						</Animated.View>
-					</Pressable>
-					{event.organizer ? (
-						<Text style={styles.organizer} numberOfLines={1}>Door {event.organizer}</Text>
-					) : null}
-				</View>
-			</Animated.View>
-		</GestureDetector>
+				</Animated.View>
+			</GestureDetector>
+			{/* De badge staat rechtsboven en draait niet mee, anders valt ze op 60 graden buiten het scherm. */}
+			<View style={styles.badges}>
+				<Animated.View style={[styles.badge, goingStyle]}>
+					<Ionicons name="checkmark" size={22} color={colors.white} />
+					<Text style={styles.badgeText}>Ik ga</Text>
+				</Animated.View>
+				<Animated.View style={[styles.badge, styles.badgeOnTop, saveStyle]}>
+					<Ionicons name="heart" size={20} color={colors.white} />
+					<Text style={styles.badgeText}>Bewaren</Text>
+				</Animated.View>
+			</View>
+		</View>
 	);
 }
 
 const styles = StyleSheet.create({
-	card: {
+	box: {
 		width: "100%",
 		maxWidth: 450,
+		flex: 1,
+	},
+	card: {
 		flex: 1,
 		backgroundColor: colors.purple,
 		borderRadius: 12,
@@ -212,9 +218,10 @@ const styles = StyleSheet.create({
 		right: 12,
 	},
 	badges: {
-		...StyleSheet.absoluteFillObject,
-		alignItems: "center",
-		justifyContent: "center",
+		position: "absolute",
+		top: 16,
+		right: 16,
+		alignItems: "flex-end",
 		pointerEvents: "none",
 	},
 	badge: {
@@ -228,6 +235,8 @@ const styles = StyleSheet.create({
 	},
 	badgeOnTop: {
 		position: "absolute",
+		top: 0,
+		right: 0,
 	},
 	badgeText: {
 		fontFamily: fonts.title,
