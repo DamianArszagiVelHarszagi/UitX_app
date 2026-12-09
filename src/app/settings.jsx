@@ -1,9 +1,16 @@
 import SmallHeader from "@/components/smallheader";
 import { useAuth } from "@/lib/auth";
+import {
+	getUseMyLocation,
+	setUseMyLocationPref,
+} from "@/lib/location-pref";
+import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
+	Alert,
 	BackHandler,
+	Linking,
 	ScrollView,
 	StyleSheet,
 	Text,
@@ -34,12 +41,13 @@ function RadioRow({ label, selected, onPress, isLast = false }) {
 	);
 }
 
-function Switch({ value, onChange }) {
+function Switch({ value, onChange, disabled = false }) {
 	return (
 		<TouchableOpacity
 			style={[styles.switch, value && styles.switchOn]}
-			onPress={() => onChange(!value)}
+			onPress={() => !disabled && onChange(!value)}
 			activeOpacity={0.8}
+			disabled={disabled}
 			accessibilityRole="switch"
 			accessibilityState={{ checked: value }}
 		>
@@ -56,8 +64,33 @@ export default function SettingsScreen() {
 	const [language, setLanguage] = useState("Nederlands");
 	const [notifications, setNotifications] = useState(true);
 	const [useLocation, setUseLocation] = useState(true);
+	const [updatingLocation, setUpdatingLocation] = useState(false);
 	const isClosingRef = useRef(false);
 	const translateX = useSharedValue(width);
+
+useEffect(() => {
+	let active = true;
+
+	async function loadLocationSetting() {
+		const saved = await getUseMyLocation(true);
+		if (!saved) {
+			if (active) setUseLocation(false);
+			return;
+		}
+
+		const { status } = await Location.getForegroundPermissionsAsync();
+		const isAllowed = status === "granted";
+		if (!isAllowed) {
+			await setUseMyLocationPref(false);
+		}
+		if (active) setUseLocation(isAllowed);
+	}
+
+	loadLocationSetting();
+	return () => {
+		active = false;
+	};
+}, []);
 
 	useEffect(() => {
 		isClosingRef.current = false;
@@ -88,6 +121,48 @@ export default function SettingsScreen() {
 		});
 		return () => subscription.remove();
 	}, [width]);
+
+	async function handleToggleLocation(nextValue) {
+		if (updatingLocation) return;
+
+		if (!nextValue) {
+			setUseLocation(false);
+			await setUseMyLocationPref(false);
+			return;
+		}
+
+		setUpdatingLocation(true);
+		try {
+			const { status, canAskAgain } =
+				await Location.requestForegroundPermissionsAsync();
+
+			if (status === "granted") {
+				setUseLocation(true);
+				await setUseMyLocationPref(true);
+			} else {
+				setUseLocation(false);
+				await setUseMyLocationPref(false);
+				Alert.alert(
+					"Locatie geweigerd",
+					"Geef toegang tot je locatie om activiteiten in de buurt te ontdekken.",
+					canAskAgain
+						? [{ text: "OK" }]
+						: [
+								{ text: "Annuleren", style: "cancel" },
+								{
+									text: "Open instellingen",
+									onPress: () => Linking.openSettings(),
+								},
+							]
+				);
+			}
+		} catch {
+			setUseLocation(false);
+			await setUseMyLocationPref(false);
+		} finally {
+			setUpdatingLocation(false);
+		}
+	}
 
 	async function handleLogout() {
 		await signOut();
@@ -131,7 +206,11 @@ export default function SettingsScreen() {
 							<Text style={styles.locationTitle}>Use my location</Text>
 							<Text style={styles.locationSubtitle}>To help discover events nearby</Text>
 						</View>
-						<Switch value={useLocation} onChange={setUseLocation} />
+						<Switch
+							value={useLocation}
+							onChange={handleToggleLocation}
+							disabled={updatingLocation}
+						/>
 					</View>
 					<TouchableOpacity style={styles.cityRow} activeOpacity={0.8}>
 						<Text style={styles.cityLabel}>Default city</Text>
