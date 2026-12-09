@@ -294,10 +294,11 @@ export default function SettingsScreen() {
 							disabled={updatingLocation}
 						/>
 					</View>
-					<TouchableOpacity style={styles.cityRow} activeOpacity={0.8}>
+					{/* Er is nog maar één stad, dus geen keuzelijst. */}
+					<View style={styles.cityRow}>
 						<Text style={styles.cityLabel}>Default city</Text>
-						<Text style={styles.cityValue}>Brussel  ›</Text>
-					</TouchableOpacity>
+						<Text style={styles.cityValue}>Brussel</Text>
+					</View>
 				</View>
 			</ScrollView>
 
@@ -347,7 +348,7 @@ const styles = StyleSheet.create({
 		borderBottomWidth: 0,
 	},
 	radioLabel: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
@@ -382,12 +383,12 @@ const styles = StyleSheet.create({
 		gap: 4,
 	},
 	notificationTitle: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
 	notificationSubtitle: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
@@ -430,12 +431,12 @@ const styles = StyleSheet.create({
 		paddingRight: 12,
 	},
 	locationTitle: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
 	locationSubtitle: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
@@ -447,12 +448,12 @@ const styles = StyleSheet.create({
 		justifyContent: "space-between",
 	},
 	cityLabel: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
 	cityValue: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
