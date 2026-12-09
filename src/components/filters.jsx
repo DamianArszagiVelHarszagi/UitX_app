@@ -1,14 +1,36 @@
-// Gebruik: <Filters value={filters} onChange={setFilters} /> met filters = { category, when, city, coordinates, distance, price_max, free }.
+// Gebruik: <Filters value={filters} onChange={setFilters} /> met filters = { category, when, date_from, date_to, city, coordinates, distance, region, price_max, free }.
 // Stuur het object rechtstreeks mee naar GET /events. Lege waarden zijn "" (category "concert,expo" is een komma-lijst, free is 1 of "").
 // "Mijn locatie" geeft coordinates ("lat,lng") en distance ("10km") zoals publiq ze noemt. Een stad geeft city. Nooit allebei tegelijk.
+// "Heel België" geeft region "all". Zonder city, coordinates of region toont de backend alleen Brussel.
+// "Kies een datum" geeft when "date" met date_from en date_to (YYYY-MM-DD). Eén dag: beide dezelfde datum.
 // Animaties met CSS transitions en animations van Reanimated 4 (docs.swmansion.com/react-native-reanimated).
 import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
 import * as Location from "expo-location";
-import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useRef, useState } from "react";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Calendar, LocaleConfig } from "react-native-calendars";
 import Animated from "react-native-reanimated";
 import { BottomPanel } from "@/components/ui";
+
+// Zelfde Nederlandse kalender als de profielkalender.
+LocaleConfig.locales["nl"] = {
+	monthNames: [
+		"Januari", "Februari", "Maart", "April", "Mei", "Juni",
+		"Juli", "Augustus", "September", "Oktober", "November", "December",
+	],
+	monthNamesShort: [
+		"Jan", "Feb", "Mrt", "Apr", "Mei", "Jun",
+		"Jul", "Aug", "Sep", "Okt", "Nov", "Dec",
+	],
+	dayNames: [
+		"Zondag", "Maandag", "Dinsdag", "Woensdag",
+		"Donderdag", "Vrijdag", "Zaterdag",
+	],
+	dayNamesShort: ["Z", "M", "D", "W", "D", "V", "Z"],
+	today: "Vandaag",
+};
+LocaleConfig.defaultLocale = "nl";
 
 const categories = [
 	["concert", "Concert"],
@@ -27,7 +49,10 @@ const dates = [
 	["tomorrow", "Morgen"],
 	["weekend", "Dit weekend"],
 	["month", "Deze maand"],
+	["date", "Kies een datum"],
 ];
+
+const shortMonths = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 
 const buttons = [
 	["category", "Categorie"],
@@ -36,15 +61,57 @@ const buttons = [
 	["price", "Prijs"],
 ];
 
-const emptyFilters = { category: "", when: "", city: "", coordinates: "", distance: "", price_max: "", free: "" };
+const emptyFilters = {
+	category: "",
+	when: "",
+	date_from: "",
+	date_to: "",
+	city: "",
+	coordinates: "",
+	distance: "",
+	region: "",
+	price_max: "",
+	free: "",
+};
 
 // Wat "Wissen" leegmaakt, per paneel.
 const emptyPanel = {
 	category: { category: "" },
-	when: { when: "" },
-	city: { city: "", coordinates: "", distance: "" },
+	when: { when: "", date_from: "", date_to: "" },
+	city: { city: "", coordinates: "", distance: "", region: "" },
 	price: { price_max: "", free: "" },
 };
+
+// Date naar "2026-12-20" (lokale tijd, zoals de kalender).
+function toDateString(date) {
+	const month = String(date.getMonth() + 1).padStart(2, "0");
+	const day = String(date.getDate()).padStart(2, "0");
+	return `${date.getFullYear()}-${month}-${day}`;
+}
+
+// "2026-12-20" naar "20 dec".
+function shortDate(date) {
+	const [, month, day] = date.split("-");
+	return `${Number(day)} ${shortMonths[Number(month) - 1]}`;
+}
+
+// Groene periode van from tot en met to, voor markingType="period".
+function periodMarks(from, to) {
+	const marks = {};
+	if (!from) {
+		return marks;
+	}
+	const end = to || from;
+	const [year, month, day] = from.split("-").map(Number);
+	const date = new Date(year, month - 1, day);
+	while (toDateString(date) <= end) {
+		marks[toDateString(date)] = { color: "#1EFF00", customTextStyle: { color: "#FFFFFF", fontFamily: "Poppins-Bold" } };
+		date.setDate(date.getDate() + 1);
+	}
+	marks[from].startingDay = true;
+	marks[end].endingDay = true;
+	return marks;
+}
 
 export default function Filters({ value, onChange }) {
 	// browse geeft niet altijd elke sleutel mee: vul de ontbrekende aan met ""
@@ -55,12 +122,16 @@ export default function Filters({ value, onChange }) {
 	const [draft, setDraft] = useState(current);
 	const [price, setPrice] = useState(0);
 	const [locating, setLocating] = useState(false);
+	const { height } = useWindowDimensions();
+	const whenScroll = useRef(null);
 
 	const isFree = Number(draft.free) === 1;
+	const allBelgium = draft.region === "all";
+	const today = toDateString(new Date());
 	const active = {
 		category: Boolean(current.category),
 		when: Boolean(current.when) && current.when !== "all",
-		city: Boolean(current.city || current.coordinates),
+		city: Boolean(current.city || current.coordinates || current.region),
 		price: Boolean(current.price_max) || Number(current.free) === 1,
 	};
 
@@ -75,7 +146,9 @@ export default function Filters({ value, onChange }) {
 		const free = isFree ? 1 : "";
 		// 0 en 50+ betekenen: geen maximumprijs. Alleen gratis heeft ook geen maximumprijs nodig.
 		const price_max = !free && price > 0 && price < 50 ? price : "";
-		onChange({ ...draft, city: (draft.city || "").trim(), price_max, free });
+		// "Kies een datum" zonder datum is hetzelfde als "Alle datums".
+		const when = draft.when === "date" && !draft.date_from ? "all" : draft.when;
+		onChange({ ...draft, when, city: (draft.city || "").trim(), price_max, free });
 		setVisible(false);
 	}
 
@@ -93,6 +166,30 @@ export default function Filters({ value, onChange }) {
 		const list = draft.category ? draft.category.split(",") : [];
 		const next = list.includes(key) ? list.filter((item) => item !== key) : [...list, key];
 		setDraft({ ...draft, category: next.join(",") });
+	}
+
+	// Een andere keuze dan "Kies een datum" wist de gekozen dagen.
+	function chooseWhen(key) {
+		if (key === "date") {
+			setDraft({ ...draft, when: key });
+		} else {
+			setDraft({ ...draft, when: key, date_from: "", date_to: "" });
+		}
+	}
+
+	// Eerste tik: één dag. Tik op een latere dag: einde van de periode. Anders opnieuw beginnen met die dag.
+	function pickDay(day) {
+		const date = day.dateString;
+		const oneDay = draft.date_from && draft.date_from === draft.date_to;
+		if (oneDay && date > draft.date_from) {
+			setDraft({ ...draft, date_to: date });
+		} else {
+			setDraft({ ...draft, date_from: date, date_to: date });
+		}
+	}
+
+	function toggleBelgium() {
+		setDraft({ ...draft, region: allBelgium ? "" : "all", city: "", coordinates: "", distance: "" });
 	}
 
 	function changePrice(next) {
@@ -119,7 +216,7 @@ export default function Filters({ value, onChange }) {
 			}
 			const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
 			const coordinates = `${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
-			setDraft((old) => ({ ...old, city: "", coordinates, distance: "10km" }));
+			setDraft((old) => ({ ...old, city: "", coordinates, distance: "10km", region: "" }));
 		} catch {
 			Alert.alert("Geen locatie", "We konden je locatie niet vinden. Staat locatie aan op je gsm?");
 		} finally {
@@ -130,6 +227,12 @@ export default function Filters({ value, onChange }) {
 	const titles = { category: "Categorie", when: "Wanneer", city: "Waar", price: "Prijs" };
 	const chosenCategories = (draft.category || "").split(",");
 	const chosenDate = draft.when || "all";
+	let dateText = "";
+	if (draft.date_from) {
+		dateText = draft.date_to && draft.date_to !== draft.date_from
+			? `${shortDate(draft.date_from)} - ${shortDate(draft.date_to)}`
+			: shortDate(draft.date_from);
+	}
 
 	return (
 		<>
@@ -181,25 +284,60 @@ export default function Filters({ value, onChange }) {
 				)}
 
 				{panel === "when" && (
-					<View>
+					// Met de kalender is het paneel hoog: scrollen op een kleine gsm. Komt de kalender erbij, dan scrollt hij in beeld.
+					<ScrollView
+						ref={whenScroll}
+						style={{ maxHeight: height - 320 }}
+						onContentSizeChange={() => chosenDate === "date" && whenScroll.current?.scrollToEnd()}
+					>
 						{dates.map(([key, label]) => {
 							const chosen = chosenDate === key;
 							return (
 								<Pressable
 									key={key}
-									onPress={() => setDraft({ ...draft, when: key })}
+									onPress={() => chooseWhen(key)}
 									style={[styles.option, styles.dateOption]}
 									accessibilityRole="radio"
 									accessibilityState={{ checked: chosen }}
 								>
 									<Animated.Text style={[styles.optionText, styles.dateText, chosen && styles.chosen]}>{label}</Animated.Text>
+									{key === "date" && dateText ? <Text style={styles.dateChoice} numberOfLines={1}>{dateText}</Text> : null}
 									<Animated.View style={[styles.radio, chosen && styles.radioOn]}>
 										<Animated.View style={[styles.radioDot, chosen && styles.radioDotOn]} />
 									</Animated.View>
 								</Pressable>
 							);
 						})}
-					</View>
+						{chosenDate === "date" && (
+							<View style={styles.calendarCard}>
+								<Calendar
+									current={draft.date_from || today}
+									minDate={today}
+									firstDay={1}
+									markingType="period"
+									markedDates={periodMarks(draft.date_from, draft.date_to)}
+									onDayPress={pickDay}
+									disableAllTouchEventsForDisabledDays
+									theme={{
+										calendarBackground: "#2E0F78",
+										monthTextColor: "#FFFFFF",
+										textMonthFontFamily: "Reservation-Wide",
+										textMonthFontSize: 16,
+										arrowColor: "#FFFFFF",
+										textSectionTitleColor: "#FFFFFF",
+										textDayHeaderFontFamily: "Poppins-Regular",
+										textDayHeaderFontSize: 14,
+										dayTextColor: "#FFFFFF",
+										textDayFontFamily: "Poppins-Regular",
+										textDayFontSize: 14,
+										textDisabledColor: "#7665A8",
+										textInactiveColor: "#7665A8",
+										todayTextColor: "#1EFF00",
+									}}
+								/>
+							</View>
+						)}
+					</ScrollView>
 				)}
 
 				{panel === "city" && (
@@ -209,7 +347,7 @@ export default function Filters({ value, onChange }) {
 							<Ionicons name="search" size={18} color="#1EFF00" />
 							<TextInput
 								value={draft.city || ""}
-								onChangeText={(text) => setDraft({ ...draft, city: text, coordinates: "", distance: "" })}
+								onChangeText={(text) => setDraft({ ...draft, city: text, coordinates: "", distance: "", region: "" })}
 								placeholder="Zoek een stad"
 								placeholderTextColor="#8E8E93"
 								returnKeyType="search"
@@ -226,6 +364,18 @@ export default function Filters({ value, onChange }) {
 							<Text style={styles.locationText}>{locating ? "Zoeken..." : "Mijn locatie"}</Text>
 						</Pressable>
 						{draft.coordinates ? <Animated.Text style={styles.nearby}>Binnen 10 km van jouw locatie</Animated.Text> : null}
+						<Pressable
+							onPress={toggleBelgium}
+							style={styles.freeRow}
+							accessibilityRole="switch"
+							accessibilityState={{ checked: allBelgium }}
+						>
+							<Text style={styles.optionText}>Heel België</Text>
+							<Animated.View style={[styles.track, allBelgium && styles.trackOn]}>
+								<Animated.View style={[styles.thumb, allBelgium && styles.thumbOn]} />
+							</Animated.View>
+						</Pressable>
+						<Text style={styles.hint}>Zonder keuze zie je events in Brussel.</Text>
 					</View>
 				)}
 
@@ -307,6 +457,15 @@ const styles = StyleSheet.create({
 	optionText: { fontFamily: "Poppins-Regular", fontSize: 16, color: "#FFFFFF" },
 	dateText: { transitionProperty: "color", ...soft },
 	chosen: { fontFamily: "Poppins-Bold", color: "#1EFF00" },
+	dateChoice: { flex: 1, marginHorizontal: 12, textAlign: "right", fontFamily: "Poppins-Regular", fontSize: 14, color: "#1EFF00" },
+	calendarCard: {
+		marginTop: 12,
+		backgroundColor: "#2E0F78",
+		borderRadius: 20,
+		paddingVertical: 10,
+		paddingHorizontal: 8,
+		overflow: "hidden",
+	},
 
 	box: {
 		width: 24,
@@ -371,6 +530,7 @@ const styles = StyleSheet.create({
 		backgroundColor: "#1EFF00",
 	},
 	locationText: { fontFamily: "Reservation-Wide", fontSize: 14, color: "#FFFFFF" },
+	hint: { fontFamily: "Poppins-Regular", fontSize: 14, color: "rgba(255, 255, 255, 0.7)" },
 	nearby: {
 		fontFamily: "Poppins-Regular",
 		fontSize: 14,
