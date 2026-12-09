@@ -148,7 +148,7 @@ export default function MapScreen() {
 			return () => {
 				cancelled = true;
 			};
-		}, [tries]),
+		}, []),
 	);
 
 	const friendIds = friendEvents.map((item) => item.event.id);
