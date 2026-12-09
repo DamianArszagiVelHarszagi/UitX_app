@@ -186,8 +186,8 @@ export function EventCard({ photo, tag, title, date, place, price, saved, onSave
 				<View style={styles.gridPhotoBox}>
 					<Image source={photoUrl(photo, 400, 500)} style={styles.fill} contentFit="cover" transition={200} />
 					<LinearGradient
-						colors={["rgba(52, 12, 127, 0)", "rgba(52, 12, 127, 0.8)"]}
-						locations={[0.34, 1]}
+						colors={["rgba(52, 12, 127, 0)", "rgba(52, 12, 127, 0.5)"]}
+						locations={[0.6, 1]}
 						style={styles.fill}
 					/>
 					<Heart saved={saved} onPress={onSave} size={28} style={styles.gridHeart} />
