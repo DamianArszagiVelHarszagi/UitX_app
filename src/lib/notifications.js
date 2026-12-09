@@ -71,29 +71,26 @@ export async function hasNotificationPermission() {
 export async function enableEventNotifications() {
 	const Notifications = await loadNotificationsModule();
 
+	// Lukt de toestemming niet (fout), dan gooien we de fout door: settings toont dan "Niet gelukt".
 	if (Notifications) {
-		try {
-			// Android 13+: de vraag om toestemming verschijnt pas als er een kanaal bestaat.
-			if (Platform.OS === "android") {
-				await Notifications.setNotificationChannelAsync("default", {
-					name: "default",
-					importance: Notifications.AndroidImportance.DEFAULT,
-				});
-			}
+		// Android 13+: de vraag om toestemming verschijnt pas als er een kanaal bestaat.
+		if (Platform.OS === "android") {
+			await Notifications.setNotificationChannelAsync("default", {
+				name: "default",
+				importance: Notifications.AndroidImportance.DEFAULT,
+			});
+		}
 
-			let { status, canAskAgain } = await Notifications.getPermissionsAsync();
-			if (status !== "granted" && canAskAgain) {
-				const req = await Notifications.requestPermissionsAsync();
-				status = req.status;
-				canAskAgain = req.canAskAgain;
-			}
+		let { status, canAskAgain } = await Notifications.getPermissionsAsync();
+		if (status !== "granted" && canAskAgain) {
+			const req = await Notifications.requestPermissionsAsync();
+			status = req.status;
+			canAskAgain = req.canAskAgain;
+		}
 
-			if (status !== "granted") {
-				await setEventNotificationsPref(false);
-				return { ok: false, canAskAgain };
-			}
-		} catch (err) {
-			console.warn("Notification permission check failed:", err?.message ?? err);
+		if (status !== "granted") {
+			await setEventNotificationsPref(false);
+			return { ok: false, canAskAgain };
 		}
 	}
 
