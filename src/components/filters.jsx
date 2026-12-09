@@ -104,9 +104,11 @@ function periodMarks(from, to) {
 	const end = to || from;
 	const [year, month, day] = from.split("-").map(Number);
 	const date = new Date(year, month - 1, day);
-	while (toDateString(date) <= end) {
-		marks[toDateString(date)] = { color: "#1EFF00", customTextStyle: { color: "#FFFFFF", fontFamily: "Poppins-Bold" } };
+	let dateString = from;
+	while (dateString <= end) {
+		marks[dateString] = { color: "#1EFF00", customTextStyle: { color: "#FFFFFF", fontFamily: "Poppins-Bold" } };
 		date.setDate(date.getDate() + 1);
+		dateString = toDateString(date);
 	}
 	marks[from].startingDay = true;
 	marks[end].endingDay = true;
@@ -229,9 +231,10 @@ export default function Filters({ value, onChange }) {
 	const chosenDate = draft.when || "all";
 	let dateText = "";
 	if (draft.date_from) {
-		dateText = draft.date_to && draft.date_to !== draft.date_from
-			? `${shortDate(draft.date_from)} - ${shortDate(draft.date_to)}`
-			: shortDate(draft.date_from);
+		dateText = shortDate(draft.date_from);
+		if (draft.date_to && draft.date_to !== draft.date_from) {
+			dateText += ` - ${shortDate(draft.date_to)}`;
+		}
 	}
 
 	return (
