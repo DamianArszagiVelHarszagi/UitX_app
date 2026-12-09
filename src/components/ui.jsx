@@ -181,10 +181,17 @@ export function Heart({ saved, onPress, size = 40, style }) {
 // De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px. Daarom staat de tag onderaan.
 export function EventCard({ photo, tag, title, date, place, price, saved, onSave, onPress, variant = "large", style }) {
 	if (variant === "grid") {
+		const gridPhoto = photoUrl(photo, 400, 500);
 		return (
 			<Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={[styles.grid, style]}>
 				<View style={styles.gridPhotoBox}>
-					<Image source={photoUrl(photo, 400, 500)} style={styles.fill} contentFit="cover" transition={200} />
+					<Image
+						source={gridPhoto}
+						style={styles.fill}
+						contentFit="cover"
+						transition={200}
+						onError={(event) => console.warn("Foto laadt niet:", gridPhoto, event.error)}
+					/>
 					<LinearGradient
 						colors={["rgba(52, 12, 127, 0)", "rgba(52, 12, 127, 0.5)"]}
 						locations={[0.6, 1]}
@@ -206,9 +213,16 @@ export function EventCard({ photo, tag, title, date, place, price, saved, onSave
 	}
 
 	const dateAndPlace = [date, place].filter(Boolean).join(" - ");
+	const largePhoto = photoUrl(photo, 1080, 640);
 	return (
 		<Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={[styles.large, style]}>
-			<Image source={photoUrl(photo, 1080, 640)} style={styles.fill} contentFit="cover" transition={200} />
+			<Image
+				source={largePhoto}
+				style={styles.fill}
+				contentFit="cover"
+				transition={200}
+				onError={(event) => console.warn("Foto laadt niet:", largePhoto, event.error)}
+			/>
 			<LinearGradient
 				colors={["rgba(52, 12, 127, 0)", "rgba(52, 12, 127, 0.96)"]}
 				locations={[0, 0.72]}
@@ -324,7 +338,8 @@ export function EmptyState({ title, text, actionLabel, onAction }) {
 
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
-	fill: { ...StyleSheet.absoluteFillObject },
+	// absoluteFillObject bestaat niet meer in React Native 0.88, alleen absoluteFill.
+	fill: StyleSheet.absoluteFill,
 	row: { flexDirection: "row", alignItems: "center", gap: sizes.gap },
 	text: { fontFamily: fonts.body, fontSize: sizes.text, color: colors.text },
 	smallText: { fontFamily: fonts.body, fontSize: sizes.textSmall, color: colors.text },
