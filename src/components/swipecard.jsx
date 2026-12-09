@@ -26,8 +26,8 @@ export default function SwipeCard({ event, onSwipe }) {
 	const { width } = useWindowDimensions();
 	const offset = useSharedValue(0);
 	const arrowY = useSharedValue(0);
-	// Vanaf hier telt een swipe (30% van het scherm).
-	const limit = width * 0.3;
+	// Na zoveel px staat de kaart op 60 graden. Verder gaat ze niet, en pas dan telt de swipe.
+	const limit = width * 0.35;
 
 	function flyAway(direction) {
 		"worklet";
@@ -47,14 +47,13 @@ export default function SwipeCard({ event, onSwipe }) {
 		failOffsetY: [-12, 12],
 		onUpdate: (e) => {
 			"worklet";
-			offset.set(e.translationX);
+			offset.set(Math.min(Math.max(e.translationX, -limit), limit));
 		},
 		onDeactivate: (e) => {
 			"worklet";
-			// Een snelle beweging telt ook, ook al is de vinger nog niet ver.
-			const throwX = e.translationX + e.velocityX * 0.2;
-			if (!e.canceled && Math.abs(throwX) > limit) {
-				flyAway(Math.sign(throwX));
+			// Losgelaten op 60 graden: de keuze telt. Eerder losgelaten: de kaart veert terug.
+			if (!e.canceled && Math.abs(offset.get()) >= limit) {
+				flyAway(Math.sign(offset.get()));
 			} else {
 				offset.set(withSpring(0));
 			}
@@ -68,20 +67,27 @@ export default function SwipeCard({ event, onSwipe }) {
 
 	const cardStyle = useAnimatedStyle(() => {
 		"worklet";
-		const rotate = interpolate(offset.get(), [-width, 0, width], [-10, 0, 10]);
+		const rotate = interpolate(offset.get(), [-limit, 0, limit], [-60, 0, 60], Extrapolation.CLAMP);
 		return { transform: [{ translateX: offset.get() }, { rotate: `${rotate}deg` }] };
 	});
 
+	// De badge komt pas op de laatste px voor 60 graden.
 	const goingStyle = useAnimatedStyle(() => {
 		"worklet";
-		const progress = interpolate(offset.get(), [0, limit], [0, 1], Extrapolation.CLAMP);
+		const progress = interpolate(offset.get(), [limit - 8, limit], [0, 1], Extrapolation.CLAMP);
 		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
 	});
 
 	const saveStyle = useAnimatedStyle(() => {
 		"worklet";
-		const progress = interpolate(offset.get(), [0, -limit], [0, 1], Extrapolation.CLAMP);
+		const progress = interpolate(offset.get(), [-limit + 8, -limit], [0, 1], Extrapolation.CLAMP);
 		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
+	});
+
+	// De hints verdwijnen zacht zodra je begint te swipen.
+	const hintStyle = useAnimatedStyle(() => {
+		"worklet";
+		return { opacity: interpolate(Math.abs(offset.get()), [0, limit / 2], [1, 0], Extrapolation.CLAMP) };
 	});
 
 	const arrowStyle = useAnimatedStyle(() => {
@@ -93,76 +99,89 @@ export default function SwipeCard({ event, onSwipe }) {
 	const friends = event.friendsGoing.slice(0, 3);
 
 	return (
-		<GestureDetector gesture={pan}>
-			<Animated.View
-				style={[styles.card, cardStyle]}
-				accessibilityActions={[
-					{ name: "going", label: "Ik ga" },
-					{ name: "save", label: "Bewaren" },
-				]}
-				onAccessibilityAction={(e) => onSwipe(e.nativeEvent.actionName)}
-			>
-				{/* De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px. */}
-				<View style={styles.photoBox}>
-					<Image
-						source={photoUrl(event.photo, 1080, 1920)}
-						style={styles.photo}
-						contentFit="cover"
-						transition={300}
-					/>
-					{/* "concert" -> "Concert" */}
-					{event.category ? <Tag label={event.category[0].toUpperCase() + event.category.slice(1)} style={styles.tag} /> : null}
-					<View style={styles.badges}>
-						<Animated.View style={[styles.badge, goingStyle]}>
-							<Ionicons name="checkmark" size={22} color={colors.white} />
-							<Text style={styles.badgeText}>Ik ga</Text>
+		<View style={styles.box}>
+			<GestureDetector gesture={pan}>
+				<Animated.View
+					style={[styles.card, cardStyle]}
+					accessibilityActions={[
+						{ name: "going", label: "Ik ga" },
+						{ name: "save", label: "Bewaren" },
+					]}
+					onAccessibilityAction={(e) => onSwipe(e.nativeEvent.actionName)}
+				>
+					{/* De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px. */}
+					<View style={styles.photoBox}>
+						<Image
+							source={photoUrl(event.photo, 1080, 1920)}
+							style={styles.photo}
+							contentFit="cover"
+							transition={300}
+						/>
+						{/* "concert" -> "Concert" */}
+						{event.category ? <Tag label={event.category[0].toUpperCase() + event.category.slice(1)} style={styles.tag} /> : null}
+						{/* Hints: links swipen = bewaren, rechts swipen = ik ga. */}
+						<Animated.View style={[styles.hint, styles.hintLeft, hintStyle]}>
+							<Ionicons name="chevron-back" size={20} color={colors.white} />
 						</Animated.View>
-						<Animated.View style={[styles.badge, styles.badgeOnTop, saveStyle]}>
-							<Ionicons name="heart" size={20} color={colors.white} />
-							<Text style={styles.badgeText}>Bewaren</Text>
+						<Animated.View style={[styles.hint, styles.hintRight, hintStyle]}>
+							<Ionicons name="chevron-forward" size={20} color={colors.white} />
 						</Animated.View>
 					</View>
-				</View>
-				<View style={styles.info}>
-					<Text style={styles.title} numberOfLines={2}>{event.title}</Text>
-					<View style={styles.row}>
-						<View style={styles.chips}>
-							{event.dateText ? <Chip label={event.dateText} style={styles.chip} /> : null}
-							{event.startTime ? <Chip label={event.startTime} style={styles.chip} /> : null}
-							{place ? <Chip label={place} style={styles.chip} /> : null}
+					<View style={styles.info}>
+						<Text style={styles.title} numberOfLines={2}>{event.title}</Text>
+						<View style={styles.row}>
+							<View style={styles.chips}>
+								{event.dateText ? <Chip label={event.dateText} style={styles.chip} /> : null}
+								{event.startTime ? <Chip label={event.startTime} style={styles.chip} /> : null}
+								{place ? <Chip label={place} style={styles.chip} /> : null}
+							</View>
+							{friends.length > 0 ? (
+								<AvatarStack
+									uris={friends.map((friend) => friend.avatar)}
+									names={friends.map((friend) => friend.name)}
+									size={56}
+								/>
+							) : null}
 						</View>
-						{friends.length > 0 ? (
-							<AvatarStack
-								uris={friends.map((friend) => friend.avatar)}
-								names={friends.map((friend) => friend.name)}
-								size={56}
-							/>
+						<Pressable
+							style={styles.arrow}
+							hitSlop={12}
+							accessibilityLabel="Meer info"
+							onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
+						>
+							<Animated.View style={arrowStyle}>
+								<Ionicons name="chevron-up" size={18} color={colors.white} style={styles.arrowTop} />
+								<Ionicons name="chevron-up" size={18} color={colors.white} />
+							</Animated.View>
+						</Pressable>
+						{event.organizer ? (
+							<Text style={styles.organizer} numberOfLines={1}>Door {event.organizer}</Text>
 						) : null}
 					</View>
-					<Pressable
-						style={styles.arrow}
-						hitSlop={12}
-						accessibilityLabel="Meer info"
-						onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
-					>
-						<Animated.View style={arrowStyle}>
-							<Ionicons name="chevron-up" size={18} color={colors.white} style={styles.arrowTop} />
-							<Ionicons name="chevron-up" size={18} color={colors.white} />
-						</Animated.View>
-					</Pressable>
-					{event.organizer ? (
-						<Text style={styles.organizer} numberOfLines={1}>Door {event.organizer}</Text>
-					) : null}
-				</View>
-			</Animated.View>
-		</GestureDetector>
+				</Animated.View>
+			</GestureDetector>
+			{/* De badge staat rechtsboven en draait niet mee, anders valt ze op 60 graden buiten het scherm. */}
+			<View style={styles.badges}>
+				<Animated.View style={[styles.badge, goingStyle]}>
+					<Ionicons name="checkmark" size={22} color={colors.white} />
+					<Text style={styles.badgeText}>Ik ga</Text>
+				</Animated.View>
+				<Animated.View style={[styles.badge, styles.badgeOnTop, saveStyle]}>
+					<Ionicons name="heart" size={20} color={colors.white} />
+					<Text style={styles.badgeText}>Bewaren</Text>
+				</Animated.View>
+			</View>
+		</View>
 	);
 }
 
 const styles = StyleSheet.create({
-	card: {
+	box: {
 		width: "100%",
 		maxWidth: 450,
+		flex: 1,
+	},
+	card: {
 		flex: 1,
 		backgroundColor: colors.purple,
 		borderRadius: 12,
@@ -180,10 +199,29 @@ const styles = StyleSheet.create({
 		left: 24,
 		bottom: 22,
 	},
-	badges: {
-		...StyleSheet.absoluteFillObject,
+	hint: {
+		position: "absolute",
+		top: "50%",
+		marginTop: -18,
+		width: 36,
+		height: 36,
+		borderRadius: 18,
+		backgroundColor: "rgba(0, 0, 0, 0.35)",
 		alignItems: "center",
 		justifyContent: "center",
+		pointerEvents: "none",
+	},
+	hintLeft: {
+		left: 12,
+	},
+	hintRight: {
+		right: 12,
+	},
+	badges: {
+		position: "absolute",
+		top: 16,
+		right: 16,
+		alignItems: "flex-end",
 		pointerEvents: "none",
 	},
 	badge: {
@@ -197,6 +235,8 @@ const styles = StyleSheet.create({
 	},
 	badgeOnTop: {
 		position: "absolute",
+		top: 0,
+		right: 0,
 	},
 	badgeText: {
 		fontFamily: fonts.title,
@@ -206,8 +246,7 @@ const styles = StyleSheet.create({
 	info: {
 		paddingTop: 20,
 		paddingHorizontal: 24,
-		// De onderkant van de kaart zit achter de navbar.
-		paddingBottom: 44,
+		paddingBottom: 16,
 		gap: 10,
 	},
 	title: {
@@ -232,9 +271,12 @@ const styles = StyleSheet.create({
 	chip: {
 		maxWidth: "100%",
 	},
+	// De pijl ligt bovenop de rest van de kaart (zIndex, en elevation voor Android).
 	arrow: {
 		alignSelf: "center",
 		padding: 4,
+		zIndex: 5,
+		elevation: 5,
 	},
 	arrowTop: {
 		marginBottom: -11,
