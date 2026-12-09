@@ -14,7 +14,7 @@ import {
 } from "@/lib/notifications";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
 	Alert,
 	BackHandler,
@@ -123,12 +123,12 @@ export default function SettingsScreen() {
 
 	useEffect(() => {
 		isClosingRef.current = false;
-		translateX.value = width;
-		translateX.value = withTiming(0, { duration: 260 });
+		translateX.set(width);
+		translateX.set(withTiming(0, { duration: 260 }));
 	}, [width, translateX]);
 
 	const animatedStyle = useAnimatedStyle(() => ({
-		transform: [{ translateX: translateX.value }],
+		transform: [{ translateX: translateX.get() }],
 	}));
 
 	function navigateBack() {
@@ -138,18 +138,24 @@ export default function SettingsScreen() {
 	function handleClose() {
 		if (isClosingRef.current) return;
 		isClosingRef.current = true;
-		translateX.value = withTiming(width, { duration: 220 }, (finished) => {
-			if (finished) scheduleOnRN(navigateBack);
-		});
+		translateX.set(
+			withTiming(width, { duration: 220 }, (finished) => {
+				if (finished) scheduleOnRN(navigateBack);
+			}),
+		);
 	}
+
+	const onHardwareBack = useEffectEvent(() => {
+		handleClose();
+	});
 
 	useEffect(() => {
 		const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-			handleClose();
+			onHardwareBack();
 			return true;
 		});
 		return () => subscription.remove();
-	}, [width]);
+	}, []);
 
 	async function handleToggleNotifications(nextValue) {
 		if (updatingNotifications) return;
