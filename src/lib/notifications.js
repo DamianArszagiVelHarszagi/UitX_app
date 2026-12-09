@@ -1,6 +1,8 @@
 import { api } from "@/lib/api";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { isRunningInExpoGo } from "expo";
 import Constants from "expo-constants";
+import * as Device from "expo-device";
 
 const EVENT_NOTIFICATIONS_KEY = "@uitx:event_notifications";
 
@@ -27,21 +29,16 @@ export async function setEventNotificationsPref(enabled) {
 
 function getProjectId() {
 	return (
-		Constants?.expoConfig?.extra?.eas?.projectId ??
-		Constants?.easConfig?.projectId ??
+		Constants.expoConfig?.extra?.eas?.projectId ??
+		Constants.easConfig?.projectId ??
 		null
 	);
 }
 
-function isExpoGo() {
-	return (
-		Constants?.appOwnership === "expo" ||
-		Constants?.executionEnvironment === "storeClient"
-	);
-}
-
+// Expo Go ondersteunt geen push (sinds SDK 53) en de import zelf geeft daar een waarschuwing.
+// Daarom laden we expo-notifications alleen in een development build.
 async function loadNotificationsModule() {
-	if (isExpoGo()) {
+	if (isRunningInExpoGo()) {
 		return null;
 	}
 
@@ -91,13 +88,12 @@ export async function enableEventNotifications() {
 		}
 	}
 
+	// Zonder EAS projectId of op een emulator is er geen push-token: dan blijft het een lokale voorkeur.
 	let pushToken = null;
-	if (Notifications) {
+	const projectId = getProjectId();
+	if (Notifications && projectId && Device.isDevice) {
 		try {
-			const projectId = getProjectId();
-			const tokenResponse = projectId
-				? await Notifications.getExpoPushTokenAsync({ projectId })
-				: await Notifications.getExpoPushTokenAsync();
+			const tokenResponse = await Notifications.getExpoPushTokenAsync({ projectId });
 			pushToken = tokenResponse.data;
 		} catch (err) {
 			console.warn("Expo push token unavailable:", err?.message ?? err);
