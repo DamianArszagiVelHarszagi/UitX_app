@@ -26,8 +26,8 @@ export default function SwipeCard({ event, onSwipe }) {
 	const { width } = useWindowDimensions();
 	const offset = useSharedValue(0);
 	const arrowY = useSharedValue(0);
-	// Vanaf hier telt een swipe (30% van het scherm).
-	const limit = width * 0.3;
+	// Na zoveel px staat de kaart op 60 graden. Verder gaat ze niet, en pas dan telt de swipe.
+	const limit = width * 0.35;
 
 	function flyAway(direction) {
 		"worklet";
@@ -47,14 +47,13 @@ export default function SwipeCard({ event, onSwipe }) {
 		failOffsetY: [-12, 12],
 		onUpdate: (e) => {
 			"worklet";
-			offset.set(e.translationX);
+			offset.set(Math.min(Math.max(e.translationX, -limit), limit));
 		},
 		onDeactivate: (e) => {
 			"worklet";
-			// Een snelle beweging telt ook, ook al is de vinger nog niet ver.
-			const throwX = e.translationX + e.velocityX * 0.2;
-			if (!e.canceled && Math.abs(throwX) > limit) {
-				flyAway(Math.sign(throwX));
+			// Losgelaten op 60 graden: de keuze telt. Eerder losgelaten: de kaart veert terug.
+			if (!e.canceled && Math.abs(offset.get()) >= limit) {
+				flyAway(Math.sign(offset.get()));
 			} else {
 				offset.set(withSpring(0));
 			}
@@ -68,19 +67,20 @@ export default function SwipeCard({ event, onSwipe }) {
 
 	const cardStyle = useAnimatedStyle(() => {
 		"worklet";
-		const rotate = interpolate(offset.get(), [-width, 0, width], [-10, 0, 10]);
+		const rotate = interpolate(offset.get(), [-limit, 0, limit], [-60, 0, 60], Extrapolation.CLAMP);
 		return { transform: [{ translateX: offset.get() }, { rotate: `${rotate}deg` }] };
 	});
 
+	// De badge komt pas op de laatste px voor 60 graden.
 	const goingStyle = useAnimatedStyle(() => {
 		"worklet";
-		const progress = interpolate(offset.get(), [0, limit], [0, 1], Extrapolation.CLAMP);
+		const progress = interpolate(offset.get(), [limit - 8, limit], [0, 1], Extrapolation.CLAMP);
 		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
 	});
 
 	const saveStyle = useAnimatedStyle(() => {
 		"worklet";
-		const progress = interpolate(offset.get(), [0, -limit], [0, 1], Extrapolation.CLAMP);
+		const progress = interpolate(offset.get(), [-limit + 8, -limit], [0, 1], Extrapolation.CLAMP);
 		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
 	});
 
