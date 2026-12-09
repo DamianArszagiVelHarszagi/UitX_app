@@ -1,9 +1,14 @@
+import { AvatarStack } from "@/components/ui";
+import { api } from "@/lib/api";
+import { photoUrl, toEvent } from "@/lib/events";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
+	ActivityIndicator,
+	Alert,
 	BackHandler,
 	Linking,
 	ScrollView,
@@ -21,43 +26,30 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-const MOCK_EVENT_DETAILS = {
-	1: {
-		event_id: "1",
-		title: "Scultori Fiamminghi. Vlaamse Beeldhouwers in Italië",
-		category: "Expo",
-		time: "15:30",
-		date: "03/05/2026",
-		age_label: "21+",
-		location: "Anderlecht, Brussels",
-		price: "€5",
-		image_url:
-			"https://images.unsplash.com/photo-1544967082-d9d25d867d66?auto=format&fit=crop&w=1000&q=80",
-		description: [
-			"In het najaar van 2026 belicht M voor het eerst de artistieke uitwisseling tussen Italië en de Lage Landen in de 16e eeuw. Met topstukken uit internationale musea vertelt de expo het boeiende verhaal van wederzijdse beïnvloeding, virtuoos vakmanschap en vernieuwingsdrang.",
-			"Sculpturen, schilderijen, tekeningen en prenten tonen hoe kunstenaars uit de Lage Landen vanuit Italië hun stempel drukten op de vormentaal van de renaissance.",
-		],
-		ticket_label: "mleuven.be/scultori-fiamminghi",
-		ticket_url: "https://www.mleuven.be",
-		friends_going: [
-			{
-				id: "f1",
-				name: "Ahmed",
-				avatar: "https://i.pravatar.cc/150?img=12",
-			},
-			{
-				id: "f2",
-				name: "Abdoul",
-				avatar: "https://i.pravatar.cc/150?img=15",
-			},
-			{
-				id: "f3",
-				name: "Momo",
-				avatar: "https://i.pravatar.cc/150?img=33",
-			},
-		],
-	},
-};
+// De beschrijving van publiq is HTML: tags weg, alinea's apart.
+function paragraphsOf(html) {
+	return (html ?? "")
+		.replace(/<br\s*\/?>/gi, "\n")
+		.replace(/<\/p>/gi, "\n\n")
+		.replace(/<[^>]+>/g, "")
+		.replace(/&nbsp;/g, " ")
+		.replace(/&amp;/g, "&")
+		.replace(/&quot;/g, "\"")
+		.replace(/&#39;|&rsquo;/g, "'")
+		.replace(/&lt;/g, "<")
+		.replace(/&gt;/g, ">")
+		.split(/\n\s*\n/)
+		.map((paragraph) => paragraph.trim())
+		.filter(Boolean);
+}
+
+// typicalAgeRange van publiq: "12-18", "18-" of "-" (alle leeftijden).
+function ageLabel(range) {
+	if (!range) return null;
+	const [from, to] = range.split("-");
+	if (!to) return from && from !== "0" ? `${from}+` : "Alle leeftijden";
+	return `${from || 0}-${to} jaar`;
+}
 
 export default function DetailScreen() {
 	const router = useRouter();
@@ -65,13 +57,24 @@ export default function DetailScreen() {
 	const { width } = useWindowDimensions();
 	const { id } = useLocalSearchParams();
 
-	const event = MOCK_EVENT_DETAILS[id] || MOCK_EVENT_DETAILS["1"];
-
+	const [event, setEvent] = useState(null);
+	const [failed, setFailed] = useState(false);
 	const [isSaved, setIsSaved] = useState(false);
 	const [isGoing, setIsGoing] = useState(false);
 
 	const isClosingRef = useRef(false);
 	const translateX = useSharedValue(width);
+
+	useEffect(() => {
+		api(`/events/${id}`)
+			.then((json) => {
+				const found = toEvent(json);
+				setEvent(found);
+				setIsSaved(found.myStatus === "saved");
+				setIsGoing(found.myStatus === "going");
+			})
+			.catch(() => setFailed(true));
+	}, [id]);
 
 	useEffect(() => {
 		isClosingRef.current = false;
@@ -110,11 +113,44 @@ export default function DetailScreen() {
 		return () => subscription.remove();
 	}, [width]);
 
-	function handleOpenTickets() {
-		if (event.ticket_url) {
-			Linking.openURL(event.ticket_url);
+	// Eerst tonen, dan naar de backend. Lukt het niet, dan terug zoals het was.
+	async function toggle(action, isOn, setOn) {
+		setOn(!isOn);
+		try {
+			await api(`/events/${id}/${action}`, { method: isOn ? "DELETE" : "POST" });
+		} catch {
+			setOn(isOn);
+			Alert.alert("Niet gelukt", "Probeer het opnieuw.");
 		}
 	}
+
+	const backButton = (
+		<TouchableOpacity
+			style={[styles.backButton, { top: Math.max(insets.top, 16) + 8 }]}
+			onPress={handleClose}
+			accessibilityLabel="Terug"
+		>
+			<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+		</TouchableOpacity>
+	);
+
+	if (!event) {
+		return (
+			<Animated.View style={[styles.screen, styles.center, overlayAnimatedStyle]}>
+				{backButton}
+				{failed ? (
+					<Text style={styles.descriptionText}>Dit event kon niet geladen worden.</Text>
+				) : (
+					<ActivityIndicator color="#1EFF00" size="large" />
+				)}
+			</Animated.View>
+		);
+	}
+
+	const category = event.category ? event.category[0].toUpperCase() + event.category.slice(1) : null;
+	const age = ageLabel(event.age);
+	const location = [event.place, event.city].filter(Boolean).join(", ");
+	const paragraphs = paragraphsOf(event.description);
 
 	return (
 		<Animated.View style={[styles.screen, overlayAnimatedStyle]}>
@@ -128,13 +164,12 @@ export default function DetailScreen() {
 			>
 				{/* Hero afbeelding + overlay badges */}
 				<View style={styles.heroContainer}>
-					<View style={StyleSheet.absoluteFill}>
-						<Image
-							source={{ uri: event.image_url }}
-							style={StyleSheet.absoluteFill}
-							contentFit="cover"
-						/>
-					</View>
+					<Image
+						source={photoUrl(event.photo, 1080, 660)}
+						style={StyleSheet.absoluteFill}
+						contentFit="cover"
+						transition={200}
+					/>
 
 					<LinearGradient
 						colors={[
@@ -148,29 +183,26 @@ export default function DetailScreen() {
 						pointerEvents="none"
 					/>
 
-					{/* Terugknop linksboven */}
-					<TouchableOpacity
-						style={[styles.backButton, { top: Math.max(insets.top, 16) + 8 }]}
-						onPress={handleClose}
-						accessibilityLabel="Terug"
-					>
-						<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-					</TouchableOpacity>
+					{backButton}
 
 					{/* Categorie & tijd pills linksonder op foto */}
 					<View style={styles.heroPillsRow}>
-						<View style={styles.heroPill}>
-							<Text style={styles.pillText}>{event.category}</Text>
-						</View>
+						{category ? (
+							<View style={styles.heroPill}>
+								<Text style={styles.pillText}>{category}</Text>
+							</View>
+						) : null}
 
-						<View style={styles.heroPill}>
-							<Image
-								source={require("@/assets/icons/clock_white.svg")}
-								style={styles.pillIcon}
-								contentFit="contain"
-							/>
-							<Text style={styles.pillText}>{event.time}</Text>
-						</View>
+						{event.startTime ? (
+							<View style={styles.heroPill}>
+								<Image
+									source={require("@/assets/icons/clock_white.svg")}
+									style={styles.pillIcon}
+									contentFit="contain"
+								/>
+								<Text style={styles.pillText}>{event.startTime}</Text>
+							</View>
+						) : null}
 					</View>
 				</View>
 
@@ -180,35 +212,39 @@ export default function DetailScreen() {
 
 					<View style={styles.metaGrid}>
 						<View style={styles.metaRow}>
-							<View style={styles.metaPill}>
-								<Image
-									source={require("@/assets/icons/calendar_white.svg")}
-									style={styles.pillIcon}
-									contentFit="contain"
-								/>
-								<Text style={styles.pillText}>{event.date}</Text>
-							</View>
-
-							{event.age_label ? (
+							{event.dateText ? (
 								<View style={styles.metaPill}>
-									<Text style={styles.pillText}>{event.age_label}</Text>
+									<Image
+										source={require("@/assets/icons/calendar_white.svg")}
+										style={styles.pillIcon}
+										contentFit="contain"
+									/>
+									<Text style={styles.pillText}>{event.dateText}</Text>
+								</View>
+							) : null}
+
+							{age ? (
+								<View style={styles.metaPill}>
+									<Text style={styles.pillText}>{age}</Text>
 								</View>
 							) : null}
 						</View>
 
 						<View style={styles.metaRow}>
-							<View style={styles.metaPill}>
-								<Image
-									source={require("@/assets/icons/pin_white.png")}
-									style={styles.pillIcon}
-									contentFit="contain"
-								/>
-								<Text style={styles.pillText}>{event.location}</Text>
-							</View>
+							{location ? (
+								<View style={[styles.metaPill, styles.shrink]}>
+									<Image
+										source={require("@/assets/icons/pin_white.png")}
+										style={styles.pillIcon}
+										contentFit="contain"
+									/>
+									<Text style={[styles.pillText, styles.shrink]} numberOfLines={1}>{location}</Text>
+								</View>
+							) : null}
 
-							{event.price ? (
+							{event.priceText ? (
 								<View style={styles.metaPill}>
-									<Text style={styles.pillText}>{event.price}</Text>
+									<Text style={styles.pillText}>{event.priceText}</Text>
 								</View>
 							) : null}
 						</View>
@@ -218,39 +254,42 @@ export default function DetailScreen() {
 					<Text style={styles.sectionHeading}>Over deze activiteit</Text>
 
 					<View style={styles.descriptionBlock}>
-						{event.description.map((paragraph, index) => (
+						{paragraphs.map((paragraph, index) => (
 							<Text key={index} style={styles.descriptionText}>
 								{paragraph}
 							</Text>
 						))}
+						{event.organizer ? (
+							<Text style={styles.descriptionText}>Organisatie: {event.organizer}</Text>
+						) : null}
 					</View>
 
-					{event.ticket_label ? (
+					{event.ticketUrl ? (
 						<TouchableOpacity
 							style={styles.ticketRow}
-							onPress={handleOpenTickets}
+							onPress={() => Linking.openURL(event.ticketUrl)}
 							activeOpacity={0.8}
 						>
-							<Text style={styles.ticketPrefix}>Koop tickets </Text>
-							<Text style={styles.ticketLink}>{event.ticket_label}</Text>
+							<Text style={styles.ticketPrefix}>{event.ticketLabel ?? "Koop tickets"} </Text>
+							<Text style={styles.ticketLink}>{event.ticketUrl.replace(/^https?:\/\/(www\.)?/, "")}</Text>
 						</TouchableOpacity>
 					) : null}
 
 					{/* Vrienden die al gaan */}
 					<Text style={styles.sectionHeading}>Vrienden die al gaan</Text>
 
-					<View style={styles.friendsRow}>
-						{event.friends_going.map((friend) => (
-							<View key={friend.id} style={styles.friendItem}>
-								<Image
-									source={{ uri: friend.avatar }}
-									style={styles.friendAvatar}
-									contentFit="cover"
-								/>
-								<Text style={styles.friendName}>{friend.name}</Text>
-							</View>
-						))}
-					</View>
+					{event.friendsGoing.length > 0 ? (
+						<View style={styles.friendsRow}>
+							{event.friendsGoing.map((friend) => (
+								<View key={friend.id} style={styles.friendItem}>
+									<AvatarStack uris={[friend.avatar]} names={[friend.name]} size={64} />
+									<Text style={styles.friendName}>{friend.name}</Text>
+								</View>
+							))}
+						</View>
+					) : (
+						<Text style={styles.descriptionText}>Nog geen vrienden die gaan.</Text>
+					)}
 				</View>
 			</ScrollView>
 
@@ -263,7 +302,7 @@ export default function DetailScreen() {
 			>
 				<TouchableOpacity
 					style={[styles.saveButton, isSaved && styles.saveButtonActive]}
-					onPress={() => setIsSaved((prev) => !prev)}
+					onPress={() => toggle("save", isSaved, setIsSaved)}
 					accessibilityLabel={isSaved ? "Verwijder uit opgeslagen" : "Opslaan"}
 				>
 					<Ionicons
@@ -278,7 +317,7 @@ export default function DetailScreen() {
 						styles.goingCta,
 						isGoing ? styles.goingCtaActive : styles.goingCtaInactive,
 					]}
-					onPress={() => setIsGoing((prev) => !prev)}
+					onPress={() => toggle("going", isGoing, setIsGoing)}
 					activeOpacity={0.85}
 				>
 					<Text
@@ -302,6 +341,13 @@ const styles = StyleSheet.create({
 		flex: 1,
 		backgroundColor: "#3B3B40",
 	},
+	center: {
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	shrink: {
+		flexShrink: 1,
+	},
 	scroll: {
 		flex: 1,
 	},
@@ -315,20 +361,7 @@ const styles = StyleSheet.create({
 		overflow: "hidden",
 		borderBottomLeftRadius: 30,
 		borderBottomRightRadius: 30,
-	},
-	heroImage: {
-		position: "absolute",
-		inset: 0,
-		width: "100%",
-		height: "100%",
-		zIndex: 0,
-		borderBottomLeftRadius: 30,
-		borderBottomRightRadius: 30,
-	},
-	heroGradient: {
-		...StyleSheet.absoluteFillObject,
-		zIndex: 1,
-		elevation: 1,
+		backgroundColor: "#340C7F",
 	},
 	backButton: {
 		position: "absolute",
@@ -377,8 +410,7 @@ const styles = StyleSheet.create({
 	},
 	pillText: {
 		fontFamily: "Reservation-Wide",
-		fontWeight: "bold",
-		fontSize: 12,
+		fontSize: 14,
 		color: "#FFFFFF",
 	},
 	bodyContainer: {
@@ -387,7 +419,6 @@ const styles = StyleSheet.create({
 	title: {
 		paddingTop: 26,
 		fontFamily: "Reservation-Wide",
-		fontWeight: "bold",
 		fontSize: 24,
 		color: "#FFFFFF",
 		lineHeight: 30,
@@ -395,21 +426,14 @@ const styles = StyleSheet.create({
 	},
 	metaGrid: {
 		gap: 12,
-		marginBottom: 0,
 	},
 	metaRow: {
 		flexDirection: "row",
 		alignItems: "center",
 		gap: 8,
 	},
-	metaGroup: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 8,
-	},
 	sectionHeading: {
 		fontFamily: "Reservation-Wide",
-		fontWeight: "bold",
 		fontSize: 16,
 		color: "#FFFFFF",
 		marginTop: 26,
@@ -417,10 +441,9 @@ const styles = StyleSheet.create({
 	},
 	descriptionBlock: {
 		gap: 12,
-		marginBottom: 0,
 	},
 	descriptionText: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 14,
 		lineHeight: 21,
 		color: "#E5E5EA",
@@ -429,21 +452,21 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		flexWrap: "wrap",
 		alignItems: "center",
-		marginBottom: 0,
+		marginTop: 12,
 	},
 	ticketPrefix: {
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		fontSize: 14,
 		color: "#E5E5EA",
 	},
 	ticketLink: {
-		fontFamily: "Roboto",
-		fontWeight: "bold",
+		fontFamily: "Poppins-Bold",
 		fontSize: 14,
 		color: "#1EFF00",
 	},
 	friendsRow: {
 		flexDirection: "row",
+		flexWrap: "wrap",
 		alignItems: "center",
 		gap: 18,
 		marginTop: 4,
@@ -452,18 +475,9 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		gap: 6,
 	},
-	friendAvatar: {
-		width: 64,
-		height: 64,
-		borderRadius: 32,
-		backgroundColor: "#5A5A62",
-		borderWidth: 1.5,
-		borderColor: "#8E8E93",
-	},
 	friendName: {
-		fontFamily: "Roboto",
-		fontWeight: "bold",
-		fontSize: 13,
+		fontFamily: "Poppins-Bold",
+		fontSize: 14,
 		color: "#FFFFFF",
 	},
 	bottomBar: {
@@ -507,8 +521,7 @@ const styles = StyleSheet.create({
 		borderColor: "#1EFF00",
 	},
 	goingCtaText: {
-		fontFamily: "Roboto",
-		fontWeight: "bold",
+		fontFamily: "Reservation-Wide",
 		fontSize: 20,
 	},
 	goingCtaTextInactive: {
