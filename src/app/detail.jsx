@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
 	ActivityIndicator,
 	Alert,
@@ -78,12 +78,12 @@ export default function DetailScreen() {
 
 	useEffect(() => {
 		isClosingRef.current = false;
-		translateX.value = width;
-		translateX.value = withTiming(0, { duration: 260 });
+		translateX.set(width);
+		translateX.set(withTiming(0, { duration: 260 }));
 	}, [width, translateX]);
 
 	const overlayAnimatedStyle = useAnimatedStyle(() => ({
-		transform: [{ translateX: translateX.value }],
+		transform: [{ translateX: translateX.get() }],
 	}));
 
 	function navigateBack() {
@@ -94,24 +94,30 @@ export default function DetailScreen() {
 		if (isClosingRef.current) return;
 		isClosingRef.current = true;
 
-		translateX.value = withTiming(width, { duration: 220 }, (finished) => {
-			if (finished) {
-				scheduleOnRN(navigateBack);
-			}
-		});
+		translateX.set(
+			withTiming(width, { duration: 220 }, (finished) => {
+				if (finished) {
+					scheduleOnRN(navigateBack);
+				}
+			}),
+		);
 	}
+
+	const onHardwareBack = useEffectEvent(() => {
+		handleClose();
+	});
 
 	useEffect(() => {
 		const subscription = BackHandler.addEventListener(
 			"hardwareBackPress",
 			() => {
-				handleClose();
+				onHardwareBack();
 				return true;
 			}
 		);
 
 		return () => subscription.remove();
-	}, [width]);
+	}, []);
 
 	// Eerst tonen, dan naar de backend. Lukt het niet, dan terug zoals het was.
 	async function toggle(action, isOn, setOn) {
