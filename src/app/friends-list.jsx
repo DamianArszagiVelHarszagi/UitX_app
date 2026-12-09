@@ -120,8 +120,7 @@ export default function FriendsListScreen() {
 				{requests.map((user, index) => (
 					<Animated.View
 						key={`request-${user.id}`}
-						// Geen lijn onder de laatste rij van het scherm.
-						style={[styles.request, index === requests.length - 1 && shown.length === 0 && styles.noLine]}
+						style={styles.request}
 						entering={rowEntering(index)}
 						exiting={rowExiting}
 						layout={rowLayout}
@@ -151,7 +150,7 @@ export default function FriendsListScreen() {
 						layout={rowLayout}
 					>
 						<Pressable
-							style={[styles.row, index === shown.length - 1 && styles.noLine]}
+							style={styles.row}
 							onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
 							accessibilityRole="button"
 							accessibilityLabel={user.name}
@@ -235,13 +234,9 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		paddingVertical: 10,
 		paddingRight: 6,
-		borderBottomWidth: 1,
-		borderBottomColor: "#FFFFFF",
 	},
 	request: {
 		paddingVertical: 12,
-		borderBottomWidth: 1,
-		borderBottomColor: "#FFFFFF",
 	},
 	requestTop: {
 		flexDirection: "row",
@@ -251,9 +246,6 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		gap: 8,
 		marginTop: 12,
-	},
-	noLine: {
-		borderBottomWidth: 0,
 	},
 	flex: {
 		flex: 1,

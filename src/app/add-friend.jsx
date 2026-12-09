@@ -129,9 +129,9 @@ export default function AddFriendScreen() {
 						const status = changed[user.id] ?? user.relation ?? "none";
 						return (
 							<Animated.View key={user.id} entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(250)}>
-								{/* Alleen een vriend opent het profiel. Geen lijn onder de laatste rij. */}
+								{/* Alleen een vriend opent het profiel. */}
 								<Pressable
-									style={[styles.row, index === result.users.length - 1 && styles.noLine]}
+									style={styles.row}
 									onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
 									disabled={status !== "friend"}
 									accessibilityRole="button"
@@ -264,11 +264,6 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		paddingVertical: 10,
 		paddingRight: 6,
-		borderBottomWidth: 1,
-		borderBottomColor: "#FFFFFF",
-	},
-	noLine: {
-		borderBottomWidth: 0,
 	},
 	rowText: {
 		flex: 1,
