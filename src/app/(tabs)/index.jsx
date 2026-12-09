@@ -13,13 +13,15 @@ import { colors } from "@/styles/colors";
 
 // Laadt pagina's (20 events per pagina) tot er minstens 5 events zijn om te tonen.
 // Geen foto: niet tonen (publiq). Al geswipet (going of save): niet opnieuw tonen.
+// Een event kan tussen twee pagina's verschuiven: wat al in de lijst staat, komt er niet nog eens bij.
 async function loadPages(firstPage) {
 	const list = [];
 	let page = firstPage;
 	let lastPage = firstPage;
 	while (page <= lastPage && list.length < 5) {
 		const json = await api(`/events?page=${page}`);
-		list.push(...(json?.data ?? []).map(toEvent).filter((event) => event.photo && !event.myStatus));
+		const events = (json?.data ?? []).map(toEvent);
+		list.push(...events.filter((event) => event.photo && !event.myStatus && !list.some((item) => item.id === event.id)));
 		lastPage = json?.last_page ?? page;
 		page++;
 	}
