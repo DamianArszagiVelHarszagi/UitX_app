@@ -12,9 +12,10 @@ import {
 	hasNotificationPermission,
 	setEventNotificationsPref,
 } from "@/lib/notifications";
+import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
 	Alert,
 	BackHandler,
@@ -123,12 +124,12 @@ export default function SettingsScreen() {
 
 	useEffect(() => {
 		isClosingRef.current = false;
-		translateX.value = width;
-		translateX.value = withTiming(0, { duration: 260 });
+		translateX.set(width);
+		translateX.set(withTiming(0, { duration: 260 }));
 	}, [width, translateX]);
 
 	const animatedStyle = useAnimatedStyle(() => ({
-		transform: [{ translateX: translateX.value }],
+		transform: [{ translateX: translateX.get() }],
 	}));
 
 	function navigateBack() {
@@ -138,18 +139,24 @@ export default function SettingsScreen() {
 	function handleClose() {
 		if (isClosingRef.current) return;
 		isClosingRef.current = true;
-		translateX.value = withTiming(width, { duration: 220 }, (finished) => {
-			if (finished) scheduleOnRN(navigateBack);
-		});
+		translateX.set(
+			withTiming(width, { duration: 220 }, (finished) => {
+				if (finished) scheduleOnRN(navigateBack);
+			}),
+		);
 	}
+
+	const onHardwareBack = useEffectEvent(() => {
+		handleClose();
+	});
 
 	useEffect(() => {
 		const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-			handleClose();
+			onHardwareBack();
 			return true;
 		});
 		return () => subscription.remove();
-	}, [width]);
+	}, []);
 
 	async function handleToggleNotifications(nextValue) {
 		if (updatingNotifications) return;
@@ -262,7 +269,7 @@ export default function SettingsScreen() {
 				showsVerticalScrollIndicator={false}
 			>
 				<Text style={styles.sectionTitle}>Taal</Text>
-				<View style={styles.card}>
+				<View style={[styles.card, styles.languageCard]}>
 					<RadioRow label="Nederlands" selected={language === "nl"} onPress={() => chooseLanguage("nl")} />
 					<RadioRow label="Français" selected={language === "fr"} onPress={() => chooseLanguage("fr")} />
 					<RadioRow label="English" selected={language === "en"} onPress={() => chooseLanguage("en")} isLast />
@@ -282,7 +289,7 @@ export default function SettingsScreen() {
 				</View>
 
 				<Text style={styles.sectionTitle}>Locatie</Text>
-				<View style={[styles.card, styles.locationCard]}>
+				<View style={styles.card}>
 					<View style={styles.locationRow}>
 						<View style={styles.locationText}>
 							<Text style={styles.locationTitle}>Use my location</Text>
@@ -297,7 +304,10 @@ export default function SettingsScreen() {
 					{/* Er is nog maar één stad, dus geen keuzelijst. */}
 					<View style={styles.cityRow}>
 						<Text style={styles.cityLabel}>Default city</Text>
-						<Text style={styles.cityValue}>Brussel</Text>
+						<View style={styles.cityValueRow}>
+							<Text style={styles.cityValue}>Brussel</Text>
+							<Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
+						</View>
 					</View>
 				</View>
 			</ScrollView>
@@ -320,25 +330,28 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	content: {
-		paddingHorizontal: 20,
+		paddingHorizontal: 16,
 	},
 	sectionTitle: {
 		fontFamily: "Reservation-Wide",
 		fontWeight: "bold",
 		fontSize: 20,
 		color: "#FFFFFF",
-		marginBottom: 16,
+		marginBottom: 13,
 	},
 	card: {
 		backgroundColor: "#2E0F78",
 		borderRadius: 17,
-		marginBottom: 26,
+		marginHorizontal: 4,
 		overflow: "hidden",
 	},
+	languageCard: {
+		marginBottom: 34,
+	},
 	radioRow: {
-		height: 76,
-		marginHorizontal: 20,
-		borderBottomWidth: 2,
+		height: 56,
+		marginHorizontal: 17,
+		borderBottomWidth: 1,
 		borderBottomColor: "#FFFFFF",
 		flexDirection: "row",
 		alignItems: "center",
@@ -372,15 +385,16 @@ const styles = StyleSheet.create({
 	},
 	notificationCard: {
 		height: 72,
-		minHeight: 72,
-		paddingHorizontal: 20,
+		marginBottom: 51,
+		paddingLeft: 17,
+		paddingRight: 15,
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
 	},
 	notificationText: {
 		flex: 1,
-		gap: 4,
+		gap: 3,
 	},
 	notificationTitle: {
 		fontFamily: "Poppins-Regular",
@@ -389,7 +403,7 @@ const styles = StyleSheet.create({
 	},
 	notificationSubtitle: {
 		fontFamily: "Poppins-Regular",
-		fontSize: 16,
+		fontSize: 14,
 		color: "#FFFFFF",
 	},
 	switch: {
@@ -412,14 +426,11 @@ const styles = StyleSheet.create({
 	switchThumbOn: {
 		alignSelf: "flex-end",
 	},
-	locationCard: {
-		height: 129,
-	},
 	locationRow: {
-		height: 64,
-		minHeight: 64,
-		marginHorizontal: 20,
-		borderBottomWidth: 2,
+		height: 73,
+		paddingLeft: 17,
+		paddingRight: 15,
+		borderBottomWidth: 1,
 		borderBottomColor: "#FFFFFF",
 		flexDirection: "row",
 		alignItems: "center",
@@ -427,7 +438,7 @@ const styles = StyleSheet.create({
 	},
 	locationText: {
 		flex: 1,
-		gap: 6,
+		gap: 3,
 		paddingRight: 12,
 	},
 	locationTitle: {
@@ -437,12 +448,13 @@ const styles = StyleSheet.create({
 	},
 	locationSubtitle: {
 		fontFamily: "Poppins-Regular",
-		fontSize: 16,
+		fontSize: 14,
 		color: "#FFFFFF",
 	},
 	cityRow: {
-		height: 65,
-		marginHorizontal: 20,
+		height: 56,
+		paddingLeft: 17,
+		paddingRight: 14,
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
@@ -452,9 +464,14 @@ const styles = StyleSheet.create({
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
+	cityValueRow: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 5,
+	},
 	cityValue: {
 		fontFamily: "Poppins-Regular",
-		fontSize: 16,
+		fontSize: 14,
 		color: "#FFFFFF",
 	},
 	bottomBar: {
