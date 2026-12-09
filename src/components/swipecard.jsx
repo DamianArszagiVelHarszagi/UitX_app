@@ -84,6 +84,12 @@ export default function SwipeCard({ event, onSwipe }) {
 		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
 	});
 
+	// De hints verdwijnen zacht zodra je begint te swipen.
+	const hintStyle = useAnimatedStyle(() => {
+		"worklet";
+		return { opacity: interpolate(Math.abs(offset.get()), [0, limit / 2], [1, 0], Extrapolation.CLAMP) };
+	});
+
 	const arrowStyle = useAnimatedStyle(() => {
 		"worklet";
 		return { transform: [{ translateY: arrowY.get() }] };
@@ -112,6 +118,13 @@ export default function SwipeCard({ event, onSwipe }) {
 					/>
 					{/* "concert" -> "Concert" */}
 					{event.category ? <Tag label={event.category[0].toUpperCase() + event.category.slice(1)} style={styles.tag} /> : null}
+					{/* Hints: links swipen = bewaren, rechts swipen = ik ga. */}
+					<Animated.View style={[styles.hint, styles.hintLeft, hintStyle]}>
+						<Ionicons name="chevron-back" size={20} color={colors.white} />
+					</Animated.View>
+					<Animated.View style={[styles.hint, styles.hintRight, hintStyle]}>
+						<Ionicons name="chevron-forward" size={20} color={colors.white} />
+					</Animated.View>
 					<View style={styles.badges}>
 						<Animated.View style={[styles.badge, goingStyle]}>
 							<Ionicons name="checkmark" size={22} color={colors.white} />
@@ -179,6 +192,24 @@ const styles = StyleSheet.create({
 		position: "absolute",
 		left: 24,
 		bottom: 22,
+	},
+	hint: {
+		position: "absolute",
+		top: "50%",
+		marginTop: -18,
+		width: 36,
+		height: 36,
+		borderRadius: 18,
+		backgroundColor: "rgba(0, 0, 0, 0.35)",
+		alignItems: "center",
+		justifyContent: "center",
+		pointerEvents: "none",
+	},
+	hintLeft: {
+		left: 12,
+	},
+	hintRight: {
+		right: 12,
 	},
 	badges: {
 		...StyleSheet.absoluteFillObject,
