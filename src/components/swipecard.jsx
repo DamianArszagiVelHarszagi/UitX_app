@@ -110,7 +110,8 @@ export default function SwipeCard({ event, onSwipe }) {
 						contentFit="cover"
 						transition={300}
 					/>
-					{event.category ? <Tag label={event.category} style={styles.tag} /> : null}
+					{/* "concert" -> "Concert" */}
+					{event.category ? <Tag label={event.category[0].toUpperCase() + event.category.slice(1)} style={styles.tag} /> : null}
 					<View style={styles.badges}>
 						<Animated.View style={[styles.badge, goingStyle]}>
 							<Ionicons name="checkmark" size={22} color={colors.white} />
