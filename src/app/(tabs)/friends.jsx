@@ -14,6 +14,11 @@ function firstName(user) {
 	return user?.name?.trim().split(" ")[0] || "Vriend";
 }
 
+// "concert" -> "Concert"
+function capitalize(text) {
+	return text ? text.charAt(0).toUpperCase() + text.slice(1) : null;
+}
+
 // "Ahmed", "Ahmed and 1 other" of "Ahmed and 2 others", zoals in Figma.
 function othersText(users) {
 	const first = firstName(users[0]);
@@ -99,12 +104,14 @@ export default function FriendsScreen() {
 		<View style={styles.container}>
 			<ScrollView contentContainerStyle={{ paddingBottom: navHeight + 40 }}>
 				<SmallHeader title="Vrienden" />
-				<Link href="/friends-list" style={styles.checkAll}>
-					check all
+				<Link href="/friends-list" asChild>
+					<Pressable hitSlop={12} style={styles.checkAll} accessibilityRole="link">
+						<Text style={styles.checkAllText}>check all</Text>
+					</Pressable>
 				</Link>
 
 				{!loaded && <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />}
-				{failed && <Text style={styles.error}>Kan je vrienden niet laden. Controleer je verbinding.</Text>}
+				{failed && <EmptyState title="Kan je vrienden niet laden" text="Controleer je verbinding." />}
 
 				{requests.length > 0 && <Text style={styles.sectionTitle}>Vriendschapsverzoeken</Text>}
 				{requests.map((user) => (
@@ -152,6 +159,7 @@ export default function FriendsScreen() {
 						</ScrollView>
 						<Pressable
 							style={styles.addButton}
+							hitSlop={4}
 							onPress={() => router.push("/add-friend")}
 							accessibilityRole="button"
 							accessibilityLabel="Vriend toevoegen"
@@ -168,15 +176,20 @@ export default function FriendsScreen() {
 					</View>
 				)}
 				{loaded && !failed && friends.length > 0 && plans.length === 0 && (
-					<EmptyState title="Je vrienden hebben nog geen plannen." />
+					<EmptyState title="Nog geen plannen" text="Je vrienden hebben nog geen plannen." />
 				)}
 
 				{plans.map(({ event, users }, index) => (
 					<Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(300)}>
 						{index > 0 && <View style={styles.line} />}
-						<Pressable style={styles.plan} onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}>
+						<Pressable
+							style={styles.plan}
+							onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
+							accessibilityRole="button"
+							accessibilityLabel={event.title}
+						>
 							<View style={styles.planTop}>
-								{event.category ? <Tag label={event.category} /> : <View />}
+								{event.category ? <Tag label={capitalize(event.category)} /> : <View />}
 								{/* Heart popt zelf al als het aan gaat. */}
 								<Heart
 									saved={saved[event.id] ?? event.myStatus === "saved"}
@@ -213,6 +226,8 @@ const styles = StyleSheet.create({
 		alignSelf: "flex-end",
 		marginRight: 15,
 		zIndex: 11,
+	},
+	checkAllText: {
 		color: "#FFFFFF",
 		fontSize: 14,
 		textDecorationLine: "underline",
@@ -221,17 +236,10 @@ const styles = StyleSheet.create({
 	loading: {
 		marginTop: 40,
 	},
-	error: {
-		color: "#FFFFFF",
-		fontSize: 16,
-		fontFamily: "Poppins-Regular",
-		margin: 16,
-		marginTop: 30,
-	},
 	sectionTitle: {
 		color: "#FFFFFF",
 		fontFamily: "Reservation-Wide",
-		fontSize: 20,
+		fontSize: 18,
 		marginHorizontal: 16,
 		marginTop: 20,
 	},

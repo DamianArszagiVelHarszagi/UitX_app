@@ -6,13 +6,19 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
-import { AvatarStack, Button, Tag } from "@/components/ui";
+import { AvatarStack, Button, EmptyState, Heart, Tag } from "@/components/ui";
+
+// "concert" -> "Concert"
+function capitalize(text) {
+	return text ? text.charAt(0).toUpperCase() + text.slice(1) : null;
+}
 
 export default function FriendProfileScreen() {
 	const { id } = useLocalSearchParams();
 	const [user, setUser] = useState(null);
 	// null: geen vriend (403), dan zie je zijn plannen niet.
 	const [events, setEvents] = useState([]);
+	const [saved, setSaved] = useState({});
 	const [loaded, setLoaded] = useState(false);
 	const [failed, setFailed] = useState(false);
 
@@ -35,6 +41,8 @@ export default function FriendProfileScreen() {
 								.map((row) => toEvent(row.event))
 								.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? "")),
 				);
+				// Verse data van de backend: de hartjes van vorige keer vergeten.
+				setSaved({});
 				setFailed(false);
 			}
 			load()
@@ -42,6 +50,16 @@ export default function FriendProfileScreen() {
 				.finally(() => setLoaded(true));
 		}, [id]),
 	);
+
+	async function toggleSave(event) {
+		const isSaved = saved[event.id] ?? event.myStatus === "saved";
+		setSaved((current) => ({ ...current, [event.id]: !isSaved }));
+		try {
+			await api(`/events/${event.id}/save`, { method: isSaved ? "DELETE" : "POST" });
+		} catch {
+			setSaved((current) => ({ ...current, [event.id]: isSaved }));
+		}
+	}
 
 	async function remove() {
 		try {
@@ -67,13 +85,19 @@ export default function FriendProfileScreen() {
 		<SafeAreaView style={styles.container}>
 			<ScrollView contentContainerStyle={styles.content}>
 				<View style={styles.top}>
-					<Pressable style={styles.round} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Terug">
+					<Pressable
+						style={styles.round}
+						hitSlop={4}
+						onPress={() => router.back()}
+						accessibilityRole="button"
+						accessibilityLabel="Terug"
+					>
 						<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
 					</Pressable>
 				</View>
 
 				{!loaded && <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />}
-				{failed && <Text style={styles.empty}>Kan je vriend niet laden. Controleer je verbinding.</Text>}
+				{failed && <EmptyState title="Kan je vriend niet laden" text="Controleer je verbinding." />}
 
 				{user && (
 					<View style={styles.person}>
@@ -84,13 +108,18 @@ export default function FriendProfileScreen() {
 				)}
 
 				{user && events === null && (
-					<Text style={styles.empty}>Jullie zijn nog geen vrienden. Je ziet iemands plannen pas als jullie vrienden zijn.</Text>
+					<EmptyState
+						title="Nog geen vrienden"
+						text="Je ziet iemands plannen pas als jullie vrienden zijn."
+					/>
 				)}
 
 				{user && events !== null && (
 					<>
 						<Text style={styles.sectionTitle}>Gaat naar</Text>
-						{events.length === 0 && <Text style={styles.sub}>Nog geen plannen</Text>}
+						{events.length === 0 && (
+							<EmptyState title="Nog geen plannen" text="Hier zie je de events waar je vriend naartoe gaat." />
+						)}
 						{events.map((event, index) => (
 							<Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(300)}>
 								{index > 0 && <View style={styles.line} />}
@@ -100,7 +129,15 @@ export default function FriendProfileScreen() {
 									accessibilityRole="button"
 									accessibilityLabel={event.title}
 								>
-									{event.category ? <Tag label={event.category} /> : null}
+									<View style={styles.planTop}>
+										{event.category ? <Tag label={capitalize(event.category)} /> : <View />}
+										{/* Heart popt zelf al als het aan gaat. */}
+										<Heart
+											saved={saved[event.id] ?? event.myStatus === "saved"}
+											onPress={() => toggleSave(event)}
+											size={42}
+										/>
+									</View>
 									<Text style={styles.planTitle}>{event.title}</Text>
 									<Text style={styles.sub}>{[event.city, event.dateText].filter(Boolean).join(", ")}</Text>
 								</Pressable>
@@ -152,18 +189,24 @@ const styles = StyleSheet.create({
 	sectionTitle: {
 		color: "#FFFFFF",
 		fontFamily: "Reservation-Wide",
-		fontSize: 20,
+		fontSize: 18,
 		marginTop: 36,
 		marginBottom: 8,
 	},
 	plan: {
-		paddingVertical: 20,
+		paddingVertical: 24,
+	},
+	planTop: {
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "flex-start",
 	},
 	planTitle: {
 		color: "#FFFFFF",
 		fontFamily: "Reservation-Wide",
 		fontSize: 18,
 		marginTop: 6,
+		marginRight: 50,
 		marginBottom: 10,
 	},
 	sub: {
@@ -178,12 +221,5 @@ const styles = StyleSheet.create({
 	},
 	removeButton: {
 		marginTop: 40,
-	},
-	empty: {
-		color: "#FFFFFF",
-		fontSize: 16,
-		fontFamily: "Poppins-Regular",
-		textAlign: "center",
-		marginTop: 20,
 	},
 });

@@ -6,7 +6,7 @@ import Animated, { FadeInDown, FadeOut, LinearTransition } from "react-native-re
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
-import { AvatarStack, Button } from "@/components/ui";
+import { AvatarStack, Button, EmptyState } from "@/components/ui";
 
 // Rijen komen zacht binnen en schuiven zacht weg.
 function rowEntering(index) {
@@ -83,11 +83,18 @@ export default function FriendsListScreen() {
 		<SafeAreaView style={styles.container}>
 			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 				<View style={styles.top}>
-					<Pressable style={styles.round} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Terug">
+					<Pressable
+						style={styles.round}
+						hitSlop={4}
+						onPress={() => router.back()}
+						accessibilityRole="button"
+						accessibilityLabel="Terug"
+					>
 						<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
 					</Pressable>
 					<Pressable
 						style={styles.round}
+						hitSlop={4}
 						onPress={() => router.push("/add-friend")}
 						accessibilityRole="button"
 						accessibilityLabel="Vriend toevoegen"
@@ -109,10 +116,12 @@ export default function FriendsListScreen() {
 
 				<View style={{ height: 68 }} />
 
+				{requests.length > 0 && <Text style={styles.sectionTitle}>Vriendschapsverzoeken</Text>}
 				{requests.map((user, index) => (
 					<Animated.View
 						key={`request-${user.id}`}
-						style={styles.request}
+						// Geen lijn onder de laatste rij van het scherm.
+						style={[styles.request, index === requests.length - 1 && shown.length === 0 && styles.noLine]}
 						entering={rowEntering(index)}
 						exiting={rowExiting}
 						layout={rowLayout}
@@ -142,7 +151,7 @@ export default function FriendsListScreen() {
 						layout={rowLayout}
 					>
 						<Pressable
-							style={styles.row}
+							style={[styles.row, index === shown.length - 1 && styles.noLine]}
 							onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
 							accessibilityRole="button"
 							accessibilityLabel={user.name}
@@ -162,11 +171,13 @@ export default function FriendsListScreen() {
 				))}
 
 				{!loaded && <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />}
-				{failed && <Text style={styles.empty}>Kan je vrienden niet laden. Controleer je verbinding.</Text>}
+				{failed && <EmptyState title="Kan je vrienden niet laden" text="Controleer je verbinding." />}
 				{loaded && !failed && friends.length === 0 && requests.length === 0 && (
-					<Text style={styles.empty}>Je hebt nog geen vrienden.</Text>
+					<EmptyState title="Je hebt nog geen vrienden" text="Voeg vrienden toe met de knop rechtsboven." />
 				)}
-				{friends.length > 0 && shown.length === 0 && <Text style={styles.empty}>Geen vrienden gevonden.</Text>}
+				{friends.length > 0 && shown.length === 0 && (
+					<EmptyState title="Geen vrienden gevonden" text="Probeer een andere naam." />
+				)}
 			</ScrollView>
 		</SafeAreaView>
 	);
@@ -209,9 +220,15 @@ const styles = StyleSheet.create({
 	searchInput: {
 		flex: 1,
 		marginLeft: 8,
+		paddingVertical: 0,
 		fontSize: 16,
 		fontFamily: "Poppins-Regular",
-		color: "#40404A",
+		color: "#000000",
+	},
+	sectionTitle: {
+		color: "#FFFFFF",
+		fontFamily: "Reservation-Wide",
+		fontSize: 18,
 	},
 	row: {
 		flexDirection: "row",
@@ -235,6 +252,9 @@ const styles = StyleSheet.create({
 		gap: 8,
 		marginTop: 12,
 	},
+	noLine: {
+		borderBottomWidth: 0,
+	},
 	flex: {
 		flex: 1,
 	},
@@ -243,7 +263,7 @@ const styles = StyleSheet.create({
 	},
 	rowText: {
 		flex: 1,
-		marginLeft: 16,
+		marginLeft: 19,
 		marginRight: 8,
 	},
 	name: {
@@ -255,12 +275,5 @@ const styles = StyleSheet.create({
 		color: "#FFFFFF",
 		fontFamily: "Poppins-Regular",
 		fontSize: 14,
-	},
-	empty: {
-		color: "#FFFFFF",
-		fontSize: 16,
-		fontFamily: "Poppins-Regular",
-		textAlign: "center",
-		marginTop: 20,
 	},
 });
