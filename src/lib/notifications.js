@@ -108,7 +108,7 @@ export async function enableEventNotifications() {
 		try {
 			await api("/me", {
 				method: "PATCH",
-				body: JSON.stringify({ expo_push_token: pushToken }),
+				body: { expo_push_token: pushToken },
 			});
 		} catch (err) {
 			console.warn("PATCH /me expo_push_token failed:", err?.message ?? err);
@@ -123,7 +123,7 @@ export async function disableEventNotifications() {
 	try {
 		await api("/me", {
 			method: "PATCH",
-			body: JSON.stringify({ expo_push_token: null }),
+			body: { expo_push_token: null },
 		});
 	} catch (err) {
 		console.warn("PATCH /me clear expo_push_token failed:", err?.message ?? err);
