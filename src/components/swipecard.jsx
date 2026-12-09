@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
+	clamp,
 	Easing,
 	Extrapolation,
 	interpolate,
@@ -47,7 +48,7 @@ export default function SwipeCard({ event, onSwipe }) {
 		failOffsetY: [-12, 12],
 		onUpdate: (e) => {
 			"worklet";
-			offset.set(Math.min(Math.max(e.translationX, -limit), limit));
+			offset.set(clamp(e.translationX, -limit, limit));
 		},
 		onDeactivate: (e) => {
 			"worklet";
