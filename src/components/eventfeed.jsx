@@ -39,8 +39,8 @@ const styles = StyleSheet.create({
 	},
 	page: {
 		paddingTop: headerHeight + 12,
-		// De kaart loopt een beetje door achter de navbar, zoals in het design.
-		paddingBottom: navHeight - 32,
+		// De kaart staat volledig boven de navbar, met een kleine marge.
+		paddingBottom: navHeight + 12,
 		paddingHorizontal: 18,
 		alignItems: "center",
 	},
