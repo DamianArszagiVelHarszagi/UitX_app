@@ -231,9 +231,12 @@ const styles = StyleSheet.create({
 	chip: {
 		maxWidth: "100%",
 	},
+	// De pijl ligt bovenop de rest van de kaart (zIndex, en elevation voor Android).
 	arrow: {
 		alignSelf: "center",
 		padding: 4,
+		zIndex: 5,
+		elevation: 5,
 	},
 	arrowTop: {
 		marginBottom: -11,
