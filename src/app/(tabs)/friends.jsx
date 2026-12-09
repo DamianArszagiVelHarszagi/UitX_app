@@ -251,8 +251,6 @@ const styles = StyleSheet.create({
 	request: {
 		marginHorizontal: 16,
 		paddingVertical: 12,
-		borderBottomWidth: 1,
-		borderBottomColor: "#FFFFFF",
 	},
 	requestTop: {
 		flexDirection: "row",
