@@ -64,13 +64,19 @@ export default function CategoryScreen() {
 	}
 
 	// Onderaan de lijst: de volgende pagina erbij.
+	// Publiq kan events tussen 2 pagina's verschuiven. Een event dat al in de lijst staat, komt er niet nog eens bij.
 	function loadMore() {
 		if (result.name !== name || loadingMore.current || result.page >= result.lastPage) return;
 		loadingMore.current = true;
 		const page = result.page + 1;
 		api(`/events?category=${name}&page=${page}`)
 			.then((json) => {
-				setResult((old) => (old.name === name ? { ...old, events: [...old.events, ...json.data.map(toEvent)], page } : old));
+				setResult((old) => {
+					if (old.name !== name) return old;
+					const ids = new Set(old.events.map((event) => event.id));
+					const newEvents = json.data.map(toEvent).filter((event) => !ids.has(event.id));
+					return { ...old, events: [...old.events, ...newEvents], page };
+				});
 			})
 			.catch(() => {})
 			.finally(() => {
