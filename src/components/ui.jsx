@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
 	priceText: { fontFamily: fonts.bodyBold, fontSize: sizes.textSmall, color: colors.text, includeFontPadding: false },
 
 	modal: { flex: 1, justifyContent: "flex-end" },
-	dim: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.dim },
+	dim: { ...StyleSheet.absoluteFill, backgroundColor: colors.dim },
 	panel: {
 		backgroundColor: colors.background,
 		borderTopLeftRadius: 15,
