@@ -224,8 +224,8 @@ export function EventCard({ photo, tag, title, date, place, price, saved, onSave
 				onError={(event) => console.warn("Foto laadt niet:", largePhoto, event.error)}
 			/>
 			<LinearGradient
-				colors={["rgba(52, 12, 127, 0)", "rgba(52, 12, 127, 0.96)"]}
-				locations={[0, 0.72]}
+				colors={["rgba(52, 12, 127, 0)", "rgba(52, 12, 127, 0.75)"]}
+				locations={[0.35, 1]}
 				style={styles.fill}
 			/>
 			<Heart saved={saved} onPress={onSave} style={styles.largeHeart} />
