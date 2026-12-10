@@ -1,15 +1,15 @@
-import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import Animated, { FadeIn } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { FadeIn, FadeInUp, FadeOutUp } from "react-native-reanimated";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
 import EventFeed from "@/components/eventfeed";
 import Header, { headerHeight } from "@/components/header";
 import { navHeight } from "@/components/nav";
 import { EmptyState } from "@/components/ui";
-import { colors } from "@/styles/colors";
+import { colors, fonts } from "@/styles/colors";
 
 // Laadt pagina's (20 events per pagina) tot er minstens 5 events zijn om te tonen.
 // Geen foto: niet tonen (publiq). Al geswipet (going of save): niet opnieuw tonen.
@@ -30,12 +30,15 @@ async function loadPages(firstPage) {
 
 export default function HomeScreen() {
 	const router = useRouter();
+	const insets = useSafeAreaInsets();
 	const [events, setEvents] = useState(null);
 	const [failed, setFailed] = useState(false);
 	// Een nieuwe key bij het verlaten van Home: terug op Home begint de feed weer bovenaan.
 	const [feedKey, setFeedKey] = useState(0);
 	// Welke pagina we daarna laden, en of dat al bezig is.
 	const pages = useRef({ nextPage: 1, lastPage: 1, loading: false });
+	// Melding bovenaan: "saved", "failed" of null.
+	const [toast, setToast] = useState(null);
 
 	const loadEvents = useCallback(() => {
 		setFailed(false);
@@ -76,8 +79,21 @@ export default function HomeScreen() {
 		// Al bewaard: de kaart veert gewoon terug, geen nieuwe call.
 		if (event.myStatus === "saved") return;
 		setStatus(event.id, "saved");
-		api(`/events/${event.id}/save`, { method: "POST" }).catch(() => setStatus(event.id, event.myStatus));
+		api(`/events/${event.id}/save`, { method: "POST" })
+			.then(() => setToast("saved"))
+			.catch((error) => {
+				setStatus(event.id, event.myStatus);
+				// bij 401 gaat de app al zelf naar login, dan geen melding
+				if (error.status !== 401) setToast("failed");
+			});
 	}
+
+	// De melding gaat na 3 sec vanzelf weg. Een nieuwe melding begint opnieuw te tellen.
+	useEffect(() => {
+		if (!toast) return;
+		const timer = setTimeout(() => setToast(null), 3000);
+		return () => clearTimeout(timer);
+	}, [toast]);
 
 	// Lukt een nieuwe poging niet terwijl er al events zijn, dan blijven die gewoon staan.
 	let message = null;
@@ -115,6 +131,29 @@ export default function HomeScreen() {
 				)}
 			</SafeAreaView>
 			<Header />
+			{toast ? (
+				<Animated.View
+					style={[styles.toast, { top: insets.top + 8 }]}
+					entering={FadeInUp.duration(250)}
+					exiting={FadeOutUp.duration(250)}
+					accessibilityRole="alert"
+					accessibilityLiveRegion="polite"
+				>
+					<Text style={styles.toastText}>
+						{toast === "saved" ? "Bewaard in je profiel" : "Niet bewaard, check je verbinding"}
+					</Text>
+					{toast === "saved" ? (
+						<Pressable
+							style={styles.toastButton}
+							hitSlop={8}
+							accessibilityRole="button"
+							onPress={() => router.navigate("/profile")}
+						>
+							<Text style={styles.toastButtonText}>Bekijk</Text>
+						</Pressable>
+					) : null}
+				</Animated.View>
+			) : null}
 		</View>
 	);
 }
@@ -132,5 +171,38 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		paddingTop: headerHeight,
 		paddingBottom: navHeight,
+	},
+	toast: {
+		position: "absolute",
+		left: 16,
+		right: 16,
+		minHeight: 56,
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 12,
+		paddingVertical: 8,
+		paddingLeft: 16,
+		paddingRight: 8,
+		borderRadius: 12,
+		backgroundColor: colors.purple,
+		elevation: 6,
+	},
+	toastText: {
+		flex: 1,
+		fontFamily: fonts.body,
+		fontSize: 16,
+		color: colors.white,
+	},
+	toastButton: {
+		height: 40,
+		paddingHorizontal: 16,
+		borderRadius: 15,
+		justifyContent: "center",
+		backgroundColor: colors.green,
+	},
+	toastButtonText: {
+		fontFamily: fonts.bodyBold,
+		fontSize: 16,
+		color: colors.textOnGreen,
 	},
 });
