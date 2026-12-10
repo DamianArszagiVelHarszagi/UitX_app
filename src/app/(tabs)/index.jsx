@@ -33,10 +33,8 @@ export default function HomeScreen() {
 	const insets = useSafeAreaInsets();
 	const [events, setEvents] = useState(null);
 	const [failed, setFailed] = useState(false);
-	// Een nieuwe key bij het verlaten van Home: terug op Home begint de feed weer bovenaan.
-	const [feedKey, setFeedKey] = useState(0);
-	// Welke pagina we daarna laden, en of dat al bezig is.
-	const pages = useRef({ nextPage: 1, lastPage: 1, loading: false });
+	// Welke pagina we daarna laden, of dat al bezig is, en of de feed er al is.
+	const pages = useRef({ nextPage: 1, lastPage: 1, loading: false, loaded: false });
 	// Onderaan de feed: null (laden), "failed" of "done" (geen pagina's meer).
 	const [end, setEnd] = useState(null);
 	// Melding bovenaan: "saved", "failed" of null.
@@ -46,7 +44,7 @@ export default function HomeScreen() {
 		setFailed(false);
 		loadPages(1)
 			.then((result) => {
-				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false };
+				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false, loaded: true };
 				setEvents(result.list);
 				setEnd(result.nextPage > result.lastPage ? "done" : null);
 			})
@@ -60,7 +58,7 @@ export default function HomeScreen() {
 		setEnd(null);
 		loadPages(nextPage)
 			.then((result) => {
-				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false };
+				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false, loaded: true };
 				setEvents((list) => [...list, ...result.list.filter((event) => !list.some((item) => item.id === event.id))]);
 				setEnd(result.nextPage > result.lastPage ? "done" : null);
 			})
@@ -70,10 +68,24 @@ export default function HomeScreen() {
 			});
 	}
 
+	// useCallback moet blijven, ook met de React Compiler: Expo Router vraagt het, anders draait dit bij elke render.
 	useFocusEffect(
 		useCallback(() => {
-			loadEvents();
-			return () => setFeedKey((key) => key + 1);
+			// eerste keer de feed laden. Terug op Home (bv. van detail) enkel de status updaten, zo blijf je op dezelfde kaart
+			if (!pages.current.loaded) {
+				loadEvents();
+				return;
+			}
+			api("/me/events")
+				.then((mine) => {
+					setEvents((list) =>
+						list.map((event) => {
+							const entry = mine.find((item) => item.event_id === event.id);
+							return { ...event, myStatus: entry?.is_going ? "going" : entry?.is_saved ? "saved" : null };
+						}),
+					);
+				})
+				.catch(() => {});
 		}, [loadEvents]),
 	);
 
@@ -154,7 +166,7 @@ export default function HomeScreen() {
 					<View style={styles.message}>{message}</View>
 				) : (
 					<Animated.View style={styles.fill} entering={FadeIn.duration(300)}>
-						<EventFeed key={feedKey} events={events} onSave={handleSave} onEnd={loadMore} footer={footer} />
+						<EventFeed events={events} onSave={handleSave} onEnd={loadMore} footer={footer} />
 					</Animated.View>
 				)}
 			</SafeAreaView>
