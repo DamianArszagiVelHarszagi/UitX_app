@@ -122,7 +122,7 @@ export function Avatar({ uri, size = 56, selected, name, style }) {
 export function AvatarStack({ uris, names, label, size = 28, style }) {
 	return (
 		<View style={[styles.row, style]}>
-			<View style={styles.row}>
+			<View style={styles.stack}>
 				{(uris ?? []).map((uri, index) => (
 					<AvatarCircle
 						key={index}
@@ -362,6 +362,7 @@ const styles = StyleSheet.create({
 	avatarEmpty: { alignItems: "center", justifyContent: "center" },
 	avatarLetter: { fontFamily: fonts.bodyBold, color: colors.white, includeFontPadding: false },
 	avatarName: { fontFamily: fonts.bodyBold, fontSize: sizes.textSmall, color: colors.text },
+	stack: { flexDirection: "row", alignItems: "center" },
 	stackLabel: { flexShrink: 1, fontFamily: fonts.title, fontSize: sizes.textSmall, color: colors.text },
 
 	heart: { backgroundColor: colors.green, alignItems: "center", justifyContent: "center" },
