@@ -131,6 +131,8 @@ export default function Filters({ value, onChange }) {
 	const [locating, setLocating] = useState(false);
 	const { height } = useWindowDimensions();
 	const whenScroll = useRef(null);
+	// toegepast terwijl "Zoeken..." nog bezig was: de locatie moet er achteraf nog bij
+	const appliedWhileLocating = useRef(null);
 
 	const isFree = Number(draft.free) === 1;
 	const allBelgium = draft.region === "all";
@@ -155,13 +157,17 @@ export default function Filters({ value, onChange }) {
 		const price_max = !free && price > 0 && price < 50 ? price : "";
 		// "Kies een datum" zonder datum is hetzelfde als "Alle datums".
 		const when = draft.when === "date" && !draft.date_from ? "all" : draft.when;
-		onChange({ ...draft, when, city: (draft.city || "").trim(), price_max, free });
+		const applied = { ...draft, when, city: (draft.city || "").trim(), price_max, free };
+		onChange(applied);
+		appliedWhileLocating.current = locating ? applied : null;
 		setVisible(false);
 	}
 
 	// Wissen geldt meteen: ook als je daarna sluit zonder "Toepassen" is de filter weg.
 	function clear() {
 		const cleared = { ...current, ...emptyPanel[panel] };
+		// anders zet een late locatie de oude filters terug
+		appliedWhileLocating.current = null;
 		setDraft(cleared);
 		if (panel === "price") {
 			setPrice(0);
@@ -223,10 +229,17 @@ export default function Filters({ value, onChange }) {
 			}
 			const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
 			const coordinates = `${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
-			setDraft((old) => ({ ...old, city: "", coordinates, distance: "10km", region: "" }));
+			const place = { city: "", coordinates, distance: "10km", region: "" };
+			// (old) => moet blijven: na de await is draft al oud
+			setDraft((old) => ({ ...old, ...place }));
+			// al op Toepassen geduwd tijdens het zoeken: locatie alsnog meesturen
+			if (appliedWhileLocating.current) {
+				onChange({ ...appliedWhileLocating.current, ...place });
+			}
 		} catch {
 			Alert.alert("Geen locatie", "We konden je locatie niet vinden. Staat locatie aan op je gsm?");
 		} finally {
+			appliedWhileLocating.current = null;
 			setLocating(false);
 		}
 	}
