@@ -16,12 +16,6 @@ export default function RootLayout() {
 	});
 
 	// faalt een font, dan toch verder (met het standaard font), anders blijft de app op de splash hangen
-	useEffect(() => {
-		if (loaded || error) {
-			SplashScreen.hide();
-		}
-	}, [loaded, error]);
-
 	if (!loaded && !error) {
 		return null;
 	}
@@ -39,6 +33,13 @@ export default function RootLayout() {
 // De tabs (met navbar) staan in (tabs)/_layout.jsx. De pagina's hier staan erboven, zonder navbar.
 function Routes() {
 	const { token, loading } = useAuth();
+
+	// splash pas weg als fonts en token klaar zijn, anders even een leeg scherm
+	useEffect(() => {
+		if (!loading) {
+			SplashScreen.hide();
+		}
+	}, [loading]);
 
 	if (loading) {
 		return null;
