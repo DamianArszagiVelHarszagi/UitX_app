@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -37,7 +37,30 @@ export default function CategoryScreen() {
 	const [result, setResult] = useState({ name: null, events: [], failed: false, page: 1, lastPage: 1 });
 	const loadingMore = useRef(false);
 	const [reload, setReload] = useState(0);
+	// saved = hartjes die je hier aanklikt, myEvents = { id: "saved" of "going" } uit /me/events
 	const [saved, setSaved] = useState({});
+	const [myEvents, setMyEvents] = useState(null);
+
+	// zelfde als in browse: bij focus enkel /me/events opnieuw, zo blijven de pagina's die al geladen zijn gewoon staan
+	// useCallback moet hier wel (expo router docs)
+	useFocusEffect(
+		useCallback(() => {
+			api("/me/events")
+				.then((list) => {
+					// going wint van saved, zelfde als my_status in de backend
+					setMyEvents(Object.fromEntries(list.map((row) => [row.event_id, row.is_going ? "going" : "saved"])));
+					setSaved({});
+				})
+				.catch(() => {});
+		}, []),
+	);
+
+	// eerst wat je hier klikte, dan /me/events, en zolang da nog laadt my_status van de lijst
+	function isSaved(event) {
+		if (event.id in saved) return saved[event.id];
+		if (myEvents) return myEvents[event.id] === "saved";
+		return event.myStatus === "saved";
+	}
 
 	useEffect(() => {
 		if (!isKnown) return;
@@ -58,12 +81,12 @@ export default function CategoryScreen() {
 	}, [name, isKnown, reload]);
 
 	async function toggleSave(event) {
-		const isSaved = saved[event.id] ?? event.myStatus === "saved";
-		setSaved((old) => ({ ...old, [event.id]: !isSaved }));
+		const wasSaved = isSaved(event);
+		setSaved((old) => ({ ...old, [event.id]: !wasSaved }));
 		try {
-			await api(`/events/${event.id}/save`, { method: isSaved ? "DELETE" : "POST" });
+			await api(`/events/${event.id}/save`, { method: wasSaved ? "DELETE" : "POST" });
 		} catch {
-			setSaved((old) => ({ ...old, [event.id]: isSaved }));
+			setSaved((old) => ({ ...old, [event.id]: wasSaved }));
 			Alert.alert("Niet gelukt", "Bewaren is niet gelukt. Probeer het opnieuw.");
 		}
 	}
@@ -159,7 +182,7 @@ export default function CategoryScreen() {
 							title={item.title}
 							date={item.dateText}
 							price={item.priceText}
-							saved={saved[item.id] ?? item.myStatus === "saved"}
+							saved={isSaved(item)}
 							onSave={() => toggleSave(item)}
 							onPress={() => router.push({ pathname: "/detail", params: { id: item.id } })}
 							style={{ width: cardWidth }}

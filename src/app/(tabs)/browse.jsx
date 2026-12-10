@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import {
 	ActivityIndicator,
 	Alert,
@@ -53,7 +53,7 @@ function capitalize(text) {
 }
 
 // Titel met pijltje (naar het volledige categorie-scherm) en een horizontale rij kaarten.
-function EventRow({ title, events, href, saved, onSave }) {
+function EventRow({ title, events, href, isSaved, onSave }) {
 	const router = useRouter();
 	if (events.length === 0) return null;
 
@@ -77,7 +77,7 @@ function EventRow({ title, events, href, saved, onSave }) {
 							title={item.title}
 							date={item.dateText}
 							price={item.priceText}
-							saved={saved[item.id] ?? item.myStatus === "saved"}
+							saved={isSaved(item)}
 							onSave={() => onSave(item)}
 							onPress={() => router.push({ pathname: "/detail", params: { id: item.id } })}
 							style={styles.rowCard}
@@ -100,7 +100,30 @@ export default function BrowseScreen() {
 	const [jury, setJury] = useState([]);
 	// Per categorie de events van de eerste pagina, bv. { concert: [...], film: [...] }.
 	const [rows, setRows] = useState({});
+	// saved = hartjes die je hier aanklikt, myEvents = { id: "saved" of "going" } uit /me/events
 	const [saved, setSaved] = useState({});
+	const [myEvents, setMyEvents] = useState(null);
+
+	// bij elke focus /me/events opnieuw halen, anders staat het hartje nog uit als je in detail of op home bewaard hebt
+	// useCallback moet hier wel (expo router docs)
+	useFocusEffect(
+		useCallback(() => {
+			api("/me/events")
+				.then((list) => {
+					// going wint van saved, zelfde als my_status in de backend
+					setMyEvents(Object.fromEntries(list.map((row) => [row.event_id, row.is_going ? "going" : "saved"])));
+					setSaved({});
+				})
+				.catch(() => {});
+		}, []),
+	);
+
+	// eerst wat je hier klikte, dan /me/events, en zolang da nog laadt my_status van de lijst
+	function isSaved(event) {
+		if (event.id in saved) return saved[event.id];
+		if (myEvents) return myEvents[event.id] === "saved";
+		return event.myStatus === "saved";
+	}
 
 	useEffect(() => {
 		const params = new URLSearchParams();
@@ -144,12 +167,12 @@ export default function BrowseScreen() {
 	}, [reload]);
 
 	async function toggleSave(event) {
-		const isSaved = saved[event.id] ?? event.myStatus === "saved";
-		setSaved((old) => ({ ...old, [event.id]: !isSaved }));
+		const wasSaved = isSaved(event);
+		setSaved((old) => ({ ...old, [event.id]: !wasSaved }));
 		try {
-			await api(`/events/${event.id}/save`, { method: isSaved ? "DELETE" : "POST" });
+			await api(`/events/${event.id}/save`, { method: wasSaved ? "DELETE" : "POST" });
 		} catch {
-			setSaved((old) => ({ ...old, [event.id]: isSaved }));
+			setSaved((old) => ({ ...old, [event.id]: wasSaved }));
 			Alert.alert("Niet gelukt", "Bewaren is niet gelukt. Probeer het opnieuw.");
 		}
 	}
@@ -172,7 +195,7 @@ export default function BrowseScreen() {
 					title={first.title}
 					date={first.dateText}
 					place={first.city}
-					saved={saved[first.id] ?? first.myStatus === "saved"}
+					saved={isSaved(first)}
 					onSave={() => toggleSave(first)}
 					onPress={() => router.push({ pathname: "/detail", params: { id: first.id } })}
 				/>
@@ -227,14 +250,14 @@ export default function BrowseScreen() {
 				<Filters value={filters} onChange={setFilters} />
 				{main}
 				{isFiltering ? (
-					<EventRow title="Meer resultaten" events={events?.slice(1) ?? []} saved={saved} onSave={toggleSave} />
+					<EventRow title="Meer resultaten" events={events?.slice(1) ?? []} isSaved={isSaved} onSave={toggleSave} />
 				) : (
 					<>
 						<EventRow
 							title="Gekozen door de jongerenjury"
 							events={jury}
 							href="/category/jury"
-							saved={saved}
+							isSaved={isSaved}
 							onSave={toggleSave}
 						/>
 						{Object.entries(categories).map(([name, title]) => (
@@ -243,7 +266,7 @@ export default function BrowseScreen() {
 								title={title}
 								events={rows[name] ?? []}
 								href={`/category/${name}`}
-								saved={saved}
+								isSaved={isSaved}
 								onSave={toggleSave}
 							/>
 						))}
