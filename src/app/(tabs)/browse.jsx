@@ -14,21 +14,11 @@ import {
 } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { EmptyState, EventCard } from "@/components/ui";
-import Filters from "@/components/filters";
+import Filters, { emptyFilters } from "@/components/filters";
 import SmallHeader from "@/components/smallheader";
 import { navHeight } from "@/components/nav";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
-
-const emptyFilters = {
-	category: "",
-	when: "",
-	city: "",
-	coordinates: "",
-	distance: "",
-	price_max: "",
-	free: "",
-};
 
 // Een rij per categorie (zonder filter). Dezelfde namen als in category/[name].jsx.
 const categories = {
