@@ -34,6 +34,11 @@ function Pill({ label, onPress, outline }) {
 	);
 }
 
+// haalt "UITX-K4M7" uit een geplakt deelbericht of een qr, anders null
+function findCode(text) {
+	return text.toUpperCase().match(/\bUITX-[A-Z0-9]{4}\b/)?.[0] ?? null;
+}
+
 export default function AddFriendScreen() {
 	const [search, setSearch] = useState("");
 	// Het antwoord van de laatste zoekopdracht, met de zoektekst erbij.
@@ -51,7 +56,8 @@ export default function AddFriendScreen() {
 	// de camera roept onBarcodeScanned tig keer na elkaar op, zo verwerken we maar 1 scan
 	const busy = useRef(false);
 
-	const query = search.trim();
+	// wie het hele deelbericht plakt, zoekt gwn op de code
+	const query = findCode(search) ?? search.trim();
 	const searching = query.length >= 2;
 	// Het antwoord hoort bij de tekst die nu in het zoekveld staat.
 	const done = searching && result.query === query;
@@ -110,8 +116,8 @@ export default function AddFriendScreen() {
 
 	async function scanned({ data }) {
 		if (busy.current) return;
-		const scannedCode = data.trim().toUpperCase();
-		if (!/^UITX-[A-Z0-9]{4}$/.test(scannedCode)) {
+		const scannedCode = findCode(data);
+		if (!scannedCode) {
 			setScanText("Dit is geen UitX-code. Scan de QR-code in de app van je vriend.");
 			return;
 		}
@@ -271,9 +277,16 @@ export default function AddFriendScreen() {
 										accessibilityLabel={user.name}
 									>
 										<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
-										<Text style={styles.name} numberOfLines={1}>
-											{user.name}
-										</Text>
+										<View style={styles.nameBox}>
+											<Text style={styles.name} numberOfLines={1}>
+												{user.name}
+											</Text>
+											{status === "sent" && (
+												<Animated.Text entering={FadeIn.duration(200)} style={styles.sentText}>
+													Verzoek verstuurd
+												</Animated.Text>
+											)}
+										</View>
 									</Pressable>
 									{/* Nieuwe key bij elke status: de knop komt zacht opnieuw binnen. */}
 									<Animated.View key={status} entering={FadeIn.duration(200)}>
@@ -425,13 +438,20 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		alignItems: "center",
 	},
-	name: {
+	nameBox: {
 		flex: 1,
 		marginLeft: 19,
 		marginRight: 8,
+	},
+	name: {
 		color: "#FFFFFF",
 		fontFamily: "Reservation-Wide",
 		fontSize: 18,
+	},
+	sentText: {
+		color: "#1EFF00",
+		fontFamily: "Poppins-Regular",
+		fontSize: 14,
 	},
 	pills: {
 		flexDirection: "row",
