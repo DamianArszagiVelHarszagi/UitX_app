@@ -47,16 +47,22 @@ export default function ProfileScreen() {
 		useCallback(() => {
 			async function load() {
 				const [me, rows] = await Promise.all([api("/me"), api("/me/events")]);
+				const now = new Date();
 				const myEvents = rows
 					.filter((row) => row.event)
-					.map((row) => ({
-						event_id: row.event_id,
-						title: row.event.title,
-						location_name: row.event.location_name,
-						start_date: row.event.start_date,
-						is_going: row.is_going,
-						is_saved: row.is_saved,
-					}))
+					.map((row) => {
+						// zelfde als isOver() in de backend: voorbij als het einde (of anders het begin) al geweest is
+						const end = row.event.payload?.endDate ?? row.event.start_date;
+						return {
+							event_id: row.event_id,
+							title: row.event.title,
+							location_name: row.event.location_name,
+							start_date: row.event.start_date,
+							is_going: row.is_going,
+							is_saved: row.is_saved,
+							is_over: end ? new Date(end) < now : false,
+						};
+					})
 					// backend sorteert op laatst aangepast, wij willen op datum (zonder datum achteraan)
 					.sort((a, b) => (a.start_date ?? "9").localeCompare(b.start_date ?? "9"));
 				setUser(me);
@@ -79,8 +85,9 @@ export default function ProfileScreen() {
 		}, [tab, router]),
 	);
 
+	// upcoming: enkel going events die nog moeten komen
 	const tabEvents = events.filter((event) =>
-		activeTab === "upcoming" ? event.is_going : event.is_saved
+		activeTab === "upcoming" ? event.is_going && !event.is_over : event.is_saved
 	);
 
 	const visibleEvents = selectedDate
