@@ -8,8 +8,11 @@ import {
 import { useFonts } from "expo-font";
 import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
+import LottieView from "lottie-react-native";
+import { useEffect, useState } from "react";
+import { Platform, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useReducedMotion } from "react-native-reanimated";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -39,13 +42,17 @@ export default function RootLayout() {
 // De tabs (met navbar) staan in (tabs)/_layout.jsx. De pagina's hier staan erboven, zonder navbar.
 function Routes() {
 	const { token, loading } = useAuth();
+	const reduceMotion = useReducedMotion();
+	const [showSplash, setShowSplash] = useState(!reduceMotion);
 
 	// splash pas weg als fonts en token klaar zijn, anders even een leeg scherm
+	// op android wacht hij op onAnimationLoaded van de lottie, anders flitst de app er even door
+	// ios stuurt dat event niet de 1e keer (komt te vroeg), maar daar staat de lottie toch direct klaar
 	useEffect(() => {
-		if (!loading) {
+		if (!loading && (!showSplash || Platform.OS !== "android")) {
 			SplashScreen.hide();
 		}
-	}, [loading]);
+	}, [loading, showSplash]);
 
 	// bij uitloggen wist de backend de push-token, dus na inloggen opnieuw sturen als meldingen aan staan
 	// alleen met toestemming, anders komt er plots een vraag om meldingen
@@ -79,24 +86,40 @@ function Routes() {
 	}
 
 	return (
-		<Stack
-			screenOptions={{
-				headerShown: false,
-				contentStyle: { backgroundColor: "#3B3B40" },
-			}}
-		>
-			<Stack.Protected guard={!!token} redirectTo="/login">
-				<Stack.Screen name="(tabs)" />
-				<Stack.Screen name="detail" options={{ animation: "slide_from_right" }} />
-				<Stack.Screen name="settings" options={{ animation: "slide_from_right" }} />
-				<Stack.Screen name="friends-list" />
-				<Stack.Screen name="add-friend" />
-				<Stack.Screen name="friend-profile" />
-				<Stack.Screen name="category/[name]" />
-			</Stack.Protected>
-			<Stack.Protected guard={!token}>
-				<Stack.Screen name="login" />
-			</Stack.Protected>
-		</Stack>
+		<>
+			<Stack
+				screenOptions={{
+					headerShown: false,
+					contentStyle: { backgroundColor: "#3B3B40" },
+				}}
+			>
+				<Stack.Protected guard={!!token} redirectTo="/login">
+					<Stack.Screen name="(tabs)" />
+					<Stack.Screen name="detail" options={{ animation: "slide_from_right" }} />
+					<Stack.Screen name="settings" options={{ animation: "slide_from_right" }} />
+					<Stack.Screen name="friends-list" />
+					<Stack.Screen name="add-friend" />
+					<Stack.Screen name="friend-profile" />
+					<Stack.Screen name="category/[name]" />
+				</Stack.Protected>
+				<Stack.Protected guard={!token}>
+					<Stack.Screen name="login" />
+				</Stack.Protected>
+			</Stack>
+
+			{/* lottie ligt over de app, op het einde fadet hij naar transparant en zie je login of home eronder */}
+			{showSplash && (
+				<LottieView
+					source={require("@/assets/animations/splash.json")}
+					style={StyleSheet.absoluteFill}
+					resizeMode="cover"
+					autoPlay
+					loop={false}
+					onAnimationLoaded={SplashScreen.hide}
+					onAnimationFinish={() => setShowSplash(false)}
+					onAnimationFailure={() => setShowSplash(false)}
+				/>
+			)}
+		</>
 	);
 }
