@@ -53,20 +53,8 @@ function Routes() {
 		>
 			<Stack.Protected guard={!!token} redirectTo="/login">
 				<Stack.Screen name="(tabs)" />
-				<Stack.Screen
-					name="detail"
-					options={{
-						presentation: "transparentModal",
-						animation: "none",
-					}}
-				/>
-				<Stack.Screen
-					name="settings"
-					options={{
-						presentation: "transparentModal",
-						animation: "none",
-					}}
-				/>
+				<Stack.Screen name="detail" options={{ animation: "slide_from_right" }} />
+				<Stack.Screen name="settings" options={{ animation: "slide_from_right" }} />
 				<Stack.Screen name="friends-list" />
 				<Stack.Screen name="add-friend" />
 				<Stack.Screen name="friend-profile" />
