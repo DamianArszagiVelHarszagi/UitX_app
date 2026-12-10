@@ -302,7 +302,6 @@ const styles = StyleSheet.create({
 	userName: {
 		fontSize: 22,
 		fontFamily: "Reservation-Wide",
-		fontWeight: "bold",
 		color: "#FFFFFF",
 	},
 	tabContainer: {
@@ -330,15 +329,13 @@ const styles = StyleSheet.create({
 	},
 	tabText: {
 		fontSize: 16,
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Bold",
 	},
 	tabTextActive: {
 		color: "#1EFF00",
-		fontWeight: "600",
 	},
 	tabTextInactive: {
 		color: "#FFFFFF",
-		fontWeight: "700",
 	},
 	filterBar: {
 		flexDirection: "row",
@@ -347,14 +344,13 @@ const styles = StyleSheet.create({
 		marginBottom: 10,
 	},
 	filterText: {
-		fontSize: 13,
-		fontFamily: "Roboto",
+		fontSize: 14,
+		fontFamily: "Poppins-Regular",
 		color: "#C7C7CC",
 	},
 	clearFilterText: {
-		fontSize: 13,
-		fontFamily: "Roboto",
-		fontWeight: "700",
+		fontSize: 14,
+		fontFamily: "Poppins-Bold",
 		color: "#1EFF00",
 	},
 	eventList: {
@@ -378,15 +374,12 @@ const styles = StyleSheet.create({
 	},
 	dateDay: {
 		fontSize: 20,
-		fontFamily: "Roboto",
-		fontWeight: "700",
+		fontFamily: "Poppins-Bold",
 		color: "#FFFFFF",
-		lineHeight: 22,
 	},
 	dateMonth: {
-		fontSize: 12,
-		fontFamily: "Roboto",
-		fontWeight: "600",
+		fontSize: 14,
+		fontFamily: "Poppins-Bold",
 		color: "#FFFFFF",
 	},
 	eventInfo: {
@@ -395,13 +388,12 @@ const styles = StyleSheet.create({
 	},
 	eventTitle: {
 		fontSize: 18,
-		fontFamily: "Roboto",
-		fontWeight: "700",
+		fontFamily: "Poppins-Bold",
 		color: "#FFFFFF",
 	},
 	eventMeta: {
 		fontSize: 15,
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		color: "#D5D5DC",
 	},
 	goingButton: {
@@ -420,9 +412,8 @@ const styles = StyleSheet.create({
 		backgroundColor: "#1EFF00",
 	},
 	goingButtonText: {
-		fontSize: 13,
-		fontFamily: "Roboto",
-		fontWeight: "700",
+		fontSize: 14,
+		fontFamily: "Poppins-Bold",
 	},
 	goingButtonTextActive: {
 		color: "#1EFF00",
