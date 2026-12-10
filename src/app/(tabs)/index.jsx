@@ -21,8 +21,13 @@ async function loadPages(firstPage) {
 	while (page <= lastPage && list.length < 5) {
 		const json = await api(`/events?page=${page}`);
 		const events = (json?.data ?? []).map(toEvent);
-		// going events niet terug in de feed, die heb je al gepland
-		list.push(...events.filter((event) => event.photo && event.myStatus !== "going" && !list.some((item) => item.id === event.id)));
+		const newEvents = events.filter((event) => {
+			const alreadyInList = list.some((item) => item.id === event.id);
+			// going events niet terug in de feed, die heb je al gepland
+			const showable = event.photo && event.myStatus !== "going";
+			return showable && !alreadyInList;
+		});
+		list.push(...newEvents);
 		lastPage = json?.last_page ?? page;
 		page++;
 	}
