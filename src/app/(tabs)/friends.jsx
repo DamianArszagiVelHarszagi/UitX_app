@@ -71,9 +71,11 @@ export default function FriendsScreen() {
 		setFriends((current) => [...current, user]);
 		try {
 			await api(`/friends/${user.id}/accept`, { method: "POST" });
-		} catch {
-			setRequests((current) => [...current, user]);
+		} catch (error) {
 			setFriends((current) => current.filter((f) => f.id !== user.id));
+			// bij 404 is het verzoek ingetrokken, dus gwn uit de lijst laten
+			if (error.status === 404) return;
+			setRequests((current) => [...current, user]);
 			Alert.alert("Dat lukte niet", "Probeer het later opnieuw.");
 		}
 	}
