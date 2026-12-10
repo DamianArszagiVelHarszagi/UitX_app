@@ -27,6 +27,12 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+// canAskAgain false = de gsm vraagt het ni meer, alleen nog via de instellingen van de gsm
+const openSettingsButtons = [
+	{ text: "Annuleren", style: "cancel" },
+	{ text: "Open instellingen", onPress: () => Linking.openSettings() },
+];
+
 function Switch({ value, onChange, disabled = false }) {
 	return (
 		<TouchableOpacity
@@ -110,15 +116,7 @@ export default function SettingsScreen() {
 				Alert.alert(
 					"Meldingen geweigerd",
 					"Geef toestemming voor meldingen om herinneringen voor events te ontvangen.",
-					result.canAskAgain
-						? [{ text: "OK" }]
-						: [
-								{ text: "Annuleren", style: "cancel" },
-								{
-									text: "Open instellingen",
-									onPress: () => Linking.openSettings(),
-								},
-							],
+					result.canAskAgain ? [{ text: "OK" }] : openSettingsButtons,
 				);
 			}
 		} catch {
@@ -155,15 +153,7 @@ export default function SettingsScreen() {
 				Alert.alert(
 					"Locatie geweigerd",
 					"Geef toegang tot je locatie om activiteiten in de buurt te ontdekken.",
-					canAskAgain
-						? [{ text: "OK" }]
-						: [
-								{ text: "Annuleren", style: "cancel" },
-								{
-									text: "Open instellingen",
-									onPress: () => Linking.openSettings(),
-								},
-							],
+					canAskAgain ? [{ text: "OK" }] : openSettingsButtons,
 				);
 			}
 		} catch {
