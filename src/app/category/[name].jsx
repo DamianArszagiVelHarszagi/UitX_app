@@ -157,8 +157,8 @@ export default function CategoryScreen() {
 		empty = (
 			<EmptyState
 				title="Geen activiteiten gevonden"
-				text="Probeer een andere categorie of wis je filters."
-				actionLabel="Wis alle filters"
+				text="Hier staat nu niets. Kijk later nog eens of probeer een andere categorie."
+				actionLabel="Terug naar Ontdekken"
 				onAction={goBack}
 			/>
 		);
