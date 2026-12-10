@@ -47,14 +47,25 @@ export default function HomeScreen() {
 	const [toast, setToast] = useState(null);
 
 	const loadEvents = useCallback(() => {
+		// al aan het laden (ook loadMore): niet nog eens starten, anders lopen de pagina's door elkaar
+		if (pages.current.loading) return;
+		pages.current.loading = true;
 		setFailed(false);
 		loadPages(1)
 			.then((result) => {
-				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false, loaded: true };
+				pages.current = {
+					nextPage: result.nextPage,
+					lastPage: result.lastPage,
+					loading: false,
+					loaded: true,
+				};
 				setEvents(result.list);
 				setEnd(result.nextPage > result.lastPage ? "done" : null);
 			})
-			.catch(() => setFailed(true));
+			.catch(() => {
+				pages.current.loading = false;
+				setFailed(true);
+			});
 	}, []);
 
 	function loadMore() {
@@ -64,7 +75,12 @@ export default function HomeScreen() {
 		setEnd(null);
 		loadPages(nextPage)
 			.then((result) => {
-				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false, loaded: true };
+				pages.current = {
+					nextPage: result.nextPage,
+					lastPage: result.lastPage,
+					loading: false,
+					loaded: true,
+				};
 				setEvents((list) => {
 					const ids = new Set(list.map((event) => event.id));
 					const newEvents = result.list.filter((event) => !ids.has(event.id));
