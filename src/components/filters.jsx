@@ -66,7 +66,8 @@ const buttons = [
 	["price", "Prijs"],
 ];
 
-const emptyFilters = {
+// Geen enkele filter. browse start hiermee en "Wis alle filters" zet dit terug.
+export const emptyFilters = {
 	category: "",
 	when: "",
 	date_from: "",
@@ -121,12 +122,10 @@ function periodMarks(from, to) {
 }
 
 export default function Filters({ value, onChange }) {
-	// browse geeft niet altijd elke sleutel mee: vul de ontbrekende aan met ""
-	const current = { ...emptyFilters, ...value };
 	const [visible, setVisible] = useState(false);
 	// Blijft staan na sluiten, zodat het paneel niet leeg wegschuift.
 	const [panel, setPanel] = useState("category");
-	const [draft, setDraft] = useState(current);
+	const [draft, setDraft] = useState(value);
 	const [price, setPrice] = useState(0);
 	const [locating, setLocating] = useState(false);
 	const { height } = useWindowDimensions();
@@ -136,17 +135,19 @@ export default function Filters({ value, onChange }) {
 
 	const isFree = Number(draft.free) === 1;
 	const allBelgium = draft.region === "all";
+	// "".split(",") geeft [""], daarom de lege lijst apart
+	const chosenCategories = draft.category ? draft.category.split(",") : [];
 	const today = toDateString(new Date());
 	const active = {
-		category: Boolean(current.category),
-		when: Boolean(current.when) && current.when !== "all",
-		city: Boolean(current.city || current.coordinates || current.region),
-		price: Boolean(current.price_max) || Number(current.free) === 1,
+		category: Boolean(value.category),
+		when: Boolean(value.when) && value.when !== "all",
+		city: Boolean(value.city || value.coordinates || value.region),
+		price: Boolean(value.price_max) || Number(value.free) === 1,
 	};
 
 	function openPanel(name) {
-		setDraft(current);
-		setPrice(Math.min(Number(current.price_max) || 0, 50));
+		setDraft(value);
+		setPrice(Math.min(Number(value.price_max) || 0, 50));
 		setPanel(name);
 		setVisible(true);
 	}
@@ -157,7 +158,7 @@ export default function Filters({ value, onChange }) {
 		const price_max = !free && price > 0 && price < 50 ? price : "";
 		// "Kies een datum" zonder datum is hetzelfde als "Alle datums".
 		const when = draft.when === "date" && !draft.date_from ? "all" : draft.when;
-		const applied = { ...draft, when, city: (draft.city || "").trim(), price_max, free };
+		const applied = { ...draft, when, city: draft.city.trim(), price_max, free };
 		onChange(applied);
 		appliedWhileLocating.current = locating ? applied : null;
 		setVisible(false);
@@ -165,7 +166,7 @@ export default function Filters({ value, onChange }) {
 
 	// Wissen geldt meteen: ook als je daarna sluit zonder "Toepassen" is de filter weg.
 	function clear() {
-		const cleared = { ...current, ...emptyPanel[panel] };
+		const cleared = { ...value, ...emptyPanel[panel] };
 		// anders zet een late locatie de oude filters terug
 		appliedWhileLocating.current = null;
 		setDraft(cleared);
@@ -176,8 +177,9 @@ export default function Filters({ value, onChange }) {
 	}
 
 	function toggleCategory(key) {
-		const list = draft.category ? draft.category.split(",") : [];
-		const next = list.includes(key) ? list.filter((item) => item !== key) : [...list, key];
+		const next = chosenCategories.includes(key)
+			? chosenCategories.filter((item) => item !== key)
+			: [...chosenCategories, key];
 		setDraft({ ...draft, category: next.join(",") });
 	}
 
@@ -245,7 +247,6 @@ export default function Filters({ value, onChange }) {
 	}
 
 	const titles = { category: "Categorie", when: "Wanneer", city: "Waar", price: "Prijs" };
-	const chosenCategories = (draft.category || "").split(",");
 	const chosenDate = draft.when || "all";
 	let dateText = "";
 	if (draft.date_from) {
@@ -368,7 +369,7 @@ export default function Filters({ value, onChange }) {
 						<View style={styles.search}>
 							<Ionicons name="search" size={18} color="#1EFF00" />
 							<TextInput
-								value={draft.city || ""}
+								value={draft.city}
 								onChangeText={(text) => setDraft({ ...draft, city: text, coordinates: "", distance: "", region: "" })}
 								placeholder="Zoek een stad"
 								placeholderTextColor="#8E8E93"
