@@ -1,3 +1,7 @@
+function dateOf(iso) {
+	return iso ? iso.slice(0, 10).split("-").reverse().join("/") : null;
+}
+
 function timeOf(iso) {
 	return iso ? iso.slice(11, 16) : null;
 }
@@ -62,7 +66,7 @@ export function toEvent(apiEvent) {
 		description: payload.description?.nl ?? null,
 		category: apiEvent.category ?? null,
 		date: apiEvent.start_date,
-		dateText: apiEvent.start_date ? apiEvent.start_date.slice(0, 10).split("-").reverse().join("/") : null,
+		dateText: dateOf(apiEvent.start_date),
 		startTime: timeOf(apiEvent.start_date),
 		endTime: timeOf(payload.endDate),
 		place: apiEvent.location_name,
