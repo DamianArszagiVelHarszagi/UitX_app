@@ -1,15 +1,27 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import Animated from "react-native-reanimated";
+import { useFocusEffect } from "expo-router";
+import {
+	Easing,
+	useReducedMotion,
+	useSharedValue,
+	withDelay,
+	withSequence,
+	withSpring,
+	withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import SwipeCard from "@/components/swipecard";
 import { headerHeight } from "@/components/header";
 import { navHeight } from "@/components/nav";
 
-// Waar de dubbele pijl staat boven de navbar: 12 marge + 16 padding onderaan de kaart + 21 organizer-regel + 10 gap.
-// Moet gelijk blijven met arrowSpace en organizer in swipecard.jsx.
-const arrowBottom = 12 + 16 + 21 + 10;
+// 2 wiggles bij binnenkomst op Home: eerst een duwtje naar rechts (swipen kan), dan een liftje omhoog (scrollen kan)
+const swipeHintDelay = 1200; // de FadeIn van 300 ms zit erin
+const swipeHintDistance = 40; // "Bewaren" komt pas veel later, dus die blijft weg
+// apart starten en nie achter wiggle 1 in 1 reeks: een veer telt pas laat als klaar, dan zit er een dode pauze tussen
+const scrollHintDelay = 2600;
+const scrollHintDistance = -32; // omhoog, de volgende kaart zie je nog nie, enkel de richting
+const hintPush = { duration: 250, easing: Easing.out(Easing.cubic) };
 
 // Verticale feed met één kaart per pagina.
 export default function EventFeed({ events, onSave, onEnd, footer }) {
@@ -19,6 +31,28 @@ export default function EventFeed({ events, onSave, onEnd, footer }) {
 	const navSpace = 76 + Math.max(navHeight - 76, insets.bottom - 15);
 	// de kaart staat volledig boven de navbar, met 12 marge
 	const pageStyle = [styles.page, { height: pageHeight, paddingBottom: navSpace + 12 }];
+	const hintX = useSharedValue(0);
+	const hintY = useSharedValue(0);
+	const reduceMotion = useReducedMotion();
+
+	function stopHints() {
+		// .set() stopt ook een withDelay die nog wacht. Nie cancelAnimation, dan blijft de kaart scheef staan
+		hintX.set(withSpring(0));
+		hintY.set(withSpring(0));
+	}
+
+	// geen events of pageHeight in de deps, anders begint de reeks opnieuw bij loadMore of bij de eerste meting
+	useFocusEffect(
+		useCallback(() => {
+			if (reduceMotion) return;
+			hintX.set(withDelay(swipeHintDelay, withSequence(withTiming(swipeHintDistance, hintPush), withSpring(0))));
+			hintY.set(withDelay(scrollHintDelay, withSequence(withTiming(scrollHintDistance, hintPush), withSpring(0))));
+			return () => {
+				hintX.set(withSpring(0));
+				hintY.set(withSpring(0));
+			};
+		}, [hintX, hintY, reduceMotion]),
+	);
 
 	return (
 		<View style={styles.feed} onLayout={(e) => setPageHeight(e.nativeEvent.layout.height)}>
@@ -32,26 +66,15 @@ export default function EventFeed({ events, onSave, onEnd, footer }) {
 					windowSize={3}
 					onEndReached={onEnd}
 					onEndReachedThreshold={2}
+					onScrollBeginDrag={stopHints}
 					ListFooterComponent={<View style={[pageStyle, styles.footer]}>{footer}</View>}
 					renderItem={({ item }) => (
 						<View style={pageStyle}>
-							<SwipeCard event={item} onSave={() => onSave(item)} />
+							<SwipeCard event={item} onSave={() => onSave(item)} hintX={hintX} hintY={hintY} />
 						</View>
 					)}
 				/>
 			) : null}
-			{/* Eén vaste pijl boven de feed, alleen een hint om te scrollen. Niet klikbaar. */}
-			<View
-				style={[styles.arrow, { bottom: navSpace + arrowBottom }]}
-				pointerEvents="none"
-				importantForAccessibility="no-hide-descendants"
-				accessibilityElementsHidden
-			>
-				<Animated.View style={styles.arrowBounce}>
-					<Ionicons name="chevron-up" size={18} color="#FFFFFF" style={styles.arrowTop} />
-					<Ionicons name="chevron-up" size={18} color="#FFFFFF" />
-				</Animated.View>
-			</View>
 		</View>
 	);
 }
@@ -68,25 +91,5 @@ const styles = StyleSheet.create({
 	footer: {
 		justifyContent: "center",
 		alignItems: "stretch",
-	},
-	arrow: {
-		position: "absolute",
-		left: 0,
-		right: 0,
-		alignItems: "center",
-	},
-	// zacht op en neer, CSS-animatie van Reanimated 4 (zoals in filters.jsx)
-	arrowBounce: {
-		animationName: {
-			from: { transform: [{ translateY: 0 }] },
-			to: { transform: [{ translateY: -4 }] },
-		},
-		animationDuration: 700,
-		animationDirection: "alternate",
-		animationIterationCount: "infinite",
-		animationTimingFunction: "ease-in-out",
-	},
-	arrowTop: {
-		marginBottom: -11,
 	},
 });
