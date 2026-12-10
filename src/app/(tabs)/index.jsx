@@ -68,8 +68,15 @@ export default function HomeScreen() {
 		}, [loadEvents]),
 	);
 
+	function setStatus(id, status) {
+		setEvents((list) => list.map((item) => (item.id === id ? { ...item, myStatus: status } : item)));
+	}
+
 	function handleSave(event) {
-		api(`/events/${event.id}/save`, { method: "POST" }).catch(() => {});
+		// Al bewaard: de kaart veert gewoon terug, geen nieuwe call.
+		if (event.myStatus === "saved") return;
+		setStatus(event.id, "saved");
+		api(`/events/${event.id}/save`, { method: "POST" }).catch(() => setStatus(event.id, event.myStatus));
 	}
 
 	// Lukt een nieuwe poging niet terwijl er al events zijn, dan blijven die gewoon staan.
