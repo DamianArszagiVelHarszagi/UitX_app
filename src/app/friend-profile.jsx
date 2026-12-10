@@ -6,7 +6,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
-import { AvatarStack, Button, EmptyState, Heart, Tag } from "@/components/ui";
+import { AvatarCircle, Button, EmptyState, Heart, Tag } from "@/components/ui";
 
 // "concert" -> "Concert"
 function capitalize(text) {
@@ -33,14 +33,12 @@ export default function FriendProfileScreen() {
 					}),
 				]);
 				setUser(person);
-				setEvents(
-					rows === null
-						? null
-						: rows
-								.filter((row) => row.event)
-								.map((row) => toEvent(row.event))
-								.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? "")),
-				);
+				if (rows === null) {
+					setEvents(null);
+				} else {
+					const list = rows.filter((row) => row.event).map((row) => toEvent(row.event));
+					setEvents(list.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? "")));
+				}
 				// Verse data van de backend: de hartjes van vorige keer vergeten.
 				setSaved({});
 				setFailed(false);
@@ -106,8 +104,7 @@ export default function FriendProfileScreen() {
 
 				{user && (
 					<View style={styles.person}>
-						{/* AvatarStack met 1 foto: voorletter zonder foto (publiq heeft geen foto's van gebruikers). */}
-						<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={120} />
+						<AvatarCircle uri={user.avatar_url} name={user.name} size={120} />
 						<Text style={styles.name}>{user.name}</Text>
 					</View>
 				)}
