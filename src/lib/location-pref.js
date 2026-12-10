@@ -23,6 +23,7 @@ export async function setUseMyLocationPref(enabled) {
 const DEFAULT_CITY_KEY = "uitx_default_city";
 
 // centrum bij benadering. delta = hoe ver de kaart uitgezoomd is, een brusselse gemeente is kleiner dus dichter
+// distance = straal voor de events op de kaart (coordinates + distance zoals publiq het noemt)
 const cityZoom = 0.07;
 const communeZoom = 0.03;
 
@@ -49,7 +50,7 @@ export const cities = [
 	["Turnhout", 51.3227, 4.9447],
 	["Verviers", 50.5891, 5.8622],
 	["Waver", 50.7171, 4.6014],
-].map(([name, latitude, longitude]) => ({ name, latitude, longitude, delta: cityZoom }));
+].map(([name, latitude, longitude]) => ({ name, latitude, longitude, delta: cityZoom, distance: "10km" }));
 
 // de 19 gemeenten van brussel: wie brussel kiest, kiest een gemeente
 export const communes = [
@@ -72,7 +73,7 @@ export const communes = [
 	["Ukkel", 50.8022, 4.3361],
 	["Vorst", 50.8103, 4.3240],
 	["Watermaal-Bosvoorde", 50.7990, 4.4134],
-].map(([name, latitude, longitude]) => ({ name, latitude, longitude, delta: communeZoom }));
+].map(([name, latitude, longitude]) => ({ name, latitude, longitude, delta: communeZoom, distance: "3km" }));
 
 // null = geen stad gekozen
 export async function getDefaultCity() {
