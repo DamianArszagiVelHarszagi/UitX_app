@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui";
 import { colors, fonts } from "@/styles/colors";
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { api } from "@/lib/api";
@@ -8,7 +7,6 @@ import { useAuth } from "@/lib/auth";
 
 // Inloggen gebeurt later met UiTID (golf 5). Tot dan is er alleen tijdens het ontwikkelen een test-login.
 export default function Login() {
-	const router = useRouter();
 	const { signIn } = useAuth();
 	const [error, setError] = useState("");
 
@@ -16,10 +14,12 @@ export default function Login() {
 		setError("");
 		try {
 			const data = await api("/login/test", { method: "POST" });
+			// Stack.Protected in _layout stuurt zelf door naar de app zodra er een token is
 			await signIn(data.token);
-			router.replace("/");
 		} catch (e) {
-			setError(e.status ? "Geen testgebruiker. Seed de database." : "Geen verbinding met de server.");
+			if (e.status === 404) setError("Geen testgebruiker. Seed de database.");
+			else if (e.status) setError("Er ging iets mis op de server.");
+			else setError("Geen verbinding met de server.");
 		}
 	}
 
