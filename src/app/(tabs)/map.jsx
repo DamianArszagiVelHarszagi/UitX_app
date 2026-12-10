@@ -4,7 +4,7 @@ import SmallHeader from "@/components/smallheader";
 import { Avatar, Button } from "@/components/ui";
 import { api } from "@/lib/api";
 import { photoUrl, toEvent } from "@/lib/events";
-import { getUseMyLocation, setUseMyLocationPref } from "@/lib/location-pref";
+import { getDefaultCity, getUseMyLocation, setUseMyLocationPref } from "@/lib/location-pref";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import * as Location from "expo-location";
@@ -64,6 +64,8 @@ function timeText(event) {
 export default function MapScreen() {
 	const router = useRouter();
 	const mapRef = useRef(null);
+	// undefined = nog aan het lezen, null = geen standaardstad
+	const [city, setCity] = useState(undefined);
 	const [events, setEvents] = useState([]);
 	const [friends, setFriends] = useState(null);
 	const [friendEvents, setFriendEvents] = useState([]);
@@ -152,6 +154,11 @@ export default function MapScreen() {
 				}
 			}
 
+			// stad uit instellingen, zo opent de kaart daar
+			getDefaultCity().then((place) => {
+				if (!cancelled) setCity(place);
+			});
+
 			loadFriends().catch(() => {
 				if (!cancelled) setFailed(true);
 			});
@@ -217,28 +224,36 @@ export default function MapScreen() {
 		<View style={styles.screen}>
 			<SmallHeader title="Kaart" />
 			<View style={styles.mapBox}>
-				<MapView
-					ref={mapRef}
-					style={styles.map}
-					userInterfaceStyle="dark"
-					customMapStyle={purpleMap}
-					initialRegion={{ ...brussels, ...zoom }}
-					showsUserLocation={located}
-					moveOnMarkerPress={false}
-					toolbarEnabled={false}
-				>
-					{shown.map((event) => (
-						<Marker
-							key={event.id}
-							coordinate={{ latitude: event.latitude, longitude: event.longitude }}
-							centerOffset={{ x: 0, y: -22 }}
-							zIndex={selected === event.id ? 1 : 0}
-							onPress={() => pickEvent(event)}
-						>
-							<MapPin friend={friend || friendEventIds.includes(event.id)} grey={selected === event.id} />
-						</Marker>
-					))}
-				</MapView>
+				{/* initialRegion leest de kaart maar 1 keer: wachten op de stad, en de key maakt de kaart opnieuw als je een andere stad kiest */}
+				{city !== undefined && (
+					<MapView
+						key={city?.name ?? "brussel"}
+						ref={mapRef}
+						style={styles.map}
+						userInterfaceStyle="dark"
+						customMapStyle={purpleMap}
+						initialRegion={
+							city
+								? { latitude: city.latitude, longitude: city.longitude, latitudeDelta: city.delta, longitudeDelta: city.delta }
+								: { ...brussels, ...zoom }
+						}
+						showsUserLocation={located}
+						moveOnMarkerPress={false}
+						toolbarEnabled={false}
+					>
+						{shown.map((event) => (
+							<Marker
+								key={event.id}
+								coordinate={{ latitude: event.latitude, longitude: event.longitude }}
+								centerOffset={{ x: 0, y: -22 }}
+								zIndex={selected === event.id ? 1 : 0}
+								onPress={() => pickEvent(event)}
+							>
+								<MapPin friend={friend || friendEventIds.includes(event.id)} grey={selected === event.id} />
+							</Marker>
+						))}
+					</MapView>
+				)}
 
 				{friend && (
 					<Animated.View
