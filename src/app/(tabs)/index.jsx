@@ -190,7 +190,7 @@ export default function HomeScreen() {
 							style={styles.toastButton}
 							hitSlop={8}
 							accessibilityRole="button"
-							onPress={() => router.navigate("/profile")}
+							onPress={() => router.navigate({ pathname: "/profile", params: { tab: "saved" } })}
 						>
 							<Text style={styles.toastButtonText}>Bekijk</Text>
 						</Pressable>
