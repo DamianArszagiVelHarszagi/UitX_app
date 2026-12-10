@@ -78,6 +78,7 @@ export default function SwipeCard({ event, onSave }) {
 		return { transform: [{ translateY: arrowY.get() }] };
 	});
 
+	const saved = event.myStatus === "saved";
 	const place = [event.place, event.city].filter(Boolean).join(", ");
 	const friends = event.friendsGoing.slice(0, 3);
 
@@ -99,6 +100,13 @@ export default function SwipeCard({ event, onSave }) {
 						/>
 						{/* "concert" -> "Concert" */}
 						{event.category ? <Tag label={event.category[0].toUpperCase() + event.category.slice(1)} style={styles.tag} /> : null}
+						{/* Rechtsboven, want linksboven is voor het AI-label. */}
+						{saved ? (
+							<View style={[styles.badge, styles.saved]}>
+								<Ionicons name="heart" size={18} color={colors.white} />
+								<Text style={[styles.badgeText, styles.savedText]}>Bewaard</Text>
+							</View>
+						) : null}
 						{/* Hints: links swipen = bewaren, rechts swipen = ik ga. */}
 						<Animated.View style={[styles.hint, styles.hintLeft, hintStyle]}>
 							<Ionicons name="chevron-back" size={20} color={colors.white} />
@@ -140,13 +148,15 @@ export default function SwipeCard({ event, onSave }) {
 					</View>
 				</Animated.View>
 			</GestureDetector>
-			{/* De badge staat rechtsboven en draait niet mee. */}
-			<View style={styles.badges}>
-				<Animated.View style={[styles.badge, saveStyle]}>
-					<Ionicons name="heart" size={20} color={colors.white} />
-					<Text style={styles.badgeText}>Bewaren</Text>
-				</Animated.View>
-			</View>
+			{/* De badge staat rechtsboven en draait niet mee. Al bewaard: dan staat de marker er al. */}
+			{saved ? null : (
+				<View style={styles.badges}>
+					<Animated.View style={[styles.badge, saveStyle]}>
+						<Ionicons name="heart" size={20} color={colors.white} />
+						<Text style={styles.badgeText}>Bewaren</Text>
+					</Animated.View>
+				</View>
+			)}
 		</View>
 	);
 }
@@ -213,6 +223,16 @@ const styles = StyleSheet.create({
 		fontFamily: fonts.title,
 		fontSize: 18,
 		color: colors.white,
+	},
+	saved: {
+		position: "absolute",
+		top: 16,
+		right: 16,
+		height: 38,
+		paddingHorizontal: 14,
+	},
+	savedText: {
+		fontSize: 16,
 	},
 	info: {
 		paddingTop: 20,
