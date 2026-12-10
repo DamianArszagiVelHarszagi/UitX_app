@@ -35,8 +35,8 @@ const titles = {
 };
 
 // result.name: voor welke categorie de lijst is. Is dat een andere, dan laden we nog.
-// page en lastPage: de backend geeft 20 events per pagina.
-const emptyResult = { name: null, events: [], failed: false, page: 1, lastPage: 1 };
+// page en lastPage: de backend geeft 20 events per pagina. error: de fout uit api.js (nederlandse message) of null.
+const emptyResult = { name: null, events: [], error: null, page: 1, lastPage: 1 };
 
 export default function CategoryScreen() {
 	const router = useRouter();
@@ -47,30 +47,21 @@ export default function CategoryScreen() {
 	const [result, setResult] = useState(emptyResult);
 	const loadingMore = useRef(false);
 	const [reload, setReload] = useState(0);
-	// saved = hartjes die je hier aanklikt, myEvents = { id: "saved" of "going" } uit /me/events
+	// hartjes: { id: true/false }, uit /me/events en wat je hier aanklikt
 	const [saved, setSaved] = useState({});
-	const [myEvents, setMyEvents] = useState(null);
 
 	// zelfde als in browse: bij focus enkel /me/events opnieuw, zo blijven de pagina's die al geladen zijn gewoon staan
 	// useCallback moet hier wel (expo router docs)
 	useFocusEffect(
 		useCallback(() => {
 			api("/me/events")
-				.then((list) => {
-					// going wint van saved, zelfde als my_status in de backend
-					const statuses = list.map((row) => [row.event_id, row.is_going ? "going" : "saved"]);
-					setMyEvents(Object.fromEntries(statuses));
-					setSaved({});
-				})
+				.then((list) => setSaved(Object.fromEntries(list.map((row) => [row.event_id, row.is_saved]))))
 				.catch(() => {});
 		}, []),
 	);
 
-	// eerst wat je hier klikte, dan /me/events, en zolang da nog laadt my_status van de lijst
 	function isSaved(event) {
-		if (event.id in saved) return saved[event.id];
-		if (myEvents) return myEvents[event.id] === "saved";
-		return event.myStatus === "saved";
+		return saved[event.id] ?? false;
 	}
 
 	useEffect(() => {
@@ -83,10 +74,10 @@ export default function CategoryScreen() {
 				// /events geeft een pagina ({ data, last_page }), /events/jury een gewone lijst zonder pagina's
 				const events = (json.data ?? json).map(toEvent);
 				const lastPage = json.last_page ?? 1;
-				setResult({ name, events, failed: false, page: 1, lastPage });
+				setResult({ name, events, error: null, page: 1, lastPage });
 			})
-			.catch(() => {
-				if (!ignore) setResult({ name, events: [], failed: true, page: 1, lastPage: 1 });
+			.catch((error) => {
+				if (!ignore) setResult({ name, events: [], error, page: 1, lastPage: 1 });
 			});
 		return () => {
 			ignore = true;
@@ -98,9 +89,9 @@ export default function CategoryScreen() {
 		setSaved((old) => ({ ...old, [event.id]: !wasSaved }));
 		try {
 			await api(`/events/${event.id}/save`, { method: wasSaved ? "DELETE" : "POST" });
-		} catch {
+		} catch (error) {
 			setSaved((old) => ({ ...old, [event.id]: wasSaved }));
-			Alert.alert("Niet gelukt", "Bewaren is niet gelukt. Probeer het opnieuw.");
+			Alert.alert("Bewaren niet gelukt", error.message);
 		}
 	}
 
@@ -144,11 +135,11 @@ export default function CategoryScreen() {
 	let empty;
 	if (isLoading) {
 		empty = <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />;
-	} else if (isCurrent && result.failed) {
+	} else if (isCurrent && result.error) {
 		empty = (
 			<EmptyState
-				title="Geen verbinding"
-				text="We konden de activiteiten niet laden. Kijk je internet na."
+				title="Niet gelukt"
+				text={result.error.message}
 				actionLabel="Opnieuw proberen"
 				onAction={retry}
 			/>

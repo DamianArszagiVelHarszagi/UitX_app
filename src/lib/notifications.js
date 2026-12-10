@@ -43,6 +43,36 @@ async function loadNotificationsModule() {
 	return import("expo-notifications");
 }
 
+// Tik op een melding: onTap krijgt de data van de backend, bv. { type: "check_in", event_id } (SendEventNotifications.php).
+// Geeft een functie terug om te stoppen met luisteren. In Expo Go doet dit niks.
+export function listenToNotificationTaps(onTap) {
+	let subscription = null;
+	let stopped = false;
+
+	loadNotificationsModule()
+		.then((Notifications) => {
+			if (!Notifications || stopped) return;
+
+			// app was dicht en is geopend via de melding
+			const last = Notifications.getLastNotificationResponse();
+			if (last) {
+				// wissen, anders opent dezelfde melding opnieuw na uit- en inloggen
+				Notifications.clearLastNotificationResponse();
+				onTap(last.notification.request.content.data ?? {});
+			}
+
+			subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+				onTap(response.notification.request.content.data ?? {});
+			});
+		})
+		.catch(() => null);
+
+	return () => {
+		stopped = true;
+		subscription?.remove();
+	};
+}
+
 export async function hasNotificationPermission() {
 	const Notifications = await loadNotificationsModule();
 	if (!Notifications) return true;
