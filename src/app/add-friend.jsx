@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -27,6 +27,8 @@ export default function AddFriendScreen() {
 	const [result, setResult] = useState({ query: "", users: [], failed: false });
 	// Wat je hier zelf veranderde: "none", "friend", "sent" of "incoming". Anders telt user.relation.
 	const [changed, setChanged] = useState({});
+	// Telt op bij elke keer dat het scherm weer in beeld komt, zodat we opnieuw zoeken.
+	const [refresh, setRefresh] = useState(0);
 	const [code, setCode] = useState(null);
 	const [codeFailed, setCodeFailed] = useState(false);
 
@@ -41,6 +43,13 @@ export default function AddFriendScreen() {
 			.then((me) => setCode(me?.friend_code || null))
 			.catch(() => setCodeFailed(true));
 	}, []);
+
+	// Terug uit een profiel (bv. vriend verwijderd): de zoekresultaten opnieuw ophalen.
+	useFocusEffect(
+		useCallback(() => {
+			setRefresh((count) => count + 1);
+		}, []),
+	);
 
 	// Zoeken 300 ms na de laatste letter. Een ouder antwoord overschrijft geen nieuwer.
 	useEffect(() => {
@@ -62,7 +71,7 @@ export default function AddFriendScreen() {
 			ignore = true;
 			clearTimeout(timer);
 		};
-	}, [query, searching]);
+	}, [query, searching, refresh]);
 
 	async function shareCode() {
 		try {
