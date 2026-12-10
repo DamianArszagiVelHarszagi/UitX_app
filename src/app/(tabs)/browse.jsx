@@ -182,6 +182,13 @@ export default function BrowseScreen() {
 		setFilters(emptyFilters);
 	}
 
+	// events op null zodat je de spinner ziet, anders lijkt de knop niks te doen
+	function retry() {
+		setEvents(null);
+		setFailed(false);
+		setReload(reload + 1);
+	}
+
 	const first = events?.[0];
 	const isFiltering = search.trim() !== "" || Object.values(filters).some(Boolean);
 
@@ -208,7 +215,7 @@ export default function BrowseScreen() {
 					title="Geen verbinding"
 					text="We konden de activiteiten niet laden. Kijk je internet na."
 					actionLabel="Opnieuw proberen"
-					onAction={() => setReload(reload + 1)}
+					onAction={retry}
 				/>
 			</Animated.View>
 		);
