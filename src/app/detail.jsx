@@ -68,10 +68,10 @@ export default function DetailScreen() {
 	useEffect(() => {
 		api(`/events/${id}`)
 			.then((json) => {
-				const found = toEvent(json);
-				setEvent(found);
-				setIsSaved(found.myStatus === "saved");
-				setIsGoing(found.myStatus === "going");
+				setEvent(toEvent(json));
+				// apart, my_status is "going" als je allebei hebt en dan stond het hartje leeg
+				setIsSaved(json.is_saved ?? false);
+				setIsGoing(json.is_going ?? false);
 			})
 			.catch(() => setFailed(true));
 	}, [id]);
