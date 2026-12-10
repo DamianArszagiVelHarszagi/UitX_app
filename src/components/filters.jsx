@@ -150,7 +150,7 @@ export default function Filters({ value, onChange }) {
 	const today = toDateString(new Date());
 	const active = {
 		category: Boolean(value.category),
-		when: Boolean(value.when) && value.when !== "all",
+		when: Boolean(value.when),
 		city: Boolean(value.city || value.coordinates || value.region),
 		price: Boolean(value.price_max) || Number(value.free) === 1,
 	};
@@ -166,8 +166,9 @@ export default function Filters({ value, onChange }) {
 		const free = isFree ? 1 : "";
 		// 0 en 50+ betekenen: geen maximumprijs. Alleen gratis heeft ook geen maximumprijs nodig.
 		const price_max = !free && price > 0 && price < 50 ? price : "";
-		// "Kies een datum" zonder datum is hetzelfde als "Alle datums".
-		const when = draft.when === "date" && !draft.date_from ? "all" : draft.when;
+		// "Alle datums" (of "Kies een datum" zonder datum) is geen filter, anders verdwijnen de rijen in browse
+		let when = draft.when;
+		if (when === "all" || (when === "date" && !draft.date_from)) when = "";
 		const applied = { ...draft, when, city: draft.city.trim(), price_max, free };
 		onChange(applied);
 		appliedWhileLocating.current = locating ? applied : null;
