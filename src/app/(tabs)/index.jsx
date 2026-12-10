@@ -65,7 +65,11 @@ export default function HomeScreen() {
 		loadPages(nextPage)
 			.then((result) => {
 				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false, loaded: true };
-				setEvents((list) => [...list, ...result.list.filter((event) => !list.some((item) => item.id === event.id))]);
+				setEvents((list) => {
+					const ids = new Set(list.map((event) => event.id));
+					const newEvents = result.list.filter((event) => !ids.has(event.id));
+					return [...list, ...newEvents];
+				});
 				setEnd(result.nextPage > result.lastPage ? "done" : null);
 			})
 			.catch(() => {
