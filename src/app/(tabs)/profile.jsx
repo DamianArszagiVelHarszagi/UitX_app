@@ -3,7 +3,7 @@ import SmallHeader from "@/components/smallheader";
 import { AvatarStack, EmptyState } from "@/components/ui";
 import { api } from "@/lib/api";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
 	ActivityIndicator,
@@ -33,6 +33,7 @@ function formatEventDate(isoString) {
 export default function ProfileScreen() {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
+	const { tab } = useLocalSearchParams();
 	const [activeTab, setActiveTab] = useState("upcoming");
 	const [selectedDate, setSelectedDate] = useState(null);
 	const [user, setUser] = useState(null);
@@ -66,6 +67,16 @@ export default function ProfileScreen() {
 				.catch(() => setFailed(true))
 				.finally(() => setLoaded(true));
 		}, []),
+	);
+
+	// "Bekijk" op home stuurt tab=saved mee. Daarna de param weg, anders spring je na detail terug naar saved
+	useFocusEffect(
+		useCallback(() => {
+			if (tab !== "saved") return;
+			setActiveTab("saved");
+			setSelectedDate(null);
+			router.setParams({ tab: undefined });
+		}, [tab, router]),
 	);
 
 	const tabEvents = events.filter((event) =>
