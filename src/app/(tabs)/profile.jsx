@@ -169,50 +169,28 @@ export default function ProfileScreen() {
 							onSelectDate={setSelectedDate}
 						/>
 
-						<View style={styles.tabContainer}>
-							<TouchableOpacity
-								style={[
-									styles.tabPill,
-									activeTab === "upcoming"
-										? styles.tabPillActive
-										: styles.tabPillInactive,
-								]}
-								onPress={() => {
-									setActiveTab("upcoming");
-									setSelectedDate(null);
-								}}
-							>
-								<Text
-									style={[
-										styles.tabText,
-										activeTab === "upcoming"
-											? styles.tabTextActive
-											: styles.tabTextInactive,
-									]}
-								>
-									Upcoming
-								</Text>
-							</TouchableOpacity>
-
-							<TouchableOpacity
-								style={[
-									styles.tabPill,
-									activeTab === "saved" ? styles.tabPillActive : styles.tabPillInactive,
-								]}
-								onPress={() => {
-									setActiveTab("saved");
-									setSelectedDate(null);
-								}}
-							>
-								<Text
-									style={[
-										styles.tabText,
-										activeTab === "saved" ? styles.tabTextActive : styles.tabTextInactive,
-									]}
-								>
-									Saved
-								</Text>
-							</TouchableOpacity>
+						{/* gekozen tab = groen gevuld, de andere alleen groene tekst */}
+						<View style={styles.tabContainer} accessibilityRole="tablist">
+							{[
+								["upcoming", "Upcoming"],
+								["saved", "Saved"],
+							].map(([key, label]) => {
+								const selected = activeTab === key;
+								return (
+									<TouchableOpacity
+										key={key}
+										style={[styles.tabPill, selected && styles.tabPillActive]}
+										onPress={() => {
+											setActiveTab(key);
+											setSelectedDate(null);
+										}}
+										accessibilityRole="tab"
+										accessibilityState={{ selected }}
+									>
+										<Text style={[styles.tabText, selected && styles.tabTextActive]}>{label}</Text>
+									</TouchableOpacity>
+								);
+							})}
 						</View>
 
 						{selectedDate && (
@@ -348,21 +326,14 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 	},
 	tabPillActive: {
-		backgroundColor: "#3B3B40",
-		borderWidth: 1.5,
-		borderColor: "#1EFF00",
-	},
-	tabPillInactive: {
 		backgroundColor: "#1EFF00",
 	},
 	tabText: {
 		fontSize: 16,
 		fontFamily: "Poppins-Bold",
-	},
-	tabTextActive: {
 		color: "#1EFF00",
 	},
-	tabTextInactive: {
+	tabTextActive: {
 		color: "#FFFFFF",
 	},
 	filterBar: {
