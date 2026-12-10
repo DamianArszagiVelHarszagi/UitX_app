@@ -32,8 +32,8 @@ const styles = StyleSheet.create({
 		top: 0,
 		left: 0,
 		right: 0,
-		// Grijs blok, zodat de kaarten niet zichtbaar achter de titel schuiven.
-		backgroundColor: "#3B3B40",
+		// Blok in de kleur van Home (#40404A, zoals in Figma), zodat de kaarten niet zichtbaar achter de titel schuiven.
+		backgroundColor: colors.background,
 	},
 	row: {
 		height: headerHeight,
