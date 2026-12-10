@@ -1,4 +1,9 @@
 import { AuthProvider, useAuth } from "@/lib/auth";
+import {
+	enableEventNotifications,
+	getEventNotificationsPref,
+	hasNotificationPermission,
+} from "@/lib/notifications";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -8,21 +13,15 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-	const [loaded] = useFonts({
+	const [loaded, error] = useFonts({
 		"Poppins-Regular": require("@/assets/fonts/Poppins-Regular.ttf"),
 		"Poppins-Bold": require("@/assets/fonts/Poppins-Bold.ttf"),
-		"Poppins-Black": require("@/assets/fonts/Poppins-Black.ttf"),
 		"Reservation-Wide": require("@/assets/fonts/Reservation-Wide-Bold.ttf"),
 		"ClashDisplay-Variable": require("@/assets/fonts/ClashDisplay-Variable.ttf"),
 	});
 
-	useEffect(() => {
-		if (loaded) {
-			SplashScreen.hide();
-		}
-	}, [loaded]);
-
-	if (!loaded) {
+	// faalt een font, dan toch verder (met het standaard font), anders blijft de app op de splash hangen
+	if (!loaded && !error) {
 		return null;
 	}
 
@@ -40,6 +39,28 @@ export default function RootLayout() {
 function Routes() {
 	const { token, loading } = useAuth();
 
+	// splash pas weg als fonts en token klaar zijn, anders even een leeg scherm
+	useEffect(() => {
+		if (!loading) {
+			SplashScreen.hide();
+		}
+	}, [loading]);
+
+	// bij uitloggen wist de backend de push-token, dus na inloggen opnieuw sturen als meldingen aan staan
+	// alleen met toestemming, anders komt er plots een vraag om meldingen
+	useEffect(() => {
+		if (!token) return;
+
+		async function sendPushToken() {
+			const notificationsOn = await getEventNotificationsPref();
+			if (notificationsOn && (await hasNotificationPermission())) {
+				await enableEventNotifications();
+			}
+		}
+
+		sendPushToken().catch(() => null);
+	}, [token]);
+
 	if (loading) {
 		return null;
 	}
@@ -53,20 +74,8 @@ function Routes() {
 		>
 			<Stack.Protected guard={!!token} redirectTo="/login">
 				<Stack.Screen name="(tabs)" />
-				<Stack.Screen
-					name="detail"
-					options={{
-						presentation: "transparentModal",
-						animation: "none",
-					}}
-				/>
-				<Stack.Screen
-					name="settings"
-					options={{
-						presentation: "transparentModal",
-						animation: "none",
-					}}
-				/>
+				<Stack.Screen name="detail" options={{ animation: "slide_from_right" }} />
+				<Stack.Screen name="settings" options={{ animation: "slide_from_right" }} />
 				<Stack.Screen name="friends-list" />
 				<Stack.Screen name="add-friend" />
 				<Stack.Screen name="friend-profile" />

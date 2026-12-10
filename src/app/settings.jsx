@@ -15,46 +15,29 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	Alert,
-	BackHandler,
 	Linking,
 	ScrollView,
 	StyleSheet,
 	Text,
 	TouchableOpacity,
-	useWindowDimensions,
 	View,
 } from "react-native";
-import Animated, {
-	useAnimatedStyle,
-	useSharedValue,
-	withTiming,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { scheduleOnRN } from "react-native-worklets";
 
-function RadioRow({ label, selected, onPress, isLast = false }) {
-	return (
-		<TouchableOpacity
-			style={[styles.radioRow, isLast && styles.radioRowLast]}
-			onPress={onPress}
-			activeOpacity={0.8}
-		>
-			<Text style={styles.radioLabel}>{label}</Text>
-			<View style={[styles.radioOuter, selected && styles.radioOuterSelected]}>
-				{selected ? <View style={styles.radioInner} /> : null}
-			</View>
-		</TouchableOpacity>
-	);
-}
+// canAskAgain false = de gsm vraagt het ni meer, alleen nog via de instellingen van de gsm
+const openSettingsButtons = [
+	{ text: "Annuleren", style: "cancel" },
+	{ text: "Open instellingen", onPress: () => Linking.openSettings() },
+];
 
 function Switch({ value, onChange, disabled = false }) {
 	return (
 		<TouchableOpacity
 			style={[styles.switch, value && styles.switchOn]}
-			onPress={() => !disabled && onChange(!value)}
+			onPress={() => onChange(!value)}
 			activeOpacity={0.8}
 			disabled={disabled}
 			accessibilityRole="switch"
@@ -68,21 +51,11 @@ function Switch({ value, onChange, disabled = false }) {
 export default function SettingsScreen() {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
-	const { width } = useWindowDimensions();
 	const { signOut } = useAuth();
-	const [language, setLanguage] = useState("nl");
 	const [notifications, setNotifications] = useState(true);
 	const [updatingNotifications, setUpdatingNotifications] = useState(false);
 	const [useLocation, setUseLocation] = useState(true);
 	const [updatingLocation, setUpdatingLocation] = useState(false);
-	const isClosingRef = useRef(false);
-	const translateX = useSharedValue(width);
-
-	useEffect(() => {
-		api("/me")
-			.then((me) => setLanguage(me.language ?? "nl"))
-			.catch(() => null);
-	}, []);
 
 	useEffect(() => {
 		let active = true;
@@ -105,7 +78,8 @@ export default function SettingsScreen() {
 
 			let notificationsAllowed = savedNotifications;
 			if (savedNotifications) {
-				notificationsAllowed = await hasNotificationPermission();
+				// fout = we weten het ni, dan blijft de schakelaar zoals hij was
+				notificationsAllowed = await hasNotificationPermission().catch(() => savedNotifications);
 				if (!notificationsAllowed) {
 					await setEventNotificationsPref(false);
 				}
@@ -123,44 +97,7 @@ export default function SettingsScreen() {
 		};
 	}, []);
 
-	useEffect(() => {
-		isClosingRef.current = false;
-		translateX.set(width);
-		translateX.set(withTiming(0, { duration: 260 }));
-	}, [width, translateX]);
-
-	const animatedStyle = useAnimatedStyle(() => ({
-		transform: [{ translateX: translateX.get() }],
-	}));
-
-	function navigateBack() {
-		router.back();
-	}
-
-	function handleClose() {
-		if (isClosingRef.current) return;
-		isClosingRef.current = true;
-		translateX.set(
-			withTiming(width, { duration: 220 }, (finished) => {
-				if (finished) scheduleOnRN(navigateBack);
-			}),
-		);
-	}
-
-	const onHardwareBack = useEffectEvent(() => {
-		handleClose();
-	});
-
-	useEffect(() => {
-		const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-			onHardwareBack();
-			return true;
-		});
-		return () => subscription.remove();
-	}, []);
-
 	async function handleToggleNotifications(nextValue) {
-		if (updatingNotifications) return;
 		const previous = notifications;
 		setUpdatingNotifications(true);
 
@@ -179,15 +116,7 @@ export default function SettingsScreen() {
 				Alert.alert(
 					"Meldingen geweigerd",
 					"Geef toestemming voor meldingen om herinneringen voor events te ontvangen.",
-					result.canAskAgain
-						? [{ text: "OK" }]
-						: [
-								{ text: "Annuleren", style: "cancel" },
-								{
-									text: "Open instellingen",
-									onPress: () => Linking.openSettings(),
-								},
-							],
+					result.canAskAgain ? [{ text: "OK" }] : openSettingsButtons,
 				);
 			}
 		} catch {
@@ -202,8 +131,6 @@ export default function SettingsScreen() {
 	}
 
 	async function handleToggleLocation(nextValue) {
-		if (updatingLocation) return;
-
 		if (!nextValue) {
 			setUseLocation(false);
 			await setUseMyLocationPref(false);
@@ -224,15 +151,7 @@ export default function SettingsScreen() {
 				Alert.alert(
 					"Locatie geweigerd",
 					"Geef toegang tot je locatie om activiteiten in de buurt te ontdekken.",
-					canAskAgain
-						? [{ text: "OK" }]
-						: [
-								{ text: "Annuleren", style: "cancel" },
-								{
-									text: "Open instellingen",
-									onPress: () => Linking.openSettings(),
-								},
-							],
+					canAskAgain ? [{ text: "OK" }] : openSettingsButtons,
 				);
 			}
 		} catch {
@@ -243,25 +162,20 @@ export default function SettingsScreen() {
 		}
 	}
 
-	function chooseLanguage(code) {
-		setLanguage(code);
-		api("/me", { method: "PATCH", body: { language: code } }).catch(() => null);
-	}
-
 	async function handleLogout() {
 		// De backend wist de token en het push-token. Lukt dat niet, dan loggen we toch uit.
 		await api("/logout", { method: "POST" }).catch(() => null);
+		// Stack.Protected in _layout stuurt zelf naar login
 		await signOut();
-		router.replace("/login");
 	}
 
 	return (
-		<Animated.View style={[styles.screen, animatedStyle]}>
+		<View style={styles.screen}>
 			<SmallHeader
 				title="Instellingen"
 				titleSize={36}
 				backButton
-				onBack={handleClose}
+				onBack={() => router.back()}
 			/>
 
 			<ScrollView
@@ -269,18 +183,11 @@ export default function SettingsScreen() {
 				contentContainerStyle={[styles.content, { paddingBottom: 108 + insets.bottom }]}
 				showsVerticalScrollIndicator={false}
 			>
-				<Text style={styles.sectionTitle}>Taal</Text>
-				<View style={[styles.card, styles.languageCard]}>
-					<RadioRow label="Nederlands" selected={language === "nl"} onPress={() => chooseLanguage("nl")} />
-					<RadioRow label="Français" selected={language === "fr"} onPress={() => chooseLanguage("fr")} />
-					<RadioRow label="English" selected={language === "en"} onPress={() => chooseLanguage("en")} isLast />
-				</View>
-
 				<Text style={styles.sectionTitle}>Notificaties</Text>
 				<View style={[styles.card, styles.notificationCard]}>
 					<View style={styles.notificationText}>
-						<Text style={styles.notificationTitle}>Notifications for events</Text>
-						<Text style={styles.notificationSubtitle}>Get a reminder before an events</Text>
+						<Text style={styles.notificationTitle}>Meldingen voor events</Text>
+						<Text style={styles.notificationSubtitle}>Krijg een herinnering voor een event</Text>
 					</View>
 					<Switch
 						value={notifications}
@@ -293,8 +200,8 @@ export default function SettingsScreen() {
 				<View style={styles.card}>
 					<View style={styles.locationRow}>
 						<View style={styles.locationText}>
-							<Text style={styles.locationTitle}>Use my location</Text>
-							<Text style={styles.locationSubtitle}>To help discover events nearby</Text>
+							<Text style={styles.locationTitle}>Gebruik mijn locatie</Text>
+							<Text style={styles.locationSubtitle}>Om events in de buurt te ontdekken</Text>
 						</View>
 						<Switch
 							value={useLocation}
@@ -304,7 +211,7 @@ export default function SettingsScreen() {
 					</View>
 					{/* Er is nog maar één stad, dus geen keuzelijst. */}
 					<View style={styles.cityRow}>
-						<Text style={styles.cityLabel}>Default city</Text>
+						<Text style={styles.cityLabel}>Standaardstad</Text>
 						<View style={styles.cityValueRow}>
 							<Text style={styles.cityValue}>Brussel</Text>
 							<Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
@@ -318,7 +225,7 @@ export default function SettingsScreen() {
 					<Text style={styles.logoutText}>Uitloggen</Text>
 				</TouchableOpacity>
 			</View>
-		</Animated.View>
+		</View>
 	);
 }
 
@@ -345,44 +252,6 @@ const styles = StyleSheet.create({
 		borderRadius: 17,
 		marginHorizontal: 4,
 		overflow: "hidden",
-	},
-	languageCard: {
-		marginBottom: 34,
-	},
-	radioRow: {
-		height: 56,
-		marginHorizontal: 17,
-		borderBottomWidth: 1,
-		borderBottomColor: "#FFFFFF",
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-	},
-	radioRowLast: {
-		borderBottomWidth: 0,
-	},
-	radioLabel: {
-		fontFamily: "Poppins-Regular",
-		fontSize: 16,
-		color: "#FFFFFF",
-	},
-	radioOuter: {
-		width: 22,
-		height: 22,
-		borderRadius: 11,
-		borderWidth: 2,
-		borderColor: "#1EFF00",
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	radioOuterSelected: {
-		backgroundColor: "transparent",
-	},
-	radioInner: {
-		width: 10,
-		height: 10,
-		borderRadius: 5,
-		backgroundColor: "#1EFF00",
 	},
 	notificationCard: {
 		height: 72,

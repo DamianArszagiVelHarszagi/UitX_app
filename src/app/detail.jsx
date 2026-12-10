@@ -5,26 +5,18 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	ActivityIndicator,
 	Alert,
-	BackHandler,
 	Linking,
 	ScrollView,
 	StyleSheet,
 	Text,
 	TouchableOpacity,
-	useWindowDimensions,
 	View,
 } from "react-native";
-import Animated, {
-	useAnimatedStyle,
-	useSharedValue,
-	withTiming,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { scheduleOnRN } from "react-native-worklets";
 
 // HTML-codes uit de beschrijvingen van publiq.
 const htmlCodes = {
@@ -66,16 +58,12 @@ function ageLabel(range) {
 export default function DetailScreen() {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
-	const { width } = useWindowDimensions();
 	const { id } = useLocalSearchParams();
 
 	const [event, setEvent] = useState(null);
 	const [failed, setFailed] = useState(false);
 	const [isSaved, setIsSaved] = useState(false);
 	const [isGoing, setIsGoing] = useState(false);
-
-	const isClosingRef = useRef(false);
-	const translateX = useSharedValue(width);
 
 	useEffect(() => {
 		api(`/events/${id}`)
@@ -87,49 +75,6 @@ export default function DetailScreen() {
 			})
 			.catch(() => setFailed(true));
 	}, [id]);
-
-	useEffect(() => {
-		isClosingRef.current = false;
-		translateX.set(width);
-		translateX.set(withTiming(0, { duration: 260 }));
-	}, [width, translateX]);
-
-	const overlayAnimatedStyle = useAnimatedStyle(() => ({
-		transform: [{ translateX: translateX.get() }],
-	}));
-
-	function navigateBack() {
-		router.back();
-	}
-
-	function handleClose() {
-		if (isClosingRef.current) return;
-		isClosingRef.current = true;
-
-		translateX.set(
-			withTiming(width, { duration: 220 }, (finished) => {
-				if (finished) {
-					scheduleOnRN(navigateBack);
-				}
-			}),
-		);
-	}
-
-	const onHardwareBack = useEffectEvent(() => {
-		handleClose();
-	});
-
-	useEffect(() => {
-		const subscription = BackHandler.addEventListener(
-			"hardwareBackPress",
-			() => {
-				onHardwareBack();
-				return true;
-			}
-		);
-
-		return () => subscription.remove();
-	}, []);
 
 	// Eerst tonen, dan naar de backend. Lukt het niet, dan terug zoals het was.
 	async function toggle(action, isOn, setOn) {
@@ -145,7 +90,7 @@ export default function DetailScreen() {
 	const backButton = (
 		<TouchableOpacity
 			style={[styles.backButton, { top: Math.max(insets.top, 16) + 8 }]}
-			onPress={handleClose}
+			onPress={() => router.back()}
 			accessibilityLabel="Terug"
 		>
 			<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
@@ -154,14 +99,14 @@ export default function DetailScreen() {
 
 	if (!event) {
 		return (
-			<Animated.View style={[styles.screen, styles.center, overlayAnimatedStyle]}>
+			<View style={[styles.screen, styles.center]}>
 				{backButton}
 				{failed ? (
 					<Text style={styles.descriptionText}>Dit event kon niet geladen worden.</Text>
 				) : (
 					<ActivityIndicator color="#1EFF00" size="large" />
 				)}
-			</Animated.View>
+			</View>
 		);
 	}
 
@@ -171,7 +116,7 @@ export default function DetailScreen() {
 	const paragraphs = paragraphsOf(event.description);
 
 	return (
-		<Animated.View style={[styles.screen, overlayAnimatedStyle]}>
+		<View style={styles.screen}>
 			<ScrollView
 				style={styles.scroll}
 				contentContainerStyle={[
@@ -350,7 +295,7 @@ export default function DetailScreen() {
 					</Text>
 				</TouchableOpacity>
 			</View>
-		</Animated.View>
+		</View>
 	);
 }
 
