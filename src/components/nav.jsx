@@ -6,9 +6,6 @@ import { colors, fonts, sizes } from "@/styles/colors";
 
 export const navHeight = sizes.navHeight;
 
-// Op deze schermen is er geen navbar.
-const hiddenOn = ["/login", "/event", "/friends-list", "/add-friend", "/settings"];
-
 const tabs = [
 	{
 		href: "/",
@@ -42,10 +39,8 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const grow = LinearTransition.duration(250);
 
 export default function Navbar() {
+	// geen hiddenOn meer nodig: detail, settings enz liggen als stack-scherm over de tabs en bedekken de navbar al
 	const pathname = usePathname();
-	if (hiddenOn.some((path) => pathname.startsWith(path))) {
-		return null;
-	}
 
 	return (
 		<View style={styles.nav}>
