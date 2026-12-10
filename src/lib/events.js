@@ -6,6 +6,14 @@ function timeOf(iso) {
 	return iso ? iso.slice(11, 16) : null;
 }
 
+// endDate komt rauw van publiq, soms in UTC ("...T18:00:00+00:00"), dus nie gewoon knippen.
+// new Date rekent om naar de tijd van de gsm (in belgie = Brussel, zelfde uur als start_date)
+function localTimeOf(iso) {
+	if (!iso) return null;
+	const date = new Date(iso);
+	return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
 // 8 -> "8", 8.5 -> "8,50"
 function euro(amount) {
 	return Number.isInteger(amount) ? String(amount) : amount.toFixed(2).replace(".", ",");
@@ -68,7 +76,7 @@ export function toEvent(apiEvent) {
 		date: apiEvent.start_date,
 		dateText: dateOf(apiEvent.start_date),
 		startTime: timeOf(apiEvent.start_date),
-		endTime: timeOf(payload.endDate),
+		endTime: localTimeOf(payload.endDate),
 		place: apiEvent.location_name,
 		city: apiEvent.city,
 		// De backend stuurt decimalen als tekst ("50.83830000"), de kaart wil een getal.
