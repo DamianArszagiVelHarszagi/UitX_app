@@ -165,8 +165,8 @@ export default function SettingsScreen() {
 	async function handleLogout() {
 		// De backend wist de token en het push-token. Lukt dat niet, dan loggen we toch uit.
 		await api("/logout", { method: "POST" }).catch(() => null);
+		// Stack.Protected in _layout stuurt zelf naar login
 		await signOut();
-		router.replace("/login");
 	}
 
 	return (
