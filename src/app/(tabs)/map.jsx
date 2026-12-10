@@ -78,8 +78,12 @@ export default function MapScreen() {
 	const [tries, setTries] = useState(0);
 
 	useEffect(() => {
-		// bij Opnieuw stopt de oude lus, anders lopen er twee
+		// wachten tot de stad gelezen is, anders eerst brussel en dan nog eens de stad
+		if (city === undefined) return;
+		// bij Opnieuw of een andere stad stopt de oude lus, anders lopen er twee
 		let stopped = false;
+		// zonder plaats geeft de backend 10km rond brussel, dan zijn er in gent geen pins
+		const place = city ? `&coordinates=${city.latitude},${city.longitude}&distance=${city.distance}` : "";
 
 		// Pagina per pagina: de pins verschijnen al terwijl de rest nog laadt.
 		async function loadEvents() {
@@ -88,7 +92,7 @@ export default function MapScreen() {
 			let page = 1;
 			let lastPage = 1;
 			while (page <= lastPage && page <= maxPages) {
-				const result = await api(`/events?page=${page}`);
+				const result = await api(`/events?page=${page}${place}`);
 				if (stopped) return;
 				for (const event of result.data.map(toEvent)) all.set(event.id, event);
 				setEvents([...all.values()]);
@@ -103,7 +107,7 @@ export default function MapScreen() {
 		return () => {
 			stopped = true;
 		};
-	}, [tries]);
+	}, [tries, city]);
 
 	useFocusEffect(
 		useCallback(() => {
