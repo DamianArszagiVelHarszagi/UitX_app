@@ -75,13 +75,11 @@ export function Tag({ label, style }) {
 	);
 }
 
-// <Chip label="03/05/2026" /> wit vakje. variant="purple" voor paars. Optioneel icon.
-export function Chip({ label, variant = "white", icon, style }) {
-	const isPurple = variant === "purple";
+// <Chip label="03/05/2026" /> wit vakje.
+export function Chip({ label, style }) {
 	return (
-		<View style={[styles.chip, isPurple && styles.chipPurple, style]}>
-			{icon}
-			<Text style={[styles.chipLabel, isPurple && styles.whiteText]} numberOfLines={1}>{label}</Text>
+		<View style={[styles.chip, style]}>
+			<Text style={styles.chipLabel} numberOfLines={1}>{label}</Text>
 		</View>
 	);
 }
@@ -298,29 +296,6 @@ export function BottomPanel({ visible, title, onClose, clearLabel, onClear, appl
 	);
 }
 
-// <SwitchRow label="Alleen gratis" value={waarde} onValueChange={setWaarde} /> rij met schakelaar.
-// De hele rij is aanklikbaar. Het bolletje schuift en de baan wordt groen.
-export function SwitchRow({ label, description, value, onValueChange, style }) {
-	const on = Boolean(value);
-	return (
-		<Pressable
-			onPress={() => onValueChange?.(!on)}
-			accessibilityRole="switch"
-			accessibilityLabel={label}
-			accessibilityState={{ checked: on }}
-			style={[styles.switchRow, style]}
-		>
-			<View style={styles.flex}>
-				<Text style={styles.text}>{label}</Text>
-				{description ? <Text style={styles.smallText}>{description}</Text> : null}
-			</View>
-			<Animated.View style={[styles.track, on && styles.trackOn]}>
-				<Animated.View style={[styles.thumb, on && styles.thumbOn]} />
-			</Animated.View>
-		</Pressable>
-	);
-}
-
 // <EmptyState title text actionLabel onAction /> lege staat met groene link. Fadet zacht in.
 export function EmptyState({ title, text, actionLabel, onAction }) {
 	return (
@@ -345,7 +320,6 @@ const styles = StyleSheet.create({
 	smallText: { fontFamily: fonts.body, fontSize: sizes.textSmall, color: colors.text },
 	greenText: { color: colors.green },
 	roseText: { color: colors.rosered },
-	whiteText: { color: colors.text },
 
 	button: {
 		height: sizes.button,
@@ -380,7 +354,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 10,
 		paddingVertical: 5,
 	},
-	chipPurple: { backgroundColor: colors.purple },
 	chipLabel: { flexShrink: 1, fontFamily: fonts.title, fontSize: sizes.textSmall, color: colors.textOnWhite },
 
 	avatarBox: { alignItems: "center", gap: 4 },
@@ -435,30 +408,6 @@ const styles = StyleSheet.create({
 	panelTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: sizes.gap },
 	panelTitle: { flexShrink: 1, fontFamily: fonts.bodyBold, fontSize: 32, color: colors.text },
 	panelButtons: { flexDirection: "row", gap: sizes.gap, marginTop: 20 },
-
-	switchRow: { flexDirection: "row", alignItems: "center", gap: sizes.padding, paddingVertical: 12 },
-	track: {
-		width: 86,
-		height: 40,
-		borderRadius: 20,
-		backgroundColor: colors.background,
-		boxShadow: "inset 0px 4px 4px rgba(0, 0, 0, 0.25)",
-		transitionProperty: "backgroundColor",
-		transitionDuration: 200,
-	},
-	trackOn: { backgroundColor: colors.green },
-	thumb: {
-		width: 40,
-		height: 40,
-		borderRadius: 20,
-		borderWidth: 4,
-		borderColor: colors.green,
-		backgroundColor: colors.white,
-		transform: [{ translateX: 0 }],
-		transitionProperty: "transform",
-		transitionDuration: 200,
-	},
-	thumbOn: { transform: [{ translateX: 46 }] },
 
 	empty: { paddingHorizontal: sizes.padding, paddingTop: sizes.padding, paddingBottom: 32, gap: sizes.padding },
 	emptyTitle: { fontFamily: fonts.title, fontSize: 23, color: colors.text },
