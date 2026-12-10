@@ -63,7 +63,7 @@ export default function DetailScreen() {
 	const { id, ask } = useLocalSearchParams();
 
 	const [event, setEvent] = useState(null);
-	const [failed, setFailed] = useState(false);
+	const [loadError, setLoadError] = useState(null);
 	const [isSaved, setIsSaved] = useState(false);
 	const [isGoing, setIsGoing] = useState(false);
 	const [question, setQuestion] = useState(ask);
@@ -77,7 +77,7 @@ export default function DetailScreen() {
 				setIsSaved(json.is_saved ?? false);
 				setIsGoing(json.is_going ?? false);
 			})
-			.catch(() => setFailed(true));
+			.catch(setLoadError);
 	}, [id]);
 
 	// Eerst tonen, dan naar de backend. Lukt het niet, dan terug zoals het was.
@@ -85,9 +85,9 @@ export default function DetailScreen() {
 		setOn(!isOn);
 		try {
 			await api(`/events/${id}/${action}`, { method: isOn ? "DELETE" : "POST" });
-		} catch {
+		} catch (error) {
 			setOn(isOn);
-			Alert.alert("Niet gelukt", "Probeer het opnieuw.");
+			Alert.alert("Niet gelukt", error.message);
 		}
 	}
 
@@ -98,8 +98,8 @@ export default function DetailScreen() {
 			setIsGoing(true);
 			setQuestion(null);
 			Alert.alert("Ingecheckt", "Je vrienden zien dat je er bent.");
-		} catch {
-			Alert.alert("Niet gelukt", "Probeer het opnieuw.");
+		} catch (error) {
+			Alert.alert("Inchecken niet gelukt", error.message);
 		}
 	}
 
@@ -108,8 +108,8 @@ export default function DetailScreen() {
 			await api(`/events/${id}/rate`, { method: "POST", body: { rating: stars } });
 			setQuestion(null);
 			Alert.alert("Bedankt!", "Je score is verstuurd.");
-		} catch {
-			Alert.alert("Niet gelukt", "Probeer het opnieuw.");
+		} catch (error) {
+			Alert.alert("Versturen niet gelukt", error.message);
 		}
 	}
 
@@ -127,8 +127,8 @@ export default function DetailScreen() {
 		return (
 			<View style={[styles.screen, styles.center]}>
 				{backButton}
-				{failed ? (
-					<Text style={styles.descriptionText}>Dit event kon niet geladen worden.</Text>
+				{loadError ? (
+					<Text style={[styles.descriptionText, styles.errorText]}>{loadError.message}</Text>
 				) : (
 					<ActivityIndicator color="#1EFF00" size="large" />
 				)}
@@ -378,6 +378,10 @@ const styles = StyleSheet.create({
 	},
 	shrink: {
 		flexShrink: 1,
+	},
+	errorText: {
+		paddingHorizontal: 20,
+		textAlign: "center",
 	},
 	flex: {
 		flex: 1,
