@@ -141,7 +141,7 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 						calendarBackground: "#2E0F78",
 						textSectionTitleColor: "#FFFFFF",
 						textDayHeaderFontFamily: "Poppins-Regular",
-						textDayHeaderFontSize: 13,
+						textDayHeaderFontSize: 14,
 						dayTextColor: "#FFFFFF",
 						textDayFontFamily: "Poppins-Regular",
 						textDayFontSize: 14,
