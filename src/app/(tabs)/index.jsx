@@ -1,18 +1,18 @@
-import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import Animated, { FadeIn } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { FadeIn, FadeInUp, FadeOutUp } from "react-native-reanimated";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
 import EventFeed from "@/components/eventfeed";
 import Header, { headerHeight } from "@/components/header";
 import { navHeight } from "@/components/nav";
 import { EmptyState } from "@/components/ui";
-import { colors } from "@/styles/colors";
+import { colors, fonts } from "@/styles/colors";
 
 // Laadt pagina's (20 events per pagina) tot er minstens 5 events zijn om te tonen.
-// Geen foto: niet tonen (publiq). Al geswipet (going of save): niet opnieuw tonen.
+// Geen foto: niet tonen (publiq). Al bewaard of ik ga: niet opnieuw tonen bij het laden.
 // Een event kan tussen twee pagina's verschuiven: wat al in de lijst staat, komt er niet nog eens bij.
 async function loadPages(firstPage) {
 	const list = [];
@@ -30,19 +30,23 @@ async function loadPages(firstPage) {
 
 export default function HomeScreen() {
 	const router = useRouter();
+	const insets = useSafeAreaInsets();
 	const [events, setEvents] = useState(null);
 	const [failed, setFailed] = useState(false);
-	// Een nieuwe key bij het verlaten van Home: terug op Home begint de feed weer bovenaan.
-	const [feedKey, setFeedKey] = useState(0);
-	// Welke pagina we daarna laden, en of dat al bezig is.
-	const pages = useRef({ nextPage: 1, lastPage: 1, loading: false });
+	// Welke pagina we daarna laden, of dat al bezig is, en of de feed er al is.
+	const pages = useRef({ nextPage: 1, lastPage: 1, loading: false, loaded: false });
+	// Onderaan de feed: null (laden), "failed" of "done" (geen pagina's meer).
+	const [end, setEnd] = useState(null);
+	// Melding bovenaan: "saved", "failed" of null.
+	const [toast, setToast] = useState(null);
 
 	const loadEvents = useCallback(() => {
 		setFailed(false);
 		loadPages(1)
 			.then((result) => {
-				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false };
+				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false, loaded: true };
 				setEvents(result.list);
+				setEnd(result.nextPage > result.lastPage ? "done" : null);
 			})
 			.catch(() => setFailed(true));
 	}, []);
@@ -51,30 +55,63 @@ export default function HomeScreen() {
 		const { nextPage, lastPage, loading } = pages.current;
 		if (loading || nextPage > lastPage) return;
 		pages.current.loading = true;
+		setEnd(null);
 		loadPages(nextPage)
 			.then((result) => {
-				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false };
+				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false, loaded: true };
 				setEvents((list) => [...list, ...result.list.filter((event) => !list.some((item) => item.id === event.id))]);
+				setEnd(result.nextPage > result.lastPage ? "done" : null);
 			})
 			.catch(() => {
 				pages.current.loading = false;
+				setEnd("failed");
 			});
 	}
 
+	// useCallback moet blijven, ook met de React Compiler: Expo Router vraagt het, anders draait dit bij elke render.
 	useFocusEffect(
 		useCallback(() => {
-			loadEvents();
-			return () => setFeedKey((key) => key + 1);
+			// eerste keer de feed laden. Terug op Home (bv. van detail) enkel de status updaten, zo blijf je op dezelfde kaart
+			if (!pages.current.loaded) {
+				loadEvents();
+				return;
+			}
+			api("/me/events")
+				.then((mine) => {
+					setEvents((list) =>
+						list.map((event) => {
+							const entry = mine.find((item) => item.event_id === event.id);
+							return { ...event, myStatus: entry?.is_going ? "going" : entry?.is_saved ? "saved" : null };
+						}),
+					);
+				})
+				.catch(() => {});
 		}, [loadEvents]),
 	);
 
-	function handleSwipe(event, answer) {
-		setEvents((list) => list.filter((item) => item.id !== event.id));
-		api(`/events/${event.id}/${answer}`, { method: "POST" }).catch(() => {});
-		// Bijna door de kaarten: alvast de volgende pagina laden.
-		// Met ?. omdat de React Compiler events.length al bij het renderen leest, ook als events nog null is.
-		if (events?.length <= 4) loadMore();
+	function setStatus(id, status) {
+		setEvents((list) => list.map((item) => (item.id === id ? { ...item, myStatus: status } : item)));
 	}
+
+	function handleSave(event) {
+		// Al bewaard: de kaart veert gewoon terug, geen nieuwe call.
+		if (event.myStatus === "saved") return;
+		setStatus(event.id, "saved");
+		api(`/events/${event.id}/save`, { method: "POST" })
+			.then(() => setToast("saved"))
+			.catch((error) => {
+				setStatus(event.id, event.myStatus);
+				// bij 401 gaat de app al zelf naar login, dan geen melding
+				if (error.status !== 401) setToast("failed");
+			});
+	}
+
+	// De melding gaat na 3 sec vanzelf weg. Een nieuwe melding begint opnieuw te tellen.
+	useEffect(() => {
+		if (!toast) return;
+		const timer = setTimeout(() => setToast(null), 3000);
+		return () => clearTimeout(timer);
+	}, [toast]);
 
 	// Lukt een nieuwe poging niet terwijl er al events zijn, dan blijven die gewoon staan.
 	let message = null;
@@ -100,6 +137,28 @@ export default function HomeScreen() {
 		);
 	}
 
+	// De laatste pagina van de feed: laden, fout of alles gezien.
+	let footer = <ActivityIndicator size="large" color={colors.green} />;
+	if (end === "failed") {
+		footer = (
+			<EmptyState
+				title="Oeps, dat lukte niet"
+				text="We konden niet meer events laden."
+				actionLabel="Opnieuw proberen"
+				onAction={loadMore}
+			/>
+		);
+	} else if (end === "done") {
+		footer = (
+			<EmptyState
+				title="Je hebt alles gezien"
+				text="Kom later terug voor nieuwe events."
+				actionLabel="Ontdek meer"
+				onAction={() => router.push("/browse")}
+			/>
+		);
+	}
+
 	return (
 		<View style={styles.screen}>
 			<SafeAreaView style={styles.fill} edges={["top"]}>
@@ -107,11 +166,34 @@ export default function HomeScreen() {
 					<View style={styles.message}>{message}</View>
 				) : (
 					<Animated.View style={styles.fill} entering={FadeIn.duration(300)}>
-						<EventFeed key={feedKey} events={events} onSwipe={handleSwipe} onEnd={loadMore} />
+						<EventFeed events={events} onSave={handleSave} onEnd={loadMore} footer={footer} />
 					</Animated.View>
 				)}
 			</SafeAreaView>
 			<Header />
+			{toast ? (
+				<Animated.View
+					style={[styles.toast, { top: insets.top + 8 }]}
+					entering={FadeInUp.duration(250)}
+					exiting={FadeOutUp.duration(250)}
+					accessibilityRole="alert"
+					accessibilityLiveRegion="polite"
+				>
+					<Text style={styles.toastText}>
+						{toast === "saved" ? "Bewaard in je profiel" : "Niet bewaard, check je verbinding"}
+					</Text>
+					{toast === "saved" ? (
+						<Pressable
+							style={styles.toastButton}
+							hitSlop={8}
+							accessibilityRole="button"
+							onPress={() => router.navigate("/profile")}
+						>
+							<Text style={styles.toastButtonText}>Bekijk</Text>
+						</Pressable>
+					) : null}
+				</Animated.View>
+			) : null}
 		</View>
 	);
 }
@@ -129,5 +211,38 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		paddingTop: headerHeight,
 		paddingBottom: navHeight,
+	},
+	toast: {
+		position: "absolute",
+		left: 16,
+		right: 16,
+		minHeight: 56,
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 12,
+		paddingVertical: 8,
+		paddingLeft: 16,
+		paddingRight: 8,
+		borderRadius: 12,
+		backgroundColor: colors.purple,
+		elevation: 6,
+	},
+	toastText: {
+		flex: 1,
+		fontFamily: fonts.body,
+		fontSize: 16,
+		color: colors.white,
+	},
+	toastButton: {
+		height: 40,
+		paddingHorizontal: 16,
+		borderRadius: 15,
+		justifyContent: "center",
+		backgroundColor: colors.green,
+	},
+	toastButtonText: {
+		fontFamily: fonts.bodyBold,
+		fontSize: 16,
+		color: colors.textOnGreen,
 	},
 });
