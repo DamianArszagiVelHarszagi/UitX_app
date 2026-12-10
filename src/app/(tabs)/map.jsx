@@ -4,7 +4,7 @@ import SmallHeader from "@/components/smallheader";
 import { Avatar, Button } from "@/components/ui";
 import { api } from "@/lib/api";
 import { photoUrl, toEvent } from "@/lib/events";
-import { getUseMyLocation, setUseMyLocationPref } from "@/lib/location-pref";
+import { getDefaultCity, getUseMyLocation, setUseMyLocationPref } from "@/lib/location-pref";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import * as Location from "expo-location";
@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const brussels = { latitude: 50.8503, longitude: 4.3517 };
 const zoom = { latitudeDelta: 0.03, longitudeDelta: 0.03 };
@@ -64,6 +65,9 @@ function timeText(event) {
 export default function MapScreen() {
 	const router = useRouter();
 	const mapRef = useRef(null);
+	const insets = useSafeAreaInsets();
+	// undefined = nog aan het lezen, null = geen standaardstad
+	const [city, setCity] = useState(undefined);
 	const [events, setEvents] = useState([]);
 	const [friends, setFriends] = useState(null);
 	const [friendEvents, setFriendEvents] = useState([]);
@@ -74,8 +78,12 @@ export default function MapScreen() {
 	const [tries, setTries] = useState(0);
 
 	useEffect(() => {
-		// bij Opnieuw stopt de oude lus, anders lopen er twee
+		// wachten tot de stad gelezen is, anders eerst brussel en dan nog eens de stad
+		if (city === undefined) return;
+		// bij Opnieuw of een andere stad stopt de oude lus, anders lopen er twee
 		let stopped = false;
+		// zonder plaats geeft de backend 10km rond brussel, dan zijn er in gent geen pins
+		const place = city ? `&coordinates=${city.latitude},${city.longitude}&distance=${city.distance}` : "";
 
 		// Pagina per pagina: de pins verschijnen al terwijl de rest nog laadt.
 		async function loadEvents() {
@@ -84,7 +92,7 @@ export default function MapScreen() {
 			let page = 1;
 			let lastPage = 1;
 			while (page <= lastPage && page <= maxPages) {
-				const result = await api(`/events?page=${page}`);
+				const result = await api(`/events?page=${page}${place}`);
 				if (stopped) return;
 				for (const event of result.data.map(toEvent)) all.set(event.id, event);
 				setEvents([...all.values()]);
@@ -99,7 +107,7 @@ export default function MapScreen() {
 		return () => {
 			stopped = true;
 		};
-	}, [tries]);
+	}, [tries, city]);
 
 	useFocusEffect(
 		useCallback(() => {
@@ -152,6 +160,11 @@ export default function MapScreen() {
 				}
 			}
 
+			// stad uit instellingen, zo opent de kaart daar
+			getDefaultCity().then((place) => {
+				if (!cancelled) setCity(place);
+			});
+
 			loadFriends().catch(() => {
 				if (!cancelled) setFailed(true);
 			});
@@ -176,6 +189,8 @@ export default function MapScreen() {
 	const shown = (friend ? eventsOfFriend : events).filter(hasPlace);
 	const selectedEvent = shown.find((event) => event.id === selected);
 	const located = position !== brussels;
+	// zelfde hoogte als de navbar echt heeft (nav.jsx), op android met 3 knoppen is die hoger dan navHeight
+	const navSpace = Math.max(navHeight, insets.bottom + 61);
 
 	// De pin komt in het bovenste deel van de kaart, boven de event-kaart.
 	function moveTo(place) {
@@ -202,7 +217,7 @@ export default function MapScreen() {
 		if (places.length === 1) moveTo(places[0]);
 		if (places.length > 1) {
 			mapRef.current?.fitToCoordinates(places, {
-				edgePadding: { top: 100, right: 60, bottom: navHeight + 170, left: 60 },
+				edgePadding: { top: 100, right: 60, bottom: navSpace + 170, left: 60 },
 				animated: true,
 			});
 		}
@@ -217,28 +232,36 @@ export default function MapScreen() {
 		<View style={styles.screen}>
 			<SmallHeader title="Kaart" />
 			<View style={styles.mapBox}>
-				<MapView
-					ref={mapRef}
-					style={styles.map}
-					userInterfaceStyle="dark"
-					customMapStyle={purpleMap}
-					initialRegion={{ ...brussels, ...zoom }}
-					showsUserLocation={located}
-					moveOnMarkerPress={false}
-					toolbarEnabled={false}
-				>
-					{shown.map((event) => (
-						<Marker
-							key={event.id}
-							coordinate={{ latitude: event.latitude, longitude: event.longitude }}
-							centerOffset={{ x: 0, y: -22 }}
-							zIndex={selected === event.id ? 1 : 0}
-							onPress={() => pickEvent(event)}
-						>
-							<MapPin friend={friend || friendEventIds.includes(event.id)} grey={selected === event.id} />
-						</Marker>
-					))}
-				</MapView>
+				{/* initialRegion leest de kaart maar 1 keer: wachten op de stad, en de key maakt de kaart opnieuw als je een andere stad kiest */}
+				{city !== undefined && (
+					<MapView
+						key={city?.name ?? "brussel"}
+						ref={mapRef}
+						style={styles.map}
+						userInterfaceStyle="dark"
+						customMapStyle={purpleMap}
+						initialRegion={
+							city
+								? { latitude: city.latitude, longitude: city.longitude, latitudeDelta: city.delta, longitudeDelta: city.delta }
+								: { ...brussels, ...zoom }
+						}
+						showsUserLocation={located}
+						moveOnMarkerPress={false}
+						toolbarEnabled={false}
+					>
+						{shown.map((event) => (
+							<Marker
+								key={event.id}
+								coordinate={{ latitude: event.latitude, longitude: event.longitude }}
+								centerOffset={{ x: 0, y: -22 }}
+								zIndex={selected === event.id ? 1 : 0}
+								onPress={() => pickEvent(event)}
+							>
+								<MapPin friend={friend || friendEventIds.includes(event.id)} grey={selected === event.id} />
+							</Marker>
+						))}
+					</MapView>
+				)}
 
 				{friend && (
 					<Animated.View
@@ -264,7 +287,7 @@ export default function MapScreen() {
 					</Animated.View>
 				)}
 
-				<View style={[styles.bottom, { bottom: navHeight + 20 }]}>
+				<View style={[styles.bottom, { bottom: navSpace + 20 }]}>
 					{selectedEvent && (
 						<Animated.View entering={FadeInDown.duration(250)} exiting={FadeOutDown.duration(200)}>
 							<Pressable style={styles.card} onPress={() => pickEvent(selectedEvent)}>

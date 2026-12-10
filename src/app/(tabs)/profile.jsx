@@ -2,6 +2,7 @@ import ProfileCalendar from "@/components/profilecalender";
 import SmallHeader from "@/components/smallheader";
 import { AvatarStack, EmptyState } from "@/components/ui";
 import { api } from "@/lib/api";
+import { getDefaultCity } from "@/lib/location-pref";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -37,6 +38,7 @@ export default function ProfileScreen() {
 	const [activeTab, setActiveTab] = useState("upcoming");
 	const [selectedDate, setSelectedDate] = useState(null);
 	const [user, setUser] = useState(null);
+	const [city, setCity] = useState(null);
 	const [events, setEvents] = useState([]);
 	const [loaded, setLoaded] = useState(false);
 	const [failed, setFailed] = useState(false);
@@ -46,7 +48,7 @@ export default function ProfileScreen() {
 	useFocusEffect(
 		useCallback(() => {
 			async function load() {
-				const [me, rows] = await Promise.all([api("/me"), api("/me/events")]);
+				const [me, rows, savedCity] = await Promise.all([api("/me"), api("/me/events"), getDefaultCity()]);
 				const now = new Date();
 				const myEvents = rows
 					.filter((row) => row.event)
@@ -66,6 +68,7 @@ export default function ProfileScreen() {
 					// backend sorteert op laatst aangepast, wij willen op datum (zonder datum achteraan)
 					.sort((a, b) => (a.start_date ?? "9").localeCompare(b.start_date ?? "9"));
 				setUser(me);
+				setCity(savedCity);
 				setEvents(myEvents);
 				setFailed(false);
 			}
@@ -155,8 +158,8 @@ export default function ProfileScreen() {
 
 							<View style={styles.userInfo}>
 								<Text style={styles.userName}>{user.name}</Text>
-								{/* default city uit instellingen, daar staat nog vast Brussel (wordt nergens bewaard) */}
-								<Text style={styles.userCity}>Brussel</Text>
+								{/* standaardstad uit instellingen, niks gekozen = niks tonen */}
+								{city && <Text style={styles.userCity}>{city.name}</Text>}
 							</View>
 						</View>
 
@@ -166,50 +169,28 @@ export default function ProfileScreen() {
 							onSelectDate={setSelectedDate}
 						/>
 
-						<View style={styles.tabContainer}>
-							<TouchableOpacity
-								style={[
-									styles.tabPill,
-									activeTab === "upcoming"
-										? styles.tabPillActive
-										: styles.tabPillInactive,
-								]}
-								onPress={() => {
-									setActiveTab("upcoming");
-									setSelectedDate(null);
-								}}
-							>
-								<Text
-									style={[
-										styles.tabText,
-										activeTab === "upcoming"
-											? styles.tabTextActive
-											: styles.tabTextInactive,
-									]}
-								>
-									Upcoming
-								</Text>
-							</TouchableOpacity>
-
-							<TouchableOpacity
-								style={[
-									styles.tabPill,
-									activeTab === "saved" ? styles.tabPillActive : styles.tabPillInactive,
-								]}
-								onPress={() => {
-									setActiveTab("saved");
-									setSelectedDate(null);
-								}}
-							>
-								<Text
-									style={[
-										styles.tabText,
-										activeTab === "saved" ? styles.tabTextActive : styles.tabTextInactive,
-									]}
-								>
-									Saved
-								</Text>
-							</TouchableOpacity>
+						{/* gekozen tab = groen gevuld, de andere alleen groene tekst */}
+						<View style={styles.tabContainer} accessibilityRole="tablist">
+							{[
+								["upcoming", "Upcoming"],
+								["saved", "Saved"],
+							].map(([key, label]) => {
+								const selected = activeTab === key;
+								return (
+									<TouchableOpacity
+										key={key}
+										style={[styles.tabPill, selected && styles.tabPillActive]}
+										onPress={() => {
+											setActiveTab(key);
+											setSelectedDate(null);
+										}}
+										accessibilityRole="tab"
+										accessibilityState={{ selected }}
+									>
+										<Text style={[styles.tabText, selected && styles.tabTextActive]}>{label}</Text>
+									</TouchableOpacity>
+								);
+							})}
 						</View>
 
 						{selectedDate && (
@@ -345,21 +326,14 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 	},
 	tabPillActive: {
-		backgroundColor: "#3B3B40",
-		borderWidth: 1.5,
-		borderColor: "#1EFF00",
-	},
-	tabPillInactive: {
 		backgroundColor: "#1EFF00",
 	},
 	tabText: {
 		fontSize: 16,
 		fontFamily: "Poppins-Bold",
-	},
-	tabTextActive: {
 		color: "#1EFF00",
 	},
-	tabTextInactive: {
+	tabTextActive: {
 		color: "#FFFFFF",
 	},
 	filterBar: {
