@@ -1,4 +1,4 @@
-import { AvatarStack } from "@/components/ui";
+import { AvatarStack, Button } from "@/components/ui";
 import { api } from "@/lib/api";
 import { photoUrl, toEvent } from "@/lib/events";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,6 +10,7 @@ import {
 	ActivityIndicator,
 	Alert,
 	Linking,
+	Pressable,
 	ScrollView,
 	StyleSheet,
 	Text,
@@ -58,12 +59,15 @@ function ageLabel(range) {
 export default function DetailScreen() {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
-	const { id } = useLocalSearchParams();
+	// ask komt van een pushmelding (_layout.jsx): "check_in" of "rate", anders geen vraag
+	const { id, ask } = useLocalSearchParams();
 
 	const [event, setEvent] = useState(null);
 	const [failed, setFailed] = useState(false);
 	const [isSaved, setIsSaved] = useState(false);
 	const [isGoing, setIsGoing] = useState(false);
+	const [question, setQuestion] = useState(ask);
+	const [stars, setStars] = useState(0);
 
 	useEffect(() => {
 		api(`/events/${id}`)
@@ -83,6 +87,28 @@ export default function DetailScreen() {
 			await api(`/events/${id}/${action}`, { method: isOn ? "DELETE" : "POST" });
 		} catch {
 			setOn(isOn);
+			Alert.alert("Niet gelukt", "Probeer het opnieuw.");
+		}
+	}
+
+	async function checkIn() {
+		try {
+			await api(`/events/${id}/check-in`, { method: "POST" });
+			// de backend zet je bij inchecken ook op going
+			setIsGoing(true);
+			setQuestion(null);
+			Alert.alert("Ingecheckt", "Je vrienden zien dat je er bent.");
+		} catch {
+			Alert.alert("Niet gelukt", "Probeer het opnieuw.");
+		}
+	}
+
+	async function sendRating() {
+		try {
+			await api(`/events/${id}/rate`, { method: "POST", body: { rating: stars } });
+			setQuestion(null);
+			Alert.alert("Bedankt!", "Je score is verstuurd.");
+		} catch {
 			Alert.alert("Niet gelukt", "Probeer het opnieuw.");
 		}
 	}
@@ -295,6 +321,48 @@ export default function DetailScreen() {
 					</Text>
 				</TouchableOpacity>
 			</View>
+
+			{/* Vraag van een pushmelding, ligt over de knoppen onderaan tot je antwoordt */}
+			{question === "check_in" ? (
+				<View style={[styles.askCard, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+					<Text style={styles.askTitle}>Ben je er?</Text>
+					<Text style={styles.descriptionText}>Check in zodat je vrienden zien dat je er bent.</Text>
+					<View style={styles.askButtons}>
+						<Button label="Nee" variant="secondary" onPress={() => setQuestion(null)} style={styles.flex} />
+						<Button label="Ja" onPress={checkIn} style={styles.flex} />
+					</View>
+				</View>
+			) : null}
+
+			{question === "rate" ? (
+				<View style={[styles.askCard, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+					<Text style={styles.askTitle}>Hoe was het?</Text>
+					{/* schermlezer: 1 element, veeg omhoog/omlaag voor meer/minder sterren (adjustable, reactnative.dev) */}
+					<View
+						style={styles.stars}
+						accessible
+						accessibilityRole="adjustable"
+						accessibilityLabel="Score"
+						accessibilityValue={{ min: 0, max: 5, now: stars, text: `${stars} van 5 sterren` }}
+						accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+						onAccessibilityAction={(e) =>
+							setStars(e.nativeEvent.actionName === "increment" ? Math.min(stars + 1, 5) : Math.max(stars - 1, 0))
+						}
+					>
+						{[1, 2, 3, 4, 5].map((number) => (
+							// nog eens op dezelfde ster = terug naar 0
+							<Pressable key={number} onPress={() => setStars(stars === number ? 0 : number)} hitSlop={4}>
+								<Ionicons name={number <= stars ? "star" : "star-outline"} size={40} color="#1EFF00" />
+							</Pressable>
+						))}
+					</View>
+					<Text style={styles.descriptionText}>{stars} van 5 sterren</Text>
+					<View style={styles.askButtons}>
+						<Button label="Later" variant="secondary" onPress={() => setQuestion(null)} style={styles.flex} />
+						<Button label="Verstuur" onPress={sendRating} style={styles.flex} />
+					</View>
+				</View>
+			) : null}
 		</View>
 	);
 }
@@ -310,6 +378,9 @@ const styles = StyleSheet.create({
 	},
 	shrink: {
 		flexShrink: 1,
+	},
+	flex: {
+		flex: 1,
 	},
 	scroll: {
 		flex: 1,
@@ -492,5 +563,31 @@ const styles = StyleSheet.create({
 	},
 	goingCtaTextActive: {
 		color: "#1EFF00",
+	},
+	askCard: {
+		position: "absolute",
+		bottom: 0,
+		left: 0,
+		right: 0,
+		gap: 14,
+		paddingHorizontal: 20,
+		paddingTop: 24,
+		borderTopLeftRadius: 30,
+		borderTopRightRadius: 30,
+		backgroundColor: "#340C7F",
+	},
+	askTitle: {
+		fontFamily: "Reservation-Wide",
+		fontSize: 24,
+		color: "#FFFFFF",
+	},
+	askButtons: {
+		flexDirection: "row",
+		gap: 12,
+		marginTop: 6,
+	},
+	stars: {
+		flexDirection: "row",
+		gap: 12,
 	},
 });
