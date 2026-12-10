@@ -76,6 +76,17 @@ export default function ProfileScreen() {
 		? tabEvents.filter((event) => event.start_date?.slice(0, 10) === selectedDate)
 		: tabEvents;
 
+	// lege lijst: zeggen waarom, niet altijd "op deze datum"
+	let emptyTitle = "Nog niets bewaard";
+	let emptyText = "Swipe op Home naar rechts om een event te bewaren.";
+	if (selectedDate) {
+		emptyTitle = "Geen activiteiten op deze datum";
+		emptyText = null;
+	} else if (activeTab === "upcoming") {
+		emptyTitle = "Nog geen plannen";
+		emptyText = "Druk op Ik ga bij een event, dan staat het hier.";
+	}
+
 	// eerst de backend, lukt da niet dan verandert er niks
 	async function toggleGoing(event) {
 		const method = event.is_going ? "DELETE" : "POST";
@@ -192,7 +203,7 @@ export default function ProfileScreen() {
 
 						<View style={styles.eventList}>
 							{visibleEvents.length === 0 ? (
-								<Text style={styles.emptyText}>Geen activiteiten op deze datum.</Text>
+								<EmptyState title={emptyTitle} text={emptyText} />
 							) : (
 								visibleEvents.map((event) => {
 									const { day, month, time } = formatEventDate(event.start_date);
@@ -348,13 +359,6 @@ const styles = StyleSheet.create({
 	},
 	eventList: {
 		marginTop: 4,
-	},
-	emptyText: {
-		textAlign: "center",
-		fontSize: 14,
-		fontFamily: "Roboto",
-		color: "#B0B0B8",
-		marginTop: 16,
 	},
 	eventRow: {
 		flexDirection: "row",
