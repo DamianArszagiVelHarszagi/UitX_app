@@ -74,14 +74,18 @@ export default function MapScreen() {
 	const [tries, setTries] = useState(0);
 
 	useEffect(() => {
+		// bij Opnieuw stopt de oude lus, anders lopen er twee
+		let stopped = false;
+
 		// Pagina per pagina: de pins verschijnen al terwijl de rest nog laadt.
 		async function loadEvents() {
 			// Een Map op id: hetzelfde event kan op 2 pagina's staan, en een dubbele key breekt de pins.
 			const all = new Map();
 			let page = 1;
 			let lastPage = 1;
-			while (page <= lastPage && page <= maxPages) {
+			while (page <= lastPage && page <= maxPages && !stopped) {
 				const result = await api(`/events?page=${page}`);
+				if (stopped) return;
 				for (const event of result.data.map(toEvent)) all.set(event.id, event);
 				setEvents([...all.values()]);
 				lastPage = result.last_page ?? 1;
@@ -89,31 +93,37 @@ export default function MapScreen() {
 			}
 		}
 
-		async function loadFriends() {
-			const [me, friendships, going] = await Promise.all([
-				api("/me"),
-				api("/friends"),
-				api("/friends/events"),
-			]);
-			setFriends(
-				friendships
-					.filter((item) => item.status === "accepted" && item.requester && item.addressee)
-					.map((item) => (item.requester.id === me.id ? item.addressee : item.requester)),
-			);
-			setFriendEvents(
-				going
-					.filter((item) => item.user && item.event)
-					.map((item) => ({ user: item.user, event: toEvent(item.event) })),
-			);
-		}
-
-		loadEvents().catch(() => setFailed(true));
-		loadFriends().catch(() => setFailed(true));
+		loadEvents().catch(() => {
+			if (!stopped) setFailed(true);
+		});
+		return () => {
+			stopped = true;
+		};
 	}, [tries]);
 
 	useFocusEffect(
 		useCallback(() => {
 			let cancelled = false;
+
+			// vrienden elke keer als de tab focus krijgt, anders ziet een nieuwe vriend er pas na herstart
+			async function loadFriends() {
+				const [me, friendships, going] = await Promise.all([
+					api("/me"),
+					api("/friends"),
+					api("/friends/events"),
+				]);
+				if (cancelled) return;
+				setFriends(
+					friendships
+						.filter((item) => item.status === "accepted" && item.requester && item.addressee)
+						.map((item) => (item.requester.id === me.id ? item.addressee : item.requester)),
+				);
+				setFriendEvents(
+					going
+						.filter((item) => item.user && item.event)
+						.map((item) => ({ user: item.user, event: toEvent(item.event) })),
+				);
+			}
 
 			async function syncLocation() {
 				const enabled = await getUseMyLocation(true);
@@ -142,6 +152,10 @@ export default function MapScreen() {
 				}
 			}
 
+			loadFriends().catch(() => {
+				if (!cancelled) setFailed(true);
+			});
+
 			syncLocation().catch(() => {
 				if (!cancelled) setPosition(brussels);
 			});
@@ -149,6 +163,7 @@ export default function MapScreen() {
 			return () => {
 				cancelled = true;
 			};
+			// useCallback blijft: Expo Router docs, anders draait de effect elke render
 		}, []),
 	);
 

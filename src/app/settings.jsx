@@ -97,7 +97,8 @@ export default function SettingsScreen() {
 			if (savedLocation) {
 				const { status } = await Location.getForegroundPermissionsAsync();
 				locationAllowed = status === "granted";
-				if (!locationAllowed) {
+				// alleen uit als ze echt nee zeiden, nog ni gevraagd is geen nee
+				if (status === "denied") {
 					await setUseMyLocationPref(false);
 				}
 			}
