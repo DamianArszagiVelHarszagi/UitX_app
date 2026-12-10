@@ -28,7 +28,7 @@ export default function SwipeCard({ event, onSave }) {
 	const { width } = useWindowDimensions();
 	const offset = useSharedValue(0);
 	const arrowY = useSharedValue(0);
-	// Na zoveel px staat de kaart op haar max. Verder gaat ze niet, en pas dan telt de swipe.
+	// Na zoveel px staat de kaart op 12 graden. Verder gaat ze niet, en pas dan telt de swipe.
 	const limit = width * 0.35;
 
 	const pan = usePanGesture({
@@ -56,7 +56,7 @@ export default function SwipeCard({ event, onSave }) {
 
 	const cardStyle = useAnimatedStyle(() => {
 		"worklet";
-		const rotate = interpolate(offset.get(), [-limit, 0, limit], [-60, 0, 60], Extrapolation.CLAMP);
+		const rotate = interpolate(offset.get(), [0, limit], [0, 12], Extrapolation.CLAMP);
 		return { transform: [{ translateX: offset.get() }, { rotate: `${rotate}deg` }] };
 	});
 
