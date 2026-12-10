@@ -87,8 +87,14 @@ export default function AddFriendScreen() {
 		try {
 			await api(path, { method });
 		} catch (error) {
-			// Al gebeurd: het verzoek is al weg (404 bij verwijderen) of bestaat al (409).
-			if ((method === "DELETE" && error.status === 404) || error.status === 409) return;
+			if (method === "DELETE" && error.status === 404) return;
+			if (error.status === 409) {
+				// bestaat al, bv. de ander stuurde jou net een verzoek: de echte staat ophalen
+				api(`/users/${user.id}`)
+					.then((fresh) => setChanged((current) => ({ ...current, [user.id]: fresh?.relation ?? before })))
+					.catch(() => setChanged((current) => ({ ...current, [user.id]: before })));
+				return;
+			}
 			setChanged((current) => ({ ...current, [user.id]: before }));
 			Alert.alert("Dat lukte niet", "Probeer het later opnieuw.");
 		}
