@@ -8,20 +8,21 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-	const [loaded] = useFonts({
+	const [loaded, error] = useFonts({
 		"Poppins-Regular": require("@/assets/fonts/Poppins-Regular.ttf"),
 		"Poppins-Bold": require("@/assets/fonts/Poppins-Bold.ttf"),
 		"Reservation-Wide": require("@/assets/fonts/Reservation-Wide-Bold.ttf"),
 		"ClashDisplay-Variable": require("@/assets/fonts/ClashDisplay-Variable.ttf"),
 	});
 
+	// faalt een font, dan toch verder (met het standaard font), anders blijft de app op de splash hangen
 	useEffect(() => {
-		if (loaded) {
+		if (loaded || error) {
 			SplashScreen.hide();
 		}
-	}, [loaded]);
+	}, [loaded, error]);
 
-	if (!loaded) {
+	if (!loaded && !error) {
 		return null;
 	}
 
