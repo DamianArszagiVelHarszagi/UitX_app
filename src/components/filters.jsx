@@ -41,6 +41,11 @@ const categories = [
 	["festival", "Festival"],
 	["markt", "Markt"],
 	["workshop", "Workshop"],
+	["lezing", "Lezing"],
+	["rondleiding", "Rondleiding"],
+	["feest", "Feest"],
+	["spel", "Spel"],
+	["sport", "Sport"],
 ];
 
 const dates = [
@@ -263,7 +268,8 @@ export default function Filters({ value, onChange }) {
 				onApply={apply}
 			>
 				{panel === "category" && (
-					<View>
+					// 13 categorieën: op een kleine gsm scrollen, net als Wanneer
+					<ScrollView style={{ maxHeight: height - 320 }}>
 						{categories.map(([key, label]) => {
 							const checked = chosenCategories.includes(key);
 							return (
@@ -283,7 +289,7 @@ export default function Filters({ value, onChange }) {
 								</Pressable>
 							);
 						})}
-					</View>
+					</ScrollView>
 				)}
 
 				{panel === "when" && (

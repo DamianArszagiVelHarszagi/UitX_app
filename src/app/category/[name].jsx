@@ -19,6 +19,11 @@ const titles = {
 	film: "Film",
 	workshop: "Workshop",
 	markt: "Markt",
+	lezing: "Lezing",
+	rondleiding: "Rondleiding",
+	feest: "Feest",
+	spel: "Spel",
+	sport: "Sport",
 };
 
 export default function CategoryScreen() {
