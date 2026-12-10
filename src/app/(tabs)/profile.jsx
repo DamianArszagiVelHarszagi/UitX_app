@@ -155,6 +155,8 @@ export default function ProfileScreen() {
 
 							<View style={styles.userInfo}>
 								<Text style={styles.userName}>{user.name}</Text>
+								{/* default city uit instellingen, daar staat nog vast Brussel (wordt nergens bewaard) */}
+								<Text style={styles.userCity}>Brussel</Text>
 							</View>
 						</View>
 
@@ -321,6 +323,11 @@ const styles = StyleSheet.create({
 		fontSize: 22,
 		fontFamily: "Reservation-Wide",
 		color: "#FFFFFF",
+	},
+	userCity: {
+		fontSize: 16,
+		fontFamily: "Poppins-Regular",
+		color: "#E0E0E5",
 	},
 	tabContainer: {
 		flexDirection: "row",
