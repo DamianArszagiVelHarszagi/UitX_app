@@ -28,7 +28,11 @@ export async function clearToken() {
 }
 
 export async function api(path, { method = "GET", body } = {}) {
+	// zonder timeout blijft fetch hangen als de server ni bereikbaar is (bv. uitloggen offline)
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), 10000);
 	const response = await fetch(`${API_URL}${path}`, {
+		signal: controller.signal,
 		method,
 		headers: {
 			Accept: "application/json",
@@ -36,7 +40,7 @@ export async function api(path, { method = "GET", body } = {}) {
 			...(token && { Authorization: `Bearer ${token}` }),
 		},
 		body: body && JSON.stringify(body),
-	});
+	}).finally(() => clearTimeout(timer));
 	const data = await response.json().catch(() => null);
 	if (response.status === 401 && token) {
 		await clearToken();
