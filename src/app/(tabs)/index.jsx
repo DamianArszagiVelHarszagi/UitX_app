@@ -37,6 +37,8 @@ export default function HomeScreen() {
 	const [feedKey, setFeedKey] = useState(0);
 	// Welke pagina we daarna laden, en of dat al bezig is.
 	const pages = useRef({ nextPage: 1, lastPage: 1, loading: false });
+	// Onderaan de feed: null (laden), "failed" of "done" (geen pagina's meer).
+	const [end, setEnd] = useState(null);
 	// Melding bovenaan: "saved", "failed" of null.
 	const [toast, setToast] = useState(null);
 
@@ -46,6 +48,7 @@ export default function HomeScreen() {
 			.then((result) => {
 				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false };
 				setEvents(result.list);
+				setEnd(result.nextPage > result.lastPage ? "done" : null);
 			})
 			.catch(() => setFailed(true));
 	}, []);
@@ -54,13 +57,16 @@ export default function HomeScreen() {
 		const { nextPage, lastPage, loading } = pages.current;
 		if (loading || nextPage > lastPage) return;
 		pages.current.loading = true;
+		setEnd(null);
 		loadPages(nextPage)
 			.then((result) => {
 				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false };
 				setEvents((list) => [...list, ...result.list.filter((event) => !list.some((item) => item.id === event.id))]);
+				setEnd(result.nextPage > result.lastPage ? "done" : null);
 			})
 			.catch(() => {
 				pages.current.loading = false;
+				setEnd("failed");
 			});
 	}
 
@@ -119,6 +125,28 @@ export default function HomeScreen() {
 		);
 	}
 
+	// De laatste pagina van de feed: laden, fout of alles gezien.
+	let footer = <ActivityIndicator size="large" color={colors.green} />;
+	if (end === "failed") {
+		footer = (
+			<EmptyState
+				title="Oeps, dat lukte niet"
+				text="We konden niet meer events laden."
+				actionLabel="Opnieuw proberen"
+				onAction={loadMore}
+			/>
+		);
+	} else if (end === "done") {
+		footer = (
+			<EmptyState
+				title="Je hebt alles gezien"
+				text="Kom later terug voor nieuwe events."
+				actionLabel="Ontdek meer"
+				onAction={() => router.push("/browse")}
+			/>
+		);
+	}
+
 	return (
 		<View style={styles.screen}>
 			<SafeAreaView style={styles.fill} edges={["top"]}>
@@ -126,7 +154,7 @@ export default function HomeScreen() {
 					<View style={styles.message}>{message}</View>
 				) : (
 					<Animated.View style={styles.fill} entering={FadeIn.duration(300)}>
-						<EventFeed key={feedKey} events={events} onSave={handleSave} onEnd={loadMore} />
+						<EventFeed key={feedKey} events={events} onSave={handleSave} onEnd={loadMore} footer={footer} />
 					</Animated.View>
 				)}
 			</SafeAreaView>
