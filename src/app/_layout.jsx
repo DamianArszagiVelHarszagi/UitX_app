@@ -1,4 +1,9 @@
 import { AuthProvider, useAuth } from "@/lib/auth";
+import {
+	enableEventNotifications,
+	getEventNotificationsPref,
+	hasNotificationPermission,
+} from "@/lib/notifications";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -40,6 +45,21 @@ function Routes() {
 			SplashScreen.hide();
 		}
 	}, [loading]);
+
+	// bij uitloggen wist de backend de push-token, dus na inloggen opnieuw sturen als meldingen aan staan
+	// alleen met toestemming, anders komt er plots een vraag om meldingen
+	useEffect(() => {
+		if (!token) return;
+
+		async function sendPushToken() {
+			const notificationsOn = await getEventNotificationsPref();
+			if (notificationsOn && (await hasNotificationPermission())) {
+				await enableEventNotifications();
+			}
+		}
+
+		sendPushToken().catch(() => null);
+	}, [token]);
 
 	if (loading) {
 		return null;
