@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const brussels = { latitude: 50.8503, longitude: 4.3517 };
 const zoom = { latitudeDelta: 0.03, longitudeDelta: 0.03 };
@@ -64,6 +65,7 @@ function timeText(event) {
 export default function MapScreen() {
 	const router = useRouter();
 	const mapRef = useRef(null);
+	const insets = useSafeAreaInsets();
 	// undefined = nog aan het lezen, null = geen standaardstad
 	const [city, setCity] = useState(undefined);
 	const [events, setEvents] = useState([]);
@@ -183,6 +185,8 @@ export default function MapScreen() {
 	const shown = (friend ? eventsOfFriend : events).filter(hasPlace);
 	const selectedEvent = shown.find((event) => event.id === selected);
 	const located = position !== brussels;
+	// zelfde hoogte als de navbar echt heeft (nav.jsx), op android met 3 knoppen is die hoger dan navHeight
+	const navSpace = Math.max(navHeight, insets.bottom + 61);
 
 	// De pin komt in het bovenste deel van de kaart, boven de event-kaart.
 	function moveTo(place) {
@@ -209,7 +213,7 @@ export default function MapScreen() {
 		if (places.length === 1) moveTo(places[0]);
 		if (places.length > 1) {
 			mapRef.current?.fitToCoordinates(places, {
-				edgePadding: { top: 100, right: 60, bottom: navHeight + 170, left: 60 },
+				edgePadding: { top: 100, right: 60, bottom: navSpace + 170, left: 60 },
 				animated: true,
 			});
 		}
@@ -279,7 +283,7 @@ export default function MapScreen() {
 					</Animated.View>
 				)}
 
-				<View style={[styles.bottom, { bottom: navHeight + 20 }]}>
+				<View style={[styles.bottom, { bottom: navSpace + 20 }]}>
 					{selectedEvent && (
 						<Animated.View entering={FadeInDown.duration(250)} exiting={FadeOutDown.duration(200)}>
 							<Pressable style={styles.card} onPress={() => pickEvent(selectedEvent)}>
