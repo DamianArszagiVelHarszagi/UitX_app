@@ -25,8 +25,11 @@ export default function SwipeCard({ event, onSave }) {
 	const offset = useSharedValue(0);
 	// Na zoveel px staat de kaart op 12 graden. Verder gaat ze niet, en pas dan telt de swipe.
 	const limit = width * 0.35;
+	const saved = event.myStatus === "saved";
 
 	const pan = usePanGesture({
+		// al bewaard: kaart blijft stil, anders schuift ze weg onder de marker
+		enabled: !saved,
 		// Pas na 12 px naar rechts is het een swipe. Eerst 12 px op of neer: de swipe faalt en de feed scrolt.
 		activeOffsetX: 12,
 		failOffsetY: [-12, 12],
@@ -57,7 +60,6 @@ export default function SwipeCard({ event, onSave }) {
 		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
 	});
 
-	const saved = event.myStatus === "saved";
 	const place = [event.place, event.city].filter(Boolean).join(", ");
 	const friends = event.friendsGoing.slice(0, 3);
 	// "concert" -> "Concert"
@@ -100,13 +102,6 @@ export default function SwipeCard({ event, onSave }) {
 								transition={300}
 							/>
 							{category ? <Tag label={category} style={styles.tag} /> : null}
-							{/* Rechtsboven, want linksboven is voor het AI-label. */}
-							{saved ? (
-								<View style={[styles.badge, styles.saved]}>
-									<Ionicons name="heart" size={18} color={colors.white} />
-									<Text style={[styles.badgeText, styles.savedText]}>Bewaard</Text>
-								</View>
-							) : null}
 						</View>
 						<View style={styles.info}>
 							<Text style={styles.title} numberOfLines={2}>{event.title}</Text>
@@ -133,15 +128,26 @@ export default function SwipeCard({ event, onSave }) {
 					</Pressable>
 				</Animated.View>
 			</GestureDetector>
-			{/* De badge staat rechtsboven en draait niet mee. Al bewaard: dan staat de marker er al. */}
-			{saved ? null : (
-				<View style={styles.badges}>
+			{/* Rechtsboven (linksboven is voor het AI-label van publiq), buiten de kaart: draait niet mee. */}
+			{/* "Bewaard" moet hier ook staan en nie in de kaart: na de swipe staat de kaart nog scheef */}
+			{/* en half uit beeld als de state binnenkomt, dan kwam de marker van rechts terug ingeschoven. */}
+			<View
+				style={styles.badges}
+				importantForAccessibility="no-hide-descendants"
+				accessibilityElementsHidden
+			>
+				{saved ? (
+					<View style={[styles.badge, styles.saved]}>
+						<Ionicons name="heart" size={18} color={colors.white} />
+						<Text style={[styles.badgeText, styles.savedText]}>Bewaard</Text>
+					</View>
+				) : (
 					<Animated.View style={[styles.badge, saveStyle]}>
 						<Ionicons name="heart" size={20} color={colors.white} />
 						<Text style={styles.badgeText}>Bewaren</Text>
 					</Animated.View>
-				</View>
-			)}
+				)}
+			</View>
 		</View>
 	);
 }
@@ -195,9 +201,6 @@ const styles = StyleSheet.create({
 		color: colors.white,
 	},
 	saved: {
-		position: "absolute",
-		top: 16,
-		right: 16,
 		height: 38,
 		paddingHorizontal: 14,
 	},
