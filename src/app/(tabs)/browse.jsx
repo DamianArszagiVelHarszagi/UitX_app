@@ -94,30 +94,22 @@ export default function BrowseScreen() {
 	const [jury, setJury] = useState([]);
 	// Per categorie de events van de eerste pagina, bv. { concert: [...], film: [...] }.
 	const [rows, setRows] = useState({});
-	// saved = hartjes die je hier aanklikt, myEvents = { id: "saved" of "going" } uit /me/events
+	// hartjes: { id: true/false }, uit /me/events en wat je hier aanklikt
 	const [saved, setSaved] = useState({});
-	const [myEvents, setMyEvents] = useState(null);
 
-	// bij elke focus /me/events opnieuw halen, anders staat het hartje nog uit als je in detail of op home bewaard hebt
+	// bij elke focus /me/events opnieuw, anders staat het hartje nog uit als je in detail of op home bewaard hebt
+	// 1 request ipv alle rijen opnieuw laden (da zijn er 15, dan zit ge snel aan de 429)
 	// useCallback moet hier wel (expo router docs)
 	useFocusEffect(
 		useCallback(() => {
 			api("/me/events")
-				.then((list) => {
-					// going wint van saved, zelfde als my_status in de backend
-					const statuses = list.map((row) => [row.event_id, row.is_going ? "going" : "saved"]);
-					setMyEvents(Object.fromEntries(statuses));
-					setSaved({});
-				})
+				.then((list) => setSaved(Object.fromEntries(list.map((row) => [row.event_id, row.is_saved]))))
 				.catch(() => {});
 		}, []),
 	);
 
-	// eerst wat je hier klikte, dan /me/events, en zolang da nog laadt my_status van de lijst
 	function isSaved(event) {
-		if (event.id in saved) return saved[event.id];
-		if (myEvents) return myEvents[event.id] === "saved";
-		return event.myStatus === "saved";
+		return saved[event.id] ?? false;
 	}
 
 	useEffect(() => {

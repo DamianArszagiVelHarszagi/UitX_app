@@ -47,30 +47,21 @@ export default function CategoryScreen() {
 	const [result, setResult] = useState(emptyResult);
 	const loadingMore = useRef(false);
 	const [reload, setReload] = useState(0);
-	// saved = hartjes die je hier aanklikt, myEvents = { id: "saved" of "going" } uit /me/events
+	// hartjes: { id: true/false }, uit /me/events en wat je hier aanklikt
 	const [saved, setSaved] = useState({});
-	const [myEvents, setMyEvents] = useState(null);
 
 	// zelfde als in browse: bij focus enkel /me/events opnieuw, zo blijven de pagina's die al geladen zijn gewoon staan
 	// useCallback moet hier wel (expo router docs)
 	useFocusEffect(
 		useCallback(() => {
 			api("/me/events")
-				.then((list) => {
-					// going wint van saved, zelfde als my_status in de backend
-					const statuses = list.map((row) => [row.event_id, row.is_going ? "going" : "saved"]);
-					setMyEvents(Object.fromEntries(statuses));
-					setSaved({});
-				})
+				.then((list) => setSaved(Object.fromEntries(list.map((row) => [row.event_id, row.is_saved]))))
 				.catch(() => {});
 		}, []),
 	);
 
-	// eerst wat je hier klikte, dan /me/events, en zolang da nog laadt my_status van de lijst
 	function isSaved(event) {
-		if (event.id in saved) return saved[event.id];
-		if (myEvents) return myEvents[event.id] === "saved";
-		return event.myStatus === "saved";
+		return saved[event.id] ?? false;
 	}
 
 	useEffect(() => {
