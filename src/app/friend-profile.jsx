@@ -33,14 +33,12 @@ export default function FriendProfileScreen() {
 					}),
 				]);
 				setUser(person);
-				setEvents(
-					rows === null
-						? null
-						: rows
-								.filter((row) => row.event)
-								.map((row) => toEvent(row.event))
-								.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? "")),
-				);
+				if (rows === null) {
+					setEvents(null);
+				} else {
+					const list = rows.filter((row) => row.event).map((row) => toEvent(row.event));
+					setEvents(list.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? "")));
+				}
 				// Verse data van de backend: de hartjes van vorige keer vergeten.
 				setSaved({});
 				setFailed(false);
