@@ -11,7 +11,7 @@ import { navHeight } from "./nav";
 const arrowBottom = navHeight + 12 + 16 + 21 + 10;
 
 // Verticale feed met één kaart per pagina.
-export default function EventFeed({ events, onSave, onEnd }) {
+export default function EventFeed({ events, onSave, onEnd, footer }) {
 	const [pageHeight, setPageHeight] = useState(0);
 
 	return (
@@ -26,6 +26,7 @@ export default function EventFeed({ events, onSave, onEnd }) {
 					windowSize={3}
 					onEndReached={onEnd}
 					onEndReachedThreshold={2}
+					ListFooterComponent={<View style={[styles.page, styles.footer, { height: pageHeight }]}>{footer}</View>}
 					renderItem={({ item }) => (
 						<View style={[styles.page, { height: pageHeight }]}>
 							<SwipeCard event={item} onSave={() => onSave(item)} />
@@ -54,6 +55,10 @@ const styles = StyleSheet.create({
 		paddingBottom: navHeight + 12,
 		paddingHorizontal: 18,
 		alignItems: "center",
+	},
+	footer: {
+		justifyContent: "center",
+		alignItems: "stretch",
 	},
 	arrow: {
 		position: "absolute",
