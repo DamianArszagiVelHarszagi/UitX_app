@@ -40,7 +40,7 @@ function getProjectId() {
 // Daarom laden we expo-notifications alleen in een development build.
 async function loadNotificationsModule() {
 	if (isRunningInExpoGo()) return null;
-	return await import("expo-notifications");
+	return import("expo-notifications");
 }
 
 export async function hasNotificationPermission() {
