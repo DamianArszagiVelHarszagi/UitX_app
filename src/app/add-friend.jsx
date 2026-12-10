@@ -1,7 +1,20 @@
 import { Ionicons } from "@expo/vector-icons";
+import { CameraView, useCameraPermissions } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	ActivityIndicator,
+	Alert,
+	Linking,
+	Pressable,
+	ScrollView,
+	Share,
+	StyleSheet,
+	Text,
+	TextInput,
+	View,
+} from "react-native";
+import QRCode from "react-native-qrcode-svg";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
@@ -21,6 +34,11 @@ function Pill({ label, onPress, outline }) {
 	);
 }
 
+// haalt "UITX-K4M7" uit een geplakt deelbericht of een qr, anders null
+function findCode(text) {
+	return text.toUpperCase().match(/\bUITX-[A-Z0-9]{4}\b/)?.[0] ?? null;
+}
+
 export default function AddFriendScreen() {
 	const [search, setSearch] = useState("");
 	// Het antwoord van de laatste zoekopdracht, met de zoektekst erbij.
@@ -31,8 +49,15 @@ export default function AddFriendScreen() {
 	const [refresh, setRefresh] = useState(0);
 	const [code, setCode] = useState(null);
 	const [codeFailed, setCodeFailed] = useState(false);
+	// null, "qr" (mijn qr tonen) of "scan" (camera open)
+	const [mode, setMode] = useState(null);
+	const [scanText, setScanText] = useState(null);
+	const [permission, requestPermission, getPermission] = useCameraPermissions();
+	// de camera roept onBarcodeScanned tig keer na elkaar op, zo verwerken we maar 1 scan
+	const busy = useRef(false);
 
-	const query = search.trim();
+	// wie het hele deelbericht plakt, zoekt gwn op de code
+	const query = findCode(search) ?? search.trim();
 	const searching = query.length >= 2;
 	// Het antwoord hoort bij de tekst die nu in het zoekveld staat.
 	const done = searching && result.query === query;
@@ -78,6 +103,51 @@ export default function AddFriendScreen() {
 			await Share.share({ message: `Voeg me toe op UitX met mijn code ${code}` });
 		} catch (error) {
 			Alert.alert(error.message);
+		}
+	}
+
+	// Bij elke druk opnieuw checken, misschien zette je de camera net aan in de instellingen.
+	async function startScan() {
+		setScanText(null);
+		setMode("scan");
+		const answer = await getPermission();
+		if (!answer.granted && answer.canAskAgain) requestPermission();
+	}
+
+	async function scanned({ data }) {
+		if (busy.current) return;
+		const scannedCode = findCode(data);
+		if (!scannedCode) {
+			setScanText("Dit is geen UitX-code. Scan de QR-code in de app van je vriend.");
+			return;
+		}
+		busy.current = true;
+		setMode(null);
+		const [title, text] = await addByCode(scannedCode);
+		Alert.alert(title, text);
+		busy.current = false;
+	}
+
+	// Zoekt wie die code heeft en stuurt meteen een verzoek. Geeft [titel, tekst] terug voor de melding.
+	async function addByCode(scannedCode) {
+		if (scannedCode === code) return ["Dat is je eigen code", "Scan de QR-code van een vriend."];
+		try {
+			const data = await api(`/users?search=${encodeURIComponent(scannedCode)}`);
+			const user = data?.data?.[0];
+			if (!user) return ["Code niet gevonden", `Niemand heeft de code ${scannedCode}.`];
+			const name = user.name || "Die persoon";
+			if (user.relation === "friend") return ["Al vrienden", `Jij en ${name} zijn al vrienden.`];
+			if (user.relation === "sent") return ["Verzoek al gestuurd", `${name} moet je verzoek nog aanvaarden.`];
+			if (user.relation === "incoming") {
+				// die persoon vroeg jou al, dus scannen = aanvaarden
+				await api(`/friends/${user.id}/accept`, { method: "POST" });
+				return ["Jullie zijn vrienden", `${name} had jou al een verzoek gestuurd. Jullie zijn nu vrienden.`];
+			}
+			await api(`/friends/${user.id}`, { method: "POST" });
+			return ["Verzoek gestuurd", `${name} krijgt je vriendschapsverzoek.`];
+		} catch (error) {
+			if (error.status === 409) return ["Verzoek al gestuurd", "Er is al een verzoek, of jullie zijn al vrienden."];
+			return ["Dat lukte niet", "Probeer het later opnieuw."];
 		}
 	}
 
@@ -132,11 +202,60 @@ export default function AddFriendScreen() {
 				{!searching && (
 					<Animated.View entering={FadeIn.duration(250)} style={styles.codeBox}>
 						<Text style={styles.codeLabel}>Jouw code</Text>
+						{code && mode === "qr" && (
+							<View style={styles.qrBox} accessible accessibilityLabel={`QR-code van jouw code ${code}`}>
+								<QRCode value={code} size={240} />
+							</View>
+						)}
 						{code && <Text style={styles.code}>{code}</Text>}
 						{!code && !codeFailed && <ActivityIndicator size="large" color="#1EFF00" />}
 						{!code && codeFailed && <Text style={styles.codeText}>Kan je code niet laden. Controleer je verbinding.</Text>}
-						<Text style={styles.codeText}>Deel je code zodat vrienden je kunnen vinden.</Text>
-						{code && <Button label="Deel je code" onPress={shareCode} style={styles.shareButton} />}
+						<Text style={styles.codeText}>Deel je code of laat vrienden je QR-code scannen.</Text>
+						<View style={styles.qrButtons}>
+							<Button
+								label="Mijn QR"
+								icon={<Ionicons name="qr-code" size={20} color="#FFFFFF" />}
+								onPress={() => setMode(mode === "qr" ? null : "qr")}
+								style={styles.qrButton}
+							/>
+							<Button
+								label="Scan QR"
+								icon={<Ionicons name="scan" size={20} color="#FFFFFF" />}
+								onPress={mode === "scan" ? () => setMode(null) : startScan}
+								style={styles.qrButton}
+							/>
+						</View>
+
+						{mode === "scan" && !permission && <ActivityIndicator size="large" color="#1EFF00" />}
+						{mode === "scan" && permission?.granted && (
+							<>
+								<View style={styles.camera}>
+									<CameraView
+										style={StyleSheet.absoluteFill}
+										facing="back"
+										barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+										onBarcodeScanned={scanned}
+									/>
+								</View>
+								<Text style={styles.codeText}>{scanText ?? "Richt je camera op de QR-code van een vriend."}</Text>
+							</>
+						)}
+						{mode === "scan" && permission && !permission.granted && permission.canAskAgain && (
+							<>
+								<Text style={styles.codeText}>UitX heeft je camera nodig om een QR-code te scannen.</Text>
+								<Button label="Camera toestaan" onPress={requestPermission} style={styles.shareButton} />
+							</>
+						)}
+						{mode === "scan" && permission && !permission.granted && !permission.canAskAgain && (
+							<>
+								<Text style={styles.codeText}>
+									Je gaf UitX geen toegang tot je camera. Zet de camera aan in de instellingen van je gsm.
+								</Text>
+								<Button label="Naar instellingen" onPress={() => Linking.openSettings()} style={styles.shareButton} />
+							</>
+						)}
+
+						{code && <Button label="Deel je code" variant="secondary" onPress={shareCode} style={styles.shareButton} />}
 					</Animated.View>
 				)}
 
@@ -158,9 +277,16 @@ export default function AddFriendScreen() {
 										accessibilityLabel={user.name}
 									>
 										<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
-										<Text style={styles.name} numberOfLines={1}>
-											{user.name}
-										</Text>
+										<View style={styles.nameBox}>
+											<Text style={styles.name} numberOfLines={1}>
+												{user.name}
+											</Text>
+											{status === "sent" && (
+												<Animated.Text entering={FadeIn.duration(200)} style={styles.sentText}>
+													Verzoek verstuurd
+												</Animated.Text>
+											)}
+										</View>
 									</Pressable>
 									{/* Nieuwe key bij elke status: de knop komt zacht opnieuw binnen. */}
 									<Animated.View key={status} entering={FadeIn.duration(200)}>
@@ -275,6 +401,29 @@ const styles = StyleSheet.create({
 		alignSelf: "stretch",
 		marginTop: 8,
 	},
+	qrButton: {
+		flex: 1,
+		paddingHorizontal: 12,
+	},
+	qrButtons: {
+		flexDirection: "row",
+		alignSelf: "stretch",
+		gap: 8,
+		marginTop: 8,
+	},
+	// wit vlak rond de qr, anders scant het slecht op de donkere achtergrond
+	qrBox: {
+		padding: 16,
+		borderRadius: 15,
+		backgroundColor: "#FFFFFF",
+	},
+	camera: {
+		alignSelf: "stretch",
+		aspectRatio: 1,
+		borderRadius: 15,
+		overflow: "hidden",
+		backgroundColor: "#000000",
+	},
 	loading: {
 		marginTop: 20,
 	},
@@ -289,13 +438,20 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		alignItems: "center",
 	},
-	name: {
+	nameBox: {
 		flex: 1,
 		marginLeft: 19,
 		marginRight: 8,
+	},
+	name: {
 		color: "#FFFFFF",
 		fontFamily: "Reservation-Wide",
 		fontSize: 18,
+	},
+	sentText: {
+		color: "#1EFF00",
+		fontFamily: "Poppins-Regular",
+		fontSize: 14,
 	},
 	pills: {
 		flexDirection: "row",
