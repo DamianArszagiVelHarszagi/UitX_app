@@ -67,12 +67,6 @@ export default function SwipeCard({ event, onSave }) {
 		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
 	});
 
-	// De hints verdwijnen zacht zodra je begint te swipen.
-	const hintStyle = useAnimatedStyle(() => {
-		"worklet";
-		return { opacity: interpolate(Math.abs(offset.get()), [0, limit / 2], [1, 0], Extrapolation.CLAMP) };
-	});
-
 	const arrowStyle = useAnimatedStyle(() => {
 		"worklet";
 		return { transform: [{ translateY: arrowY.get() }] };
@@ -90,62 +84,58 @@ export default function SwipeCard({ event, onSave }) {
 					accessibilityActions={[{ name: "save", label: "Bewaren" }]}
 					onAccessibilityAction={onSave}
 				>
-					{/* De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px. */}
-					<View style={styles.photoBox}>
-						<Image
-							source={photoUrl(event.photo, 1080, 1920)}
-							style={styles.photo}
-							contentFit="cover"
-							transition={300}
-						/>
-						{/* "concert" -> "Concert" */}
-						{event.category ? <Tag label={event.category[0].toUpperCase() + event.category.slice(1)} style={styles.tag} /> : null}
-						{/* Rechtsboven, want linksboven is voor het AI-label. */}
-						{saved ? (
-							<View style={[styles.badge, styles.saved]}>
-								<Ionicons name="heart" size={18} color={colors.white} />
-								<Text style={[styles.badgeText, styles.savedText]}>Bewaard</Text>
-							</View>
-						) : null}
-						{/* Hints: links swipen = bewaren, rechts swipen = ik ga. */}
-						<Animated.View style={[styles.hint, styles.hintLeft, hintStyle]}>
-							<Ionicons name="chevron-back" size={20} color={colors.white} />
-						</Animated.View>
-						<Animated.View style={[styles.hint, styles.hintRight, hintStyle]}>
-							<Ionicons name="chevron-forward" size={20} color={colors.white} />
-						</Animated.View>
-					</View>
-					<View style={styles.info}>
-						<Text style={styles.title} numberOfLines={2}>{event.title}</Text>
-						<View style={styles.row}>
-							<View style={styles.chips}>
-								{event.dateText ? <Chip label={event.dateText} style={styles.chip} /> : null}
-								{event.startTime ? <Chip label={event.startTime} style={styles.chip} /> : null}
-								{place ? <Chip label={place} style={styles.chip} /> : null}
-							</View>
-							{friends.length > 0 ? (
-								<AvatarStack
-									uris={friends.map((friend) => friend.avatar)}
-									names={friends.map((friend) => friend.name)}
-									size={56}
-								/>
+					{/* Tik op de kaart = detail. Begint de swipe, dan annuleert gesture-handler de tik. */}
+					<Pressable style={styles.fill} onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}>
+						{/* De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px. */}
+						<View style={styles.photoBox}>
+							<Image
+								source={photoUrl(event.photo, 1080, 1920)}
+								style={styles.photo}
+								contentFit="cover"
+								transition={300}
+							/>
+							{/* "concert" -> "Concert" */}
+							{event.category ? <Tag label={event.category[0].toUpperCase() + event.category.slice(1)} style={styles.tag} /> : null}
+							{/* Rechtsboven, want linksboven is voor het AI-label. */}
+							{saved ? (
+								<View style={[styles.badge, styles.saved]}>
+									<Ionicons name="heart" size={18} color={colors.white} />
+									<Text style={[styles.badgeText, styles.savedText]}>Bewaard</Text>
+								</View>
 							) : null}
 						</View>
-						<Pressable
-							style={styles.arrow}
-							hitSlop={12}
-							accessibilityLabel="Meer info"
-							onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
-						>
-							<Animated.View style={arrowStyle}>
-								<Ionicons name="chevron-up" size={18} color={colors.white} style={styles.arrowTop} />
-								<Ionicons name="chevron-up" size={18} color={colors.white} />
-							</Animated.View>
-						</Pressable>
-						{event.organizer ? (
-							<Text style={styles.organizer} numberOfLines={1}>Door {event.organizer}</Text>
-						) : null}
-					</View>
+						<View style={styles.info}>
+							<Text style={styles.title} numberOfLines={2}>{event.title}</Text>
+							<View style={styles.row}>
+								<View style={styles.chips}>
+									{event.dateText ? <Chip label={event.dateText} style={styles.chip} /> : null}
+									{event.startTime ? <Chip label={event.startTime} style={styles.chip} /> : null}
+									{place ? <Chip label={place} style={styles.chip} /> : null}
+								</View>
+								{friends.length > 0 ? (
+									<AvatarStack
+										uris={friends.map((friend) => friend.avatar)}
+										names={friends.map((friend) => friend.name)}
+										size={56}
+									/>
+								) : null}
+							</View>
+							<Pressable
+								style={styles.arrow}
+								hitSlop={12}
+								accessibilityLabel="Meer info"
+								onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
+							>
+								<Animated.View style={arrowStyle}>
+									<Ionicons name="chevron-up" size={18} color={colors.white} style={styles.arrowTop} />
+									<Ionicons name="chevron-up" size={18} color={colors.white} />
+								</Animated.View>
+							</Pressable>
+							{event.organizer ? (
+								<Text style={styles.organizer} numberOfLines={1}>Door {event.organizer}</Text>
+							) : null}
+						</View>
+					</Pressable>
 				</Animated.View>
 			</GestureDetector>
 			{/* De badge staat rechtsboven en draait niet mee. Al bewaard: dan staat de marker er al. */}
@@ -173,6 +163,9 @@ const styles = StyleSheet.create({
 		borderRadius: 12,
 		overflow: "hidden",
 	},
+	fill: {
+		flex: 1,
+	},
 	photoBox: {
 		flex: 1,
 	},
@@ -184,24 +177,6 @@ const styles = StyleSheet.create({
 		position: "absolute",
 		left: 24,
 		bottom: 22,
-	},
-	hint: {
-		position: "absolute",
-		top: "50%",
-		marginTop: -18,
-		width: 36,
-		height: 36,
-		borderRadius: 18,
-		backgroundColor: "rgba(0, 0, 0, 0.35)",
-		alignItems: "center",
-		justifyContent: "center",
-		pointerEvents: "none",
-	},
-	hintLeft: {
-		left: 12,
-	},
-	hintRight: {
-		right: 12,
 	},
 	badges: {
 		position: "absolute",
