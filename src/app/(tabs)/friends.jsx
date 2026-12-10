@@ -40,14 +40,12 @@ export default function FriendsScreen() {
 	useFocusEffect(
 		useCallback(() => {
 			async function load() {
-				const [me, all, rows] = await Promise.all([api("/me"), api("/friends"), api("/friends/events")]);
-				const links = all.filter((f) => f.requester && f.addressee);
-				setRequests(links.filter((f) => f.status === "pending" && f.addressee.id === me.id).map((f) => f.requester));
-				setFriends(
-					links
-						.filter((f) => f.status === "accepted")
-						.map((f) => (f.requester.id === me.id ? f.addressee : f.requester)),
-				);
+				const [me, friendships, rows] = await Promise.all([api("/me"), api("/friends"), api("/friends/events")]);
+				const links = friendships.filter((link) => link.requester && link.addressee);
+				const incoming = links.filter((link) => link.status === "pending" && link.addressee.id === me.id);
+				const accepted = links.filter((link) => link.status === "accepted");
+				setRequests(incoming.map((link) => link.requester));
+				setFriends(accepted.map((link) => (link.requester.id === me.id ? link.addressee : link.requester)));
 
 				// Eén event per rij, met alle vrienden die ernaartoe gaan.
 				const events = {};
