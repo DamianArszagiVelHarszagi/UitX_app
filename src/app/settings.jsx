@@ -1,8 +1,13 @@
 import SmallHeader from "@/components/smallheader";
+import { BottomPanel } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
+	cities,
+	communes,
+	getDefaultCity,
 	getUseMyLocation,
+	setDefaultCityPref,
 	setUseMyLocationPref,
 } from "@/lib/location-pref";
 import {
@@ -22,8 +27,10 @@ import {
 	ScrollView,
 	StyleSheet,
 	Text,
+	TextInput,
 	TouchableOpacity,
 	View,
+	useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -56,15 +63,21 @@ export default function SettingsScreen() {
 	const [updatingNotifications, setUpdatingNotifications] = useState(false);
 	const [useLocation, setUseLocation] = useState(true);
 	const [updatingLocation, setUpdatingLocation] = useState(false);
+	const [city, setCity] = useState(null);
+	const [cityPanel, setCityPanel] = useState(false);
+	const [search, setSearch] = useState("");
+	const { height } = useWindowDimensions();
 
 	useEffect(() => {
 		let active = true;
 
 		async function loadPrefs() {
-			const [savedLocation, savedNotifications] = await Promise.all([
+			const [savedLocation, savedNotifications, savedCity] = await Promise.all([
 				getUseMyLocation(true),
 				getEventNotificationsPref(true),
+				getDefaultCity(),
 			]);
+			if (active) setCity(savedCity);
 
 			let locationAllowed = savedLocation;
 			if (savedLocation) {
@@ -162,6 +175,36 @@ export default function SettingsScreen() {
 		}
 	}
 
+	async function chooseCity(place) {
+		setCity(place);
+		setCityPanel(false);
+		setSearch("");
+		await setDefaultCityPref(place?.name);
+	}
+
+	// "brus" toont alle 19 gemeenten, ook al staat brussel ni in hun naam
+	const query = search.trim().toLowerCase();
+	const shownCities = cities.filter((place) => place.name.toLowerCase().includes(query));
+	const shownCommunes = "brussel".includes(query)
+		? communes
+		: communes.filter((place) => place.name.toLowerCase().includes(query));
+
+	function cityOption(place) {
+		const chosen = city?.name === place.name;
+		return (
+			<TouchableOpacity
+				key={place.name}
+				style={styles.cityOption}
+				onPress={() => chooseCity(place)}
+				accessibilityRole="radio"
+				accessibilityState={{ checked: chosen }}
+			>
+				<Text style={[styles.rowTitle, chosen && styles.cityChosen]}>{place.name}</Text>
+				{chosen && <Ionicons name="checkmark" size={22} color="#1EFF00" />}
+			</TouchableOpacity>
+		);
+	}
+
 	async function handleLogout() {
 		// De backend wist de token en het push-token. Lukt dat niet, dan loggen we toch uit.
 		await api("/logout", { method: "POST" }).catch(() => null);
@@ -209,16 +252,49 @@ export default function SettingsScreen() {
 							disabled={updatingLocation}
 						/>
 					</View>
-					{/* Er is nog maar één stad, dus geen keuzelijst. */}
-					<View style={[styles.row, styles.cityRow]}>
+					<TouchableOpacity
+						style={[styles.row, styles.cityRow]}
+						onPress={() => setCityPanel(true)}
+						accessibilityRole="button"
+					>
 						<Text style={styles.rowTitle}>Standaardstad</Text>
 						<View style={styles.cityValueRow}>
-							<Text style={styles.cityValue}>Brussel</Text>
+							<Text style={styles.cityValue}>{city?.name ?? "Kies een stad"}</Text>
 							<Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
 						</View>
-					</View>
+					</TouchableOpacity>
 				</View>
 			</ScrollView>
+
+			<BottomPanel
+				visible={cityPanel}
+				title="Standaardstad"
+				onClose={() => setCityPanel(false)}
+				clearLabel="Geen stad"
+				onClear={() => chooseCity(null)}
+				applyLabel="Klaar"
+				onApply={() => setCityPanel(false)}
+			>
+				<View style={styles.search}>
+					<Ionicons name="search" size={18} color="#1EFF00" />
+					<TextInput
+						value={search}
+						onChangeText={setSearch}
+						placeholder="Zoek een stad of gemeente"
+						placeholderTextColor="#8E8E93"
+						style={styles.searchInput}
+					/>
+				</View>
+				<ScrollView style={{ maxHeight: height - 400 }} keyboardShouldPersistTaps="handled">
+					{shownCities.length > 0 && <Text style={styles.cityGroup}>Steden</Text>}
+					{shownCities.map(cityOption)}
+					{shownCommunes.length > 0 && <Text style={styles.cityGroup}>Brussel</Text>}
+					{shownCommunes.map(cityOption)}
+					{shownCities.length === 0 && shownCommunes.length === 0 && (
+						<Text style={styles.rowSubtitle}>Geen stad gevonden</Text>
+					)}
+				</ScrollView>
+			</BottomPanel>
 
 			<View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }] }>
 				<TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.85}>
@@ -318,6 +394,42 @@ const styles = StyleSheet.create({
 		fontFamily: "Poppins-Regular",
 		fontSize: 14,
 		color: "#FFFFFF",
+	},
+	search: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 8,
+		height: 44,
+		paddingHorizontal: 14,
+		borderRadius: 22,
+		borderWidth: 1,
+		borderColor: "#1EFF00",
+		backgroundColor: "#FFFFFF",
+	},
+	searchInput: {
+		flex: 1,
+		height: 44,
+		padding: 0,
+		fontFamily: "Poppins-Regular",
+		fontSize: 16,
+		color: "#1A1A1A",
+	},
+	cityGroup: {
+		fontFamily: "Reservation-Wide",
+		fontSize: 16,
+		color: "#FFFFFF",
+		marginTop: 12,
+		marginBottom: 4,
+	},
+	cityOption: {
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "space-between",
+		minHeight: 44,
+	},
+	cityChosen: {
+		fontFamily: "Poppins-Bold",
+		color: "#1EFF00",
 	},
 	bottomBar: {
 		position: "absolute",
