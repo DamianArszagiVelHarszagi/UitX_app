@@ -147,33 +147,20 @@ export default function AddFriendScreen() {
 						const status = changed[user.id] ?? user.relation ?? "none";
 						return (
 							<Animated.View key={user.id} entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(250)}>
-								{/* Alleen een vriend opent het profiel. */}
-								<Pressable
-									style={styles.row}
-									onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
-									disabled={status !== "friend"}
-									accessibilityRole="button"
-									accessibilityLabel={user.name}
-								>
-									<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
-									<View style={styles.rowText}>
+								<View style={styles.row}>
+									{/* Alleen een vriend opent het profiel. De knoppen staan hier buiten, een knop in een knop werkt slecht met een schermlezer. */}
+									<Pressable
+										style={styles.main}
+										onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
+										disabled={status !== "friend"}
+										accessibilityRole={status === "friend" ? "button" : undefined}
+										accessibilityLabel={user.name}
+									>
+										<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
 										<Text style={styles.name} numberOfLines={1}>
 											{user.name}
 										</Text>
-										{status === "incoming" && (
-											<Animated.View entering={FadeIn.duration(200)} style={styles.pills}>
-												<Pill
-													label="Accepteren"
-													onPress={() => change(user, status, "friend", `/friends/${user.id}/accept`, "POST")}
-												/>
-												<Pill
-													label="Weigeren"
-													outline
-													onPress={() => change(user, status, "none", `/friends/${user.id}`, "DELETE")}
-												/>
-											</Animated.View>
-										)}
-									</View>
+									</Pressable>
 									{/* Nieuwe key bij elke status: de knop komt zacht opnieuw binnen. */}
 									<Animated.View key={status} entering={FadeIn.duration(200)}>
 										{status === "none" && (
@@ -188,7 +175,20 @@ export default function AddFriendScreen() {
 										)}
 										{status === "friend" && <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />}
 									</Animated.View>
-								</Pressable>
+								</View>
+								{status === "incoming" && (
+									<Animated.View entering={FadeIn.duration(200)} style={styles.pills}>
+										<Pill
+											label="Accepteren"
+											onPress={() => change(user, status, "friend", `/friends/${user.id}/accept`, "POST")}
+										/>
+										<Pill
+											label="Weigeren"
+											outline
+											onPress={() => change(user, status, "none", `/friends/${user.id}`, "DELETE")}
+										/>
+									</Animated.View>
+								)}
 							</Animated.View>
 						);
 					})}
@@ -283,12 +283,15 @@ const styles = StyleSheet.create({
 		paddingVertical: 10,
 		paddingRight: 6,
 	},
-	rowText: {
+	main: {
+		flex: 1,
+		flexDirection: "row",
+		alignItems: "center",
+	},
+	name: {
 		flex: 1,
 		marginLeft: 19,
 		marginRight: 8,
-	},
-	name: {
 		color: "#FFFFFF",
 		fontFamily: "Reservation-Wide",
 		fontSize: 18,
@@ -296,7 +299,8 @@ const styles = StyleSheet.create({
 	pills: {
 		flexDirection: "row",
 		gap: 8,
-		marginTop: 8,
+		marginLeft: 69,
+		marginBottom: 6,
 	},
 	pill: {
 		height: 32,
