@@ -37,7 +37,7 @@ function Switch({ value, onChange, disabled = false }) {
 	return (
 		<TouchableOpacity
 			style={[styles.switch, value && styles.switchOn]}
-			onPress={() => !disabled && onChange(!value)}
+			onPress={() => onChange(!value)}
 			activeOpacity={0.8}
 			disabled={disabled}
 			accessibilityRole="switch"
@@ -97,7 +97,6 @@ export default function SettingsScreen() {
 	}, []);
 
 	async function handleToggleNotifications(nextValue) {
-		if (updatingNotifications) return;
 		const previous = notifications;
 		setUpdatingNotifications(true);
 
@@ -131,8 +130,6 @@ export default function SettingsScreen() {
 	}
 
 	async function handleToggleLocation(nextValue) {
-		if (updatingLocation) return;
-
 		if (!nextValue) {
 			setUseLocation(false);
 			await setUseMyLocationPref(false);
