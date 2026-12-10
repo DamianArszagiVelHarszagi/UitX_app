@@ -87,7 +87,7 @@ export function Chip({ label, variant = "white", icon, style }) {
 }
 
 // Ronde foto. Zonder foto: paarse cirkel met de voorletter van name (publiq heeft geen foto's van gebruikers).
-function AvatarCircle({ uri, name, size, selected, style }) {
+export function AvatarCircle({ uri, name, size, selected, style }) {
 	const circle = [
 		styles.avatar,
 		{ width: size, height: size, borderRadius: size / 2 },
