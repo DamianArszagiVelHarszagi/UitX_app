@@ -167,10 +167,12 @@ export default function MapScreen() {
 		}, []),
 	);
 
-	const friendIds = friendEvents.map((item) => item.event.id);
-	const eventsOfFriend = friend
-		? friendEvents.filter((item) => item.user.id === friend.id).map((item) => item.event)
-		: [];
+	function eventsOf(person) {
+		return friendEvents.filter((item) => item.user.id === person.id).map((item) => item.event);
+	}
+
+	const friendEventIds = friendEvents.map((item) => item.event.id);
+	const eventsOfFriend = friend ? eventsOf(friend) : [];
 	const shown = (friend ? eventsOfFriend : events).filter(hasPlace);
 	const selectedEvent = shown.find((event) => event.id === selected);
 	const located = position !== brussels;
@@ -194,9 +196,7 @@ export default function MapScreen() {
 		setSelected(null);
 		if (!next) return;
 
-		const places = friendEvents
-			.filter((item) => item.user.id === next.id)
-			.map((item) => item.event)
+		const places = eventsOf(next)
 			.filter(hasPlace)
 			.map((event) => ({ latitude: event.latitude, longitude: event.longitude }));
 		if (places.length === 1) moveTo(places[0]);
@@ -235,7 +235,7 @@ export default function MapScreen() {
 							zIndex={selected === event.id ? 1 : 0}
 							onPress={() => pickEvent(event)}
 						>
-							<MapPin friend={friend || friendIds.includes(event.id)} grey={selected === event.id} />
+							<MapPin friend={friend || friendEventIds.includes(event.id)} grey={selected === event.id} />
 						</Marker>
 					))}
 				</MapView>

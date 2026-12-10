@@ -3,6 +3,7 @@ import * as SecureStore from "expo-secure-store";
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 const TOKEN_KEY = "token";
 
+// token staat ook in SecureStore (blijft na herstart) en in auth.jsx (voor de schermen), hier zodat api() ni elke keer securestore moet lezen
 let token = null;
 // auth.jsx vult dit in: bij een ongeldige token (401) gaat de app terug naar het loginscherm.
 let onLoggedOut = null;
