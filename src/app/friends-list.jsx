@@ -51,6 +51,8 @@ export default function FriendsListScreen() {
 			load()
 				.catch(() => setFailed(true))
 				.finally(() => setLoaded(true));
+			// reload staat er bewust in: nieuwe waarde = opnieuw laden
+			// eslint-disable-next-line react-hooks/exhaustive-deps
 		}, [reload]),
 	);
 
