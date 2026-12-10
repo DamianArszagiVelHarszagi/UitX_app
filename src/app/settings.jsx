@@ -78,7 +78,8 @@ export default function SettingsScreen() {
 
 			let notificationsAllowed = savedNotifications;
 			if (savedNotifications) {
-				notificationsAllowed = await hasNotificationPermission();
+				// fout = we weten het ni, dan blijft de schakelaar zoals hij was
+				notificationsAllowed = await hasNotificationPermission().catch(() => savedNotifications);
 				if (!notificationsAllowed) {
 					await setEventNotificationsPref(false);
 				}
