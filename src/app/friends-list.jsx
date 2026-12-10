@@ -6,7 +6,7 @@ import Animated, { FadeInDown, FadeOut, LinearTransition } from "react-native-re
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
-import { AvatarStack, Button, EmptyState } from "@/components/ui";
+import { AvatarCircle, Button, EmptyState } from "@/components/ui";
 
 // Rijen komen zacht binnen en schuiven zacht weg.
 function rowEntering(index) {
@@ -28,14 +28,12 @@ export default function FriendsListScreen() {
 	useFocusEffect(
 		useCallback(() => {
 			async function load() {
-				const [me, all, rows] = await Promise.all([api("/me"), api("/friends"), api("/friends/events")]);
-				const links = all.filter((f) => f.requester && f.addressee);
-				setRequests(links.filter((f) => f.status === "pending" && f.addressee.id === me.id).map((f) => f.requester));
-				setFriends(
-					links
-						.filter((f) => f.status === "accepted")
-						.map((f) => (f.requester.id === me.id ? f.addressee : f.requester)),
-				);
+				const [me, friendships, rows] = await Promise.all([api("/me"), api("/friends"), api("/friends/events")]);
+				const links = friendships.filter((link) => link.requester && link.addressee);
+				const incoming = links.filter((link) => link.status === "pending" && link.addressee.id === me.id);
+				const accepted = links.filter((link) => link.status === "accepted");
+				setRequests(incoming.map((link) => link.requester));
+				setFriends(accepted.map((link) => (link.requester.id === me.id ? link.addressee : link.requester)));
 
 				// Per vriend het eerste event waar hij naartoe gaat.
 				const plans = {};
@@ -133,8 +131,7 @@ export default function FriendsListScreen() {
 						layout={rowLayout}
 					>
 						<View style={styles.requestTop}>
-							{/* AvatarStack met 1 foto: voorletter zonder foto, geen naam eronder. */}
-							<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
+							<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
 							<View style={styles.rowText}>
 								<Text style={styles.name} numberOfLines={1}>
 									{user.name}
@@ -162,7 +159,7 @@ export default function FriendsListScreen() {
 							accessibilityRole="button"
 							accessibilityLabel={user.name}
 						>
-							<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
+							<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
 							<View style={styles.rowText}>
 								<Text style={styles.name} numberOfLines={1}>
 									{user.name}

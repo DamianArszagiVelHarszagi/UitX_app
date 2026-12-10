@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
 import SmallHeader from "@/components/smallheader";
 import { navHeight } from "@/components/nav";
-import { Avatar, AvatarStack, Button, EmptyState, Heart, Tag } from "@/components/ui";
+import { Avatar, AvatarCircle, AvatarStack, Button, EmptyState, Heart, Tag } from "@/components/ui";
 
 // Voornaam van een vriend. De naam kan leeg zijn.
 function firstName(user) {
@@ -40,14 +40,12 @@ export default function FriendsScreen() {
 	useFocusEffect(
 		useCallback(() => {
 			async function load() {
-				const [me, all, rows] = await Promise.all([api("/me"), api("/friends"), api("/friends/events")]);
-				const links = all.filter((f) => f.requester && f.addressee);
-				setRequests(links.filter((f) => f.status === "pending" && f.addressee.id === me.id).map((f) => f.requester));
-				setFriends(
-					links
-						.filter((f) => f.status === "accepted")
-						.map((f) => (f.requester.id === me.id ? f.addressee : f.requester)),
-				);
+				const [me, friendships, rows] = await Promise.all([api("/me"), api("/friends"), api("/friends/events")]);
+				const links = friendships.filter((link) => link.requester && link.addressee);
+				const incoming = links.filter((link) => link.status === "pending" && link.addressee.id === me.id);
+				const accepted = links.filter((link) => link.status === "accepted");
+				setRequests(incoming.map((link) => link.requester));
+				setFriends(accepted.map((link) => (link.requester.id === me.id ? link.addressee : link.requester)));
 
 				// Eén event per rij, met alle vrienden die ernaartoe gaan.
 				const events = {};
@@ -134,8 +132,7 @@ export default function FriendsScreen() {
 						layout={LinearTransition.duration(250)}
 					>
 						<View style={styles.requestTop}>
-							{/* AvatarStack met 1 foto: voorletter zonder foto, geen naam eronder. */}
-							<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
+							<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
 							<View style={styles.requestText}>
 								<Text style={styles.requestName} numberOfLines={1}>
 									{user.name}
@@ -194,29 +191,27 @@ export default function FriendsScreen() {
 				{plans.map(({ event, users }, index) => (
 					<Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(300)}>
 						{index > 0 && <View style={styles.line} />}
-						<Pressable
-							style={styles.plan}
-							onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
-							accessibilityRole="button"
-							accessibilityLabel={event.title}
-						>
-							<View style={styles.planTop}>
-								{event.category ? <Tag label={capitalize(event.category)} /> : <View />}
-								{/* Heart popt zelf al als het aan gaat. */}
-								<Heart
-									saved={isSaved(event)}
-									onPress={() => toggleSave(event)}
-									size={42}
+						<View style={styles.plan}>
+							{/* De hartknop staat naast de rij, niet erin: een knop in een knop werkt slecht met een schermlezer. */}
+							<Pressable
+								onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
+								accessibilityRole="button"
+								accessibilityLabel={event.title}
+							>
+								<View style={styles.planTop}>{event.category ? <Tag label={capitalize(event.category)} /> : <View />}</View>
+								<Text style={styles.planTitle}>{event.title}</Text>
+								<Text style={styles.planDate}>{[event.city, event.dateText].filter(Boolean).join(", ")}</Text>
+								<AvatarStack
+									uris={users.slice(0, 3).map((user) => user.avatar_url)}
+									names={users.slice(0, 3).map((user) => user.name)}
+									label={othersText(users)}
 								/>
+							</Pressable>
+							{/* Heart popt zelf al als het aan gaat. */}
+							<View style={styles.heart}>
+								<Heart saved={isSaved(event)} onPress={() => toggleSave(event)} size={42} />
 							</View>
-							<Text style={styles.planTitle}>{event.title}</Text>
-							<Text style={styles.planDate}>{[event.city, event.dateText].filter(Boolean).join(", ")}</Text>
-							<AvatarStack
-								uris={users.slice(0, 3).map((user) => user.avatar_url)}
-								names={users.slice(0, 3).map((user) => user.name)}
-								label={othersText(users)}
-							/>
-						</Pressable>
+						</View>
 					</Animated.View>
 				))}
 			</ScrollView>
@@ -312,9 +307,13 @@ const styles = StyleSheet.create({
 		paddingVertical: 24,
 	},
 	planTop: {
-		flexDirection: "row",
-		justifyContent: "space-between",
+		minHeight: 42,
 		alignItems: "flex-start",
+	},
+	heart: {
+		position: "absolute",
+		top: 24,
+		right: 16,
 	},
 	planTitle: {
 		color: "#FFFFFF",

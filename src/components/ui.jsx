@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import {
 	KeyboardAvoidingView,
 	Modal,
-	Platform,
 	Pressable,
 	StyleSheet,
 	Text,
@@ -75,19 +74,17 @@ export function Tag({ label, style }) {
 	);
 }
 
-// <Chip label="03/05/2026" /> wit vakje. variant="purple" voor paars. Optioneel icon.
-export function Chip({ label, variant = "white", icon, style }) {
-	const isPurple = variant === "purple";
+// <Chip label="03/05/2026" /> wit vakje.
+export function Chip({ label, style }) {
 	return (
-		<View style={[styles.chip, isPurple && styles.chipPurple, style]}>
-			{icon}
-			<Text style={[styles.chipLabel, isPurple && styles.whiteText]} numberOfLines={1}>{label}</Text>
+		<View style={[styles.chip, style]}>
+			<Text style={styles.chipLabel} numberOfLines={1}>{label}</Text>
 		</View>
 	);
 }
 
 // Ronde foto. Zonder foto: paarse cirkel met de voorletter van name (publiq heeft geen foto's van gebruikers).
-function AvatarCircle({ uri, name, size, selected, style }) {
+export function AvatarCircle({ uri, name, size, selected, style }) {
 	const circle = [
 		styles.avatar,
 		{ width: size, height: size, borderRadius: size / 2 },
@@ -124,7 +121,7 @@ export function Avatar({ uri, size = 56, selected, name, style }) {
 export function AvatarStack({ uris, names, label, size = 28, style }) {
 	return (
 		<View style={[styles.row, style]}>
-			<View style={styles.row}>
+			<View style={styles.stack}>
 				{(uris ?? []).map((uri, index) => (
 					<AvatarCircle
 						key={index}
@@ -278,7 +275,7 @@ export function BottomPanel({ visible, title, onClose, clearLabel, onClear, appl
 				<Animated.View style={[styles.dim, dimStyle]}>
 					<Pressable style={styles.flex} onPress={onClose} accessibilityLabel="Sluiten" />
 				</Animated.View>
-				<KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+				<KeyboardAvoidingView behavior="padding">
 					<Animated.View style={[styles.panel, { paddingBottom: Math.max(insets.bottom, 24) }, panelStyle]}>
 						<View style={styles.panelTop}>
 							<Text style={styles.panelTitle} numberOfLines={1}>{shown.title}</Text>
@@ -295,29 +292,6 @@ export function BottomPanel({ visible, title, onClose, clearLabel, onClear, appl
 				</KeyboardAvoidingView>
 			</View>
 		</Modal>
-	);
-}
-
-// <SwitchRow label="Alleen gratis" value={waarde} onValueChange={setWaarde} /> rij met schakelaar.
-// De hele rij is aanklikbaar. Het bolletje schuift en de baan wordt groen.
-export function SwitchRow({ label, description, value, onValueChange, style }) {
-	const on = Boolean(value);
-	return (
-		<Pressable
-			onPress={() => onValueChange?.(!on)}
-			accessibilityRole="switch"
-			accessibilityLabel={label}
-			accessibilityState={{ checked: on }}
-			style={[styles.switchRow, style]}
-		>
-			<View style={styles.flex}>
-				<Text style={styles.text}>{label}</Text>
-				{description ? <Text style={styles.smallText}>{description}</Text> : null}
-			</View>
-			<Animated.View style={[styles.track, on && styles.trackOn]}>
-				<Animated.View style={[styles.thumb, on && styles.thumbOn]} />
-			</Animated.View>
-		</Pressable>
 	);
 }
 
@@ -345,7 +319,6 @@ const styles = StyleSheet.create({
 	smallText: { fontFamily: fonts.body, fontSize: sizes.textSmall, color: colors.text },
 	greenText: { color: colors.green },
 	roseText: { color: colors.rosered },
-	whiteText: { color: colors.text },
 
 	button: {
 		height: sizes.button,
@@ -380,7 +353,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 10,
 		paddingVertical: 5,
 	},
-	chipPurple: { backgroundColor: colors.purple },
 	chipLabel: { flexShrink: 1, fontFamily: fonts.title, fontSize: sizes.textSmall, color: colors.textOnWhite },
 
 	avatarBox: { alignItems: "center", gap: 4 },
@@ -389,6 +361,7 @@ const styles = StyleSheet.create({
 	avatarEmpty: { alignItems: "center", justifyContent: "center" },
 	avatarLetter: { fontFamily: fonts.bodyBold, color: colors.white, includeFontPadding: false },
 	avatarName: { fontFamily: fonts.bodyBold, fontSize: sizes.textSmall, color: colors.text },
+	stack: { flexDirection: "row", alignItems: "center" },
 	stackLabel: { flexShrink: 1, fontFamily: fonts.title, fontSize: sizes.textSmall, color: colors.text },
 
 	heart: { backgroundColor: colors.green, alignItems: "center", justifyContent: "center" },
@@ -435,30 +408,6 @@ const styles = StyleSheet.create({
 	panelTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: sizes.gap },
 	panelTitle: { flexShrink: 1, fontFamily: fonts.bodyBold, fontSize: 32, color: colors.text },
 	panelButtons: { flexDirection: "row", gap: sizes.gap, marginTop: 20 },
-
-	switchRow: { flexDirection: "row", alignItems: "center", gap: sizes.padding, paddingVertical: 12 },
-	track: {
-		width: 86,
-		height: 40,
-		borderRadius: 20,
-		backgroundColor: colors.background,
-		boxShadow: "inset 0px 4px 4px rgba(0, 0, 0, 0.25)",
-		transitionProperty: "backgroundColor",
-		transitionDuration: 200,
-	},
-	trackOn: { backgroundColor: colors.green },
-	thumb: {
-		width: 40,
-		height: 40,
-		borderRadius: 20,
-		borderWidth: 4,
-		borderColor: colors.green,
-		backgroundColor: colors.white,
-		transform: [{ translateX: 0 }],
-		transitionProperty: "transform",
-		transitionDuration: 200,
-	},
-	thumbOn: { transform: [{ translateX: 46 }] },
 
 	empty: { paddingHorizontal: sizes.padding, paddingTop: sizes.padding, paddingBottom: 32, gap: sizes.padding },
 	emptyTitle: { fontFamily: fonts.title, fontSize: 23, color: colors.text },
