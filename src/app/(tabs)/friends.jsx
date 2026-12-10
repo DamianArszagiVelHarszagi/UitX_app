@@ -51,8 +51,7 @@ export default function FriendsScreen() {
 				const events = {};
 				for (const row of rows) {
 					if (!row.event || !row.user) continue;
-					// is_saved apart en nie myStatus: bewaard EN going geeft myStatus "going" en dan stond het hartje leeg
-					const event = { ...toEvent(row.event), isSaved: row.event.is_saved };
+					const event = toEvent(row.event);
 					if (!events[event.id]) events[event.id] = { event, users: [] };
 					events[event.id].users.push(row.user);
 				}
