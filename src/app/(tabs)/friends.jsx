@@ -51,7 +51,8 @@ export default function FriendsScreen() {
 				const events = {};
 				for (const row of rows) {
 					if (!row.event || !row.user) continue;
-					const event = toEvent(row.event);
+					// is_saved apart en nie myStatus: bewaard EN going geeft myStatus "going" en dan stond het hartje leeg
+					const event = { ...toEvent(row.event), isSaved: row.event.is_saved };
 					if (!events[event.id]) events[event.id] = { event, users: [] };
 					events[event.id].users.push(row.user);
 				}
@@ -97,7 +98,7 @@ export default function FriendsScreen() {
 
 	// Een hartje dat je hier aantikte wint van wat de backend zei.
 	function isSaved(event) {
-		return saved[event.id] ?? event.myStatus === "saved";
+		return saved[event.id] ?? event.isSaved;
 	}
 
 	async function toggleSave(event) {

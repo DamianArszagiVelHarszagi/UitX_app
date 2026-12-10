@@ -36,7 +36,8 @@ export default function FriendProfileScreen() {
 				if (rows === null) {
 					setEvents(null);
 				} else {
-					const list = rows.filter((row) => row.event).map((row) => toEvent(row.event));
+					// is_saved apart en nie myStatus: bewaard EN going geeft myStatus "going" en dan stond het hartje leeg
+					const list = rows.filter((row) => row.event).map((row) => ({ ...toEvent(row.event), isSaved: row.event.is_saved }));
 					setEvents(list.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? "")));
 				}
 				// Verse data van de backend: de hartjes van vorige keer vergeten.
@@ -51,7 +52,7 @@ export default function FriendProfileScreen() {
 
 	// Een hartje dat je hier aantikte wint van wat de backend zei.
 	function isSaved(event) {
-		return saved[event.id] ?? event.myStatus === "saved";
+		return saved[event.id] ?? event.isSaved;
 	}
 
 	async function toggleSave(event) {
