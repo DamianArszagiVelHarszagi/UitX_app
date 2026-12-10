@@ -49,7 +49,10 @@ export default function AddFriendScreen() {
 		const timer = setTimeout(() => {
 			api(`/users?search=${encodeURIComponent(query)}`)
 				.then((data) => {
-					if (!ignore) setResult({ query, users: data?.data ?? [], failed: false });
+					if (ignore) return;
+					// verse data van de backend, dus wat we zelf aanpasten mag weg
+					setChanged({});
+					setResult({ query, users: data?.data ?? [], failed: false });
 				})
 				.catch(() => {
 					if (!ignore) setResult({ query, users: [], failed: true });
