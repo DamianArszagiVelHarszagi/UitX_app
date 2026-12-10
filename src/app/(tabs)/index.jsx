@@ -20,12 +20,7 @@ async function loadPages(firstPage) {
 	let lastPage = firstPage;
 	while (page <= lastPage && list.length < 5) {
 		const json = await api(`/events?page=${page}`);
-		// is_saved en is_going apart en nie myStatus: bewaard EN going geeft myStatus "going"
-		const events = (json?.data ?? []).map((item) => ({
-			...toEvent(item),
-			isSaved: item.is_saved,
-			isGoing: item.is_going,
-		}));
+		const events = (json?.data ?? []).map(toEvent);
 		const newEvents = events.filter((event) => {
 			const alreadyInList = list.some((item) => item.id === event.id);
 			// going events niet terug in de feed, die heb je al gepland

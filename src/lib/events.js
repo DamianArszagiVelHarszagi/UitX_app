@@ -93,6 +93,8 @@ export function toEvent(apiEvent) {
 		ticketUrl: payload.bookingInfo?.url ?? null,
 		ticketLabel: labelOf(payload.bookingInfo?.urlLabel),
 		friendsGoing: apiEvent.friends_going ?? [],
-		myStatus: apiEvent.my_status ?? null,
+		// is_saved en is_going apart en nie my_status: bewaard EN going geeft my_status "going" en dan stond het hartje leeg
+		isSaved: apiEvent.is_saved ?? false,
+		isGoing: apiEvent.is_going ?? false,
 	};
 }
