@@ -4,6 +4,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, fonts, sizes } from "@/styles/colors";
 
+// hoogte zonder statusbalk, index.jsx zet de feed zelf al in een SafeAreaView (top)
 export const headerHeight = 110;
 
 export default function Header() {

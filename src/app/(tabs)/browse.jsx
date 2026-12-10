@@ -14,21 +14,11 @@ import {
 } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { EmptyState, EventCard } from "@/components/ui";
-import Filters from "@/components/filters";
+import Filters, { emptyFilters } from "@/components/filters";
 import SmallHeader from "@/components/smallheader";
 import { navHeight } from "@/components/nav";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
-
-const emptyFilters = {
-	category: "",
-	when: "",
-	city: "",
-	coordinates: "",
-	distance: "",
-	price_max: "",
-	free: "",
-};
 
 // Een rij per categorie (zonder filter). Dezelfde namen als in category/[name].jsx.
 const categories = {
@@ -59,7 +49,11 @@ function EventRow({ title, events, href, isSaved, onSave }) {
 
 	return (
 		<>
-			<Pressable style={[styles.padded, styles.rowTitleRow]} onPress={() => router.push(href)} disabled={!href}>
+			<Pressable
+				style={[styles.padded, styles.rowTitleRow]}
+				onPress={() => router.push(href)}
+				disabled={!href}
+			>
 				<Text style={styles.rowTitle}>{title}</Text>
 				{href ? <Ionicons name="chevron-forward" size={24} color="#1EFF00" /> : null}
 			</Pressable>
@@ -111,7 +105,8 @@ export default function BrowseScreen() {
 			api("/me/events")
 				.then((list) => {
 					// going wint van saved, zelfde als my_status in de backend
-					setMyEvents(Object.fromEntries(list.map((row) => [row.event_id, row.is_going ? "going" : "saved"])));
+					const statuses = list.map((row) => [row.event_id, row.is_going ? "going" : "saved"]);
+					setMyEvents(Object.fromEntries(statuses));
 					setSaved({});
 				})
 				.catch(() => {});
@@ -257,7 +252,13 @@ export default function BrowseScreen() {
 				<Filters value={filters} onChange={setFilters} />
 				{main}
 				{isFiltering ? (
-					<EventRow title="Meer resultaten" events={events?.slice(1) ?? []} isSaved={isSaved} onSave={toggleSave} />
+					// het eerste resultaat staat al groot bovenaan
+					<EventRow
+						title="Meer resultaten"
+						events={events?.slice(1) ?? []}
+						isSaved={isSaved}
+						onSave={toggleSave}
+					/>
 				) : (
 					<>
 						<EventRow
