@@ -89,35 +89,28 @@ export default function BrowseScreen() {
 	const [filters, setFilters] = useState(emptyFilters);
 	// events is null zolang de eerste lijst laadt.
 	const [events, setEvents] = useState(null);
-	const [failed, setFailed] = useState(false);
+	// fout van /events (uit api.js, met een nederlandse message), null als het gelukt is
+	const [loadError, setLoadError] = useState(null);
 	const [reload, setReload] = useState(0);
 	const [jury, setJury] = useState([]);
 	// Per categorie de events van de eerste pagina, bv. { concert: [...], film: [...] }.
 	const [rows, setRows] = useState({});
-	// saved = hartjes die je hier aanklikt, myEvents = { id: "saved" of "going" } uit /me/events
+	// hartjes: { id: true/false }, uit /me/events en wat je hier aanklikt
 	const [saved, setSaved] = useState({});
-	const [myEvents, setMyEvents] = useState(null);
 
-	// bij elke focus /me/events opnieuw halen, anders staat het hartje nog uit als je in detail of op home bewaard hebt
+	// bij elke focus /me/events opnieuw, anders staat het hartje nog uit als je in detail of op home bewaard hebt
+	// 1 request ipv alle rijen opnieuw laden (da zijn er 15, dan zit ge snel aan de 429)
 	// useCallback moet hier wel (expo router docs)
 	useFocusEffect(
 		useCallback(() => {
 			api("/me/events")
-				.then((list) => {
-					// going wint van saved, zelfde als my_status in de backend
-					const statuses = list.map((row) => [row.event_id, row.is_going ? "going" : "saved"]);
-					setMyEvents(Object.fromEntries(statuses));
-					setSaved({});
-				})
+				.then((list) => setSaved(Object.fromEntries(list.map((row) => [row.event_id, row.is_saved]))))
 				.catch(() => {});
 		}, []),
 	);
 
-	// eerst wat je hier klikte, dan /me/events, en zolang da nog laadt my_status van de lijst
 	function isSaved(event) {
-		if (event.id in saved) return saved[event.id];
-		if (myEvents) return myEvents[event.id] === "saved";
-		return event.myStatus === "saved";
+		return saved[event.id] ?? false;
 	}
 
 	useEffect(() => {
@@ -135,12 +128,12 @@ export default function BrowseScreen() {
 				.then((json) => {
 					if (ignore) return;
 					setEvents(json.data.map(toEvent));
-					setFailed(false);
+					setLoadError(null);
 				})
-				.catch(() => {
+				.catch((error) => {
 					if (ignore) return;
 					setEvents([]);
-					setFailed(true);
+					setLoadError(error);
 				});
 		}, 300);
 
@@ -166,9 +159,9 @@ export default function BrowseScreen() {
 		setSaved((old) => ({ ...old, [event.id]: !wasSaved }));
 		try {
 			await api(`/events/${event.id}/save`, { method: wasSaved ? "DELETE" : "POST" });
-		} catch {
+		} catch (error) {
 			setSaved((old) => ({ ...old, [event.id]: wasSaved }));
-			Alert.alert("Niet gelukt", "Bewaren is niet gelukt. Probeer het opnieuw.");
+			Alert.alert("Bewaren niet gelukt", error.message);
 		}
 	}
 
@@ -180,7 +173,7 @@ export default function BrowseScreen() {
 	// events op null zodat je de spinner ziet, anders lijkt de knop niks te doen
 	function retry() {
 		setEvents(null);
-		setFailed(false);
+		setLoadError(null);
 		setReload(reload + 1);
 	}
 
@@ -203,14 +196,15 @@ export default function BrowseScreen() {
 				/>
 			</Animated.View>
 		);
-	} else if (failed) {
+	} else if (loadError) {
+		// 422 = foute filter, opnieuw proberen geeft dan weer 422
 		main = (
 			<Animated.View entering={FadeIn.duration(250)}>
 				<EmptyState
-					title="Geen verbinding"
-					text="We konden de activiteiten niet laden. Kijk je internet na."
-					actionLabel="Opnieuw proberen"
-					onAction={retry}
+					title="Niet gelukt"
+					text={loadError.message}
+					actionLabel={loadError.status === 422 ? "Wis alle filters" : "Opnieuw proberen"}
+					onAction={loadError.status === 422 ? clearAll : retry}
 				/>
 			</Animated.View>
 		);

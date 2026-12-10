@@ -3,9 +3,10 @@ import {
 	enableEventNotifications,
 	getEventNotificationsPref,
 	hasNotificationPermission,
+	listenToNotificationTaps,
 } from "@/lib/notifications";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -59,6 +60,18 @@ function Routes() {
 		}
 
 		sendPushToken().catch(() => null);
+	}, [token]);
+
+	// tik op een melding: naar het event. Bij check_in en rate stelt detail de vraag (ask)
+	// pas met token, anders stuurt de guard je toch naar login. Na inloggen opent de melding alsnog
+	useEffect(() => {
+		if (!token) return;
+
+		return listenToNotificationTaps((data) => {
+			if (data.event_id) {
+				router.push({ pathname: "/detail", params: { id: data.event_id, ask: data.type } });
+			}
+		});
 	}, [token]);
 
 	if (loading) {

@@ -27,6 +27,17 @@ export async function clearToken() {
 	await SecureStore.deleteItemAsync(TOKEN_KEY);
 }
 
+// error.message is altijd nederlands, zo kunnen de schermen het gewoon tonen. Laravel zelf stuurt engels (bv. "Too Many Attempts.")
+function errorText(status, data) {
+	// throttle in bootstrap/app.php van de backend
+	if (status === 429) return "Te veel aanvragen na elkaar. Wacht een minuutje en probeer opnieuw.";
+	// 422 met errors = validatie van laravel, in de app kan da eigenlijk alleen bij de filters van /events
+	if (status === 422 && data?.errors) return "Deze filters kloppen niet. Pas ze aan en probeer opnieuw.";
+	if (status >= 500) return "Er ging iets mis op de server. Probeer het later opnieuw.";
+	// onze eigen meldingen in de backend zijn al nederlands (bv. "Event niet gevonden.")
+	return data?.message ?? "Er ging iets mis. Probeer het opnieuw.";
+}
+
 export async function api(path, { method = "GET", body } = {}) {
 	// zonder timeout blijft fetch hangen als de server ni bereikbaar is (bv. uitloggen offline)
 	const controller = new AbortController();
@@ -40,14 +51,18 @@ export async function api(path, { method = "GET", body } = {}) {
 			...(token && { Authorization: `Bearer ${token}` }),
 		},
 		body: body && JSON.stringify(body),
-	}).finally(() => clearTimeout(timer));
+	})
+		.finally(() => clearTimeout(timer))
+		.catch(() => {
+			throw new Error("Geen verbinding met de server. Kijk je internet na.");
+		});
 	const data = await response.json().catch(() => null);
 	if (response.status === 401 && token) {
 		await clearToken();
 		onLoggedOut?.();
 	}
 	if (!response.ok) {
-		const error = new Error(data?.message ?? "Request failed");
+		const error = new Error(errorText(response.status, data));
 		error.status = response.status;
 		error.errors = data?.errors;
 		error.code = data?.error;
