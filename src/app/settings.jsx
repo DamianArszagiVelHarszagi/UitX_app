@@ -245,8 +245,8 @@ export default function SettingsScreen() {
 				<Text style={styles.sectionTitle}>Notificaties</Text>
 				<View style={[styles.card, styles.notificationCard]}>
 					<View style={styles.notificationText}>
-						<Text style={styles.notificationTitle}>Notifications for events</Text>
-						<Text style={styles.notificationSubtitle}>Get a reminder before an events</Text>
+						<Text style={styles.notificationTitle}>Meldingen voor events</Text>
+						<Text style={styles.notificationSubtitle}>Krijg een herinnering voor een event</Text>
 					</View>
 					<Switch
 						value={notifications}
@@ -259,8 +259,8 @@ export default function SettingsScreen() {
 				<View style={styles.card}>
 					<View style={styles.locationRow}>
 						<View style={styles.locationText}>
-							<Text style={styles.locationTitle}>Use my location</Text>
-							<Text style={styles.locationSubtitle}>To help discover events nearby</Text>
+							<Text style={styles.locationTitle}>Gebruik mijn locatie</Text>
+							<Text style={styles.locationSubtitle}>Om events in de buurt te ontdekken</Text>
 						</View>
 						<Switch
 							value={useLocation}
@@ -270,7 +270,7 @@ export default function SettingsScreen() {
 					</View>
 					{/* Er is nog maar één stad, dus geen keuzelijst. */}
 					<View style={styles.cityRow}>
-						<Text style={styles.cityLabel}>Default city</Text>
+						<Text style={styles.cityLabel}>Standaardstad</Text>
 						<View style={styles.cityValueRow}>
 							<Text style={styles.cityValue}>Brussel</Text>
 							<Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
