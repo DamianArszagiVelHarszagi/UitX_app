@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,10 +9,7 @@ import Animated, {
 	interpolate,
 	useAnimatedStyle,
 	useSharedValue,
-	withRepeat,
-	withSequence,
 	withSpring,
-	withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { AvatarStack, Chip, Tag } from "@/components/ui";
@@ -27,7 +23,6 @@ export default function SwipeCard({ event, onSave }) {
 	const router = useRouter();
 	const { width } = useWindowDimensions();
 	const offset = useSharedValue(0);
-	const arrowY = useSharedValue(0);
 	// Na zoveel px staat de kaart op 12 graden. Verder gaat ze niet, en pas dan telt de swipe.
 	const limit = width * 0.35;
 
@@ -49,11 +44,6 @@ export default function SwipeCard({ event, onSave }) {
 		},
 	});
 
-	// De dubbele pijl beweegt zacht op en neer.
-	useEffect(() => {
-		arrowY.set(withRepeat(withSequence(withTiming(-4, { duration: 700 }), withTiming(0, { duration: 700 })), -1));
-	}, [arrowY]);
-
 	const cardStyle = useAnimatedStyle(() => {
 		"worklet";
 		const rotate = interpolate(offset.get(), [0, limit], [0, 12], Extrapolation.CLAMP);
@@ -65,11 +55,6 @@ export default function SwipeCard({ event, onSave }) {
 		"worklet";
 		const progress = interpolate(offset.get(), [limit - 8, limit], [0, 1], Extrapolation.CLAMP);
 		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
-	});
-
-	const arrowStyle = useAnimatedStyle(() => {
-		"worklet";
-		return { transform: [{ translateY: arrowY.get() }] };
 	});
 
 	const saved = event.myStatus === "saved";
@@ -120,20 +105,11 @@ export default function SwipeCard({ event, onSave }) {
 									/>
 								) : null}
 							</View>
-							<Pressable
-								style={styles.arrow}
-								hitSlop={12}
-								accessibilityLabel="Meer info"
-								onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
-							>
-								<Animated.View style={arrowStyle}>
-									<Ionicons name="chevron-up" size={18} color={colors.white} style={styles.arrowTop} />
-									<Ionicons name="chevron-up" size={18} color={colors.white} />
-								</Animated.View>
-							</Pressable>
-							{event.organizer ? (
-								<Text style={styles.organizer} numberOfLines={1}>Door {event.organizer}</Text>
-							) : null}
+							{/* lege plek voor de pijl van eventfeed, de organizer-regel staat er altijd zodat de pijl juist valt */}
+							<View style={styles.arrowSpace} />
+							<Text style={styles.organizer} numberOfLines={1}>
+								{event.organizer ? `Door ${event.organizer}` : ""}
+							</Text>
 						</View>
 					</Pressable>
 				</Animated.View>
@@ -237,19 +213,15 @@ const styles = StyleSheet.create({
 	chip: {
 		maxWidth: "100%",
 	},
-	// De pijl ligt bovenop de rest van de kaart (zIndex, en elevation voor Android).
-	arrow: {
-		alignSelf: "center",
-		padding: 4,
-		zIndex: 5,
-		elevation: 5,
-	},
-	arrowTop: {
-		marginBottom: -11,
+	// Moet gelijk blijven met arrowBottom in eventfeed.jsx.
+	arrowSpace: {
+		height: 25,
 	},
 	organizer: {
+		height: 21,
 		fontFamily: fonts.bodyBold,
 		fontSize: 14,
+		lineHeight: 21,
 		color: colors.white,
 	},
 });
