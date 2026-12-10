@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/ui";
 import { colors, fonts } from "@/styles/colors";
 
 // Laadt pagina's (20 events per pagina) tot er minstens 5 events zijn om te tonen.
-// Geen foto: niet tonen (publiq). Al geswipet (going of save): niet opnieuw tonen.
+// Geen foto: niet tonen (publiq). Al bewaard of ik ga: niet opnieuw tonen bij het laden.
 // Een event kan tussen twee pagina's verschuiven: wat al in de lijst staat, komt er niet nog eens bij.
 async function loadPages(firstPage) {
 	const list = [];
