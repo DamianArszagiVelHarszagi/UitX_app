@@ -19,7 +19,8 @@ import { colors, fonts } from "@/styles/colors";
 // Swipe rechts = bewaren. Links doet niks. Na de swipe veert de kaart terug en blijft ze in de feed.
 // De gesture en de useAnimatedStyle-functies draaien op de UI-thread, zo volgt de kaart je vinger zonder haperen.
 // onSave zit in React-state en doet een fetch, dat moet op de JS-thread: daarom scheduleOnRN.
-export default function SwipeCard({ event, onSave }) {
+// hintX en hintY zijn de wiggles van eventfeed, apart van offset: zo tonen ze nooit "Bewaren" en bewaren ze nooit iets.
+export default function SwipeCard({ event, onSave, hintX, hintY }) {
 	const router = useRouter();
 	const { width } = useWindowDimensions();
 	const offset = useSharedValue(0);
@@ -33,6 +34,12 @@ export default function SwipeCard({ event, onSave }) {
 		// Pas na 12 px naar rechts is het een swipe. Eerst 12 px op of neer: de swipe faalt en de feed scrolt.
 		activeOffsetX: 12,
 		failOffsetY: [-12, 12],
+		// vinger neer (nog voor de 12 px): wiggles stoppen
+		onBegin: () => {
+			"worklet";
+			hintX.set(withSpring(0));
+			hintY.set(withSpring(0));
+		},
 		onUpdate: (e) => {
 			"worklet";
 			offset.set(clamp(e.translationX, 0, limit));
@@ -49,8 +56,10 @@ export default function SwipeCard({ event, onSave }) {
 
 	const cardStyle = useAnimatedStyle(() => {
 		"worklet";
-		const rotate = interpolate(offset.get(), [0, limit], [0, 12], Extrapolation.CLAMP);
-		return { transform: [{ translateX: offset.get() }, { rotate: `${rotate}deg` }] };
+		// bewaard: geen wiggle opzij, de pan staat daar toch uit
+		const x = offset.get() + (saved ? 0 : hintX.get());
+		const rotate = interpolate(x, [0, limit], [0, 12], Extrapolation.CLAMP);
+		return { transform: [{ translateX: x }, { rotate: `${rotate}deg` }] };
 	});
 
 	// De badge komt pas op de laatste 8 px.
@@ -58,6 +67,12 @@ export default function SwipeCard({ event, onSave }) {
 		"worklet";
 		const progress = interpolate(offset.get(), [limit - 8, limit], [0, 1], Extrapolation.CLAMP);
 		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
+	});
+
+	// op box en nie op de kaart, zodat "Bewaard" mee omhoog gaat
+	const boxStyle = useAnimatedStyle(() => {
+		"worklet";
+		return { transform: [{ translateY: hintY.get() }] };
 	});
 
 	const place = [event.place, event.city].filter(Boolean).join(", ");
@@ -76,7 +91,7 @@ export default function SwipeCard({ event, onSave }) {
 	}
 
 	return (
-		<View style={styles.box}>
+		<Animated.View style={[styles.box, boxStyle]}>
 			<GestureDetector gesture={pan}>
 				<Animated.View style={[styles.card, cardStyle]}>
 					{/* Tik op de kaart = detail. Begint de swipe, dan annuleert gesture-handler de tik. */}
@@ -119,8 +134,6 @@ export default function SwipeCard({ event, onSave }) {
 									/>
 								) : null}
 							</View>
-							{/* lege plek voor de pijl van eventfeed, de organizer-regel staat er altijd zodat de pijl juist valt */}
-							<View style={styles.arrowSpace} />
 							<Text style={styles.organizer} numberOfLines={1}>
 								{event.organizer ? `Door ${event.organizer}` : ""}
 							</Text>
@@ -148,7 +161,7 @@ export default function SwipeCard({ event, onSave }) {
 					</Animated.View>
 				)}
 			</View>
-		</View>
+		</Animated.View>
 	);
 }
 
@@ -234,10 +247,6 @@ const styles = StyleSheet.create({
 	},
 	chip: {
 		maxWidth: "100%",
-	},
-	// Moet gelijk blijven met arrowBottom in eventfeed.jsx.
-	arrowSpace: {
-		height: 25,
 	},
 	organizer: {
 		height: 21,
