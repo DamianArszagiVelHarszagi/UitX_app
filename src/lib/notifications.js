@@ -39,33 +39,16 @@ function getProjectId() {
 // Expo Go ondersteunt geen push (sinds SDK 53) en de import zelf geeft daar een waarschuwing.
 // Daarom laden we expo-notifications alleen in een development build.
 async function loadNotificationsModule() {
-	if (isRunningInExpoGo()) {
-		return null;
-	}
-
-	try {
-		const mod = await import("expo-notifications");
-		const Notifications = mod?.default ?? mod;
-		if (typeof Notifications?.getPermissionsAsync !== "function") {
-			return null;
-		}
-		return Notifications;
-	} catch (err) {
-		console.warn("expo-notifications unavailable:", err?.message ?? err);
-		return null;
-	}
+	if (isRunningInExpoGo()) return null;
+	return await import("expo-notifications");
 }
 
 export async function hasNotificationPermission() {
 	const Notifications = await loadNotificationsModule();
 	if (!Notifications) return true;
 
-	try {
-		const { status } = await Notifications.getPermissionsAsync();
-		return status === "granted";
-	} catch {
-		return true;
-	}
+	const { status } = await Notifications.getPermissionsAsync();
+	return status === "granted";
 }
 
 export async function enableEventNotifications() {
@@ -98,23 +81,16 @@ export async function enableEventNotifications() {
 	let pushToken = null;
 	const projectId = getProjectId();
 	if (Notifications && projectId && Device.isDevice) {
-		try {
-			const tokenResponse = await Notifications.getExpoPushTokenAsync({ projectId });
-			pushToken = tokenResponse.data;
-		} catch (err) {
-			console.warn("Expo push token unavailable:", err?.message ?? err);
-		}
+		const tokenResponse = await Notifications.getExpoPushTokenAsync({ projectId });
+		pushToken = tokenResponse.data;
 	}
 
+	// Mislukt dit, dan gooien we de fout door: settings toont "Niet gelukt" en de voorkeur blijft uit.
 	if (pushToken) {
-		try {
-			await api("/me", {
-				method: "PATCH",
-				body: { expo_push_token: pushToken },
-			});
-		} catch (err) {
-			console.warn("PATCH /me expo_push_token failed:", err?.message ?? err);
-		}
+		await api("/me", {
+			method: "PATCH",
+			body: { expo_push_token: pushToken },
+		});
 	}
 
 	await setEventNotificationsPref(true);
@@ -122,14 +98,10 @@ export async function enableEventNotifications() {
 }
 
 export async function disableEventNotifications() {
-	try {
-		await api("/me", {
-			method: "PATCH",
-			body: { expo_push_token: null },
-		});
-	} catch (err) {
-		console.warn("PATCH /me clear expo_push_token failed:", err?.message ?? err);
-	}
+	await api("/me", {
+		method: "PATCH",
+		body: { expo_push_token: null },
+	});
 
 	await setEventNotificationsPref(false);
 }
