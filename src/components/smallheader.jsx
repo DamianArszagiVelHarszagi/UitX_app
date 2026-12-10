@@ -1,41 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { Link, usePathname } from "expo-router";
+import { Link } from "expo-router";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-export const smallHeaderHeight = 110;
 
 export default function SmallHeader({
 	title,
 	titleSize,
 	backButton = false,
 	onBack,
-	actionHref,
-	actionIcon,
-	actionAccessibilityLabel,
+	actionHref = "/profile",
+	actionIcon = require("@/assets/icons/profile_white.svg"),
+	actionAccessibilityLabel = "Profile",
 }) {
-	const pathname = usePathname();
-	const isProfilePage = pathname === "/profile";
-
-	const actionConfig = actionHref
-		? {
-				href: actionHref,
-				icon: actionIcon,
-				accessibilityLabel: actionAccessibilityLabel,
-			}
-		: isProfilePage
-			? {
-						href: "/settings",
-						icon: require("@/assets/icons/settings_white.svg"),
-						accessibilityLabel: "Settings",
-					}
-				: {
-							href: "/profile",
-						icon: require("@/assets/icons/profile_white.svg"),
-						accessibilityLabel: "Profile",
-					};
-
 	return (
 		<SafeAreaView style={styles.header} edges={["top"]}>
 			<View style={[styles.row, backButton && styles.rowWithBack]}>
@@ -58,13 +35,13 @@ export default function SmallHeader({
 					{title}
 				</Text>
 				{backButton ? null : (
-					<Link href={actionConfig.href} asChild>
+					<Link href={actionHref} asChild>
 						<TouchableOpacity
 							style={styles.actionButton}
-							accessibilityLabel={actionConfig.accessibilityLabel}
+							accessibilityLabel={actionAccessibilityLabel}
 						>
 							<Image
-								source={actionConfig.icon}
+								source={actionIcon}
 								style={styles.actionIcon}
 								contentFit="contain"
 							/>
@@ -84,7 +61,7 @@ const styles = StyleSheet.create({
 		zIndex: 10,
 	},
 	row: {
-		height: smallHeaderHeight,
+		height: 110,
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "center",
