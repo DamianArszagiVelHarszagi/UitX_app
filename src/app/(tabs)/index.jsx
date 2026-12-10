@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/ui";
 import { colors, fonts } from "@/styles/colors";
 
 // Laadt pagina's (20 events per pagina) tot er minstens 5 events zijn om te tonen.
-// Geen foto: niet tonen (publiq). Al bewaard of ik ga: niet opnieuw tonen bij het laden.
+// Geen foto: niet tonen (publiq). Bewaarde events blijven erin met de marker "Bewaard".
 // Een event kan tussen twee pagina's verschuiven: wat al in de lijst staat, komt er niet nog eens bij.
 async function loadPages(firstPage) {
 	const list = [];
@@ -21,7 +21,8 @@ async function loadPages(firstPage) {
 	while (page <= lastPage && list.length < 5) {
 		const json = await api(`/events?page=${page}`);
 		const events = (json?.data ?? []).map(toEvent);
-		list.push(...events.filter((event) => event.photo && !event.myStatus && !list.some((item) => item.id === event.id)));
+		// going events niet terug in de feed, die heb je al gepland
+		list.push(...events.filter((event) => event.photo && event.myStatus !== "going" && !list.some((item) => item.id === event.id)));
 		lastPage = json?.last_page ?? page;
 		page++;
 	}
