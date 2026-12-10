@@ -59,12 +59,8 @@ const dates = [
 
 const shortMonths = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 
-const buttons = [
-	["category", "Categorie"],
-	["when", "Wanneer"],
-	["city", "Waar"],
-	["price", "Prijs"],
-];
+// De 4 knoppen, en de titel van hun paneel.
+const panels = { category: "Categorie", when: "Wanneer", city: "Waar", price: "Prijs" };
 
 // Geen enkele filter. browse start hiermee en "Wis alle filters" zet dit terug.
 export const emptyFilters = {
@@ -246,7 +242,6 @@ export default function Filters({ value, onChange }) {
 		}
 	}
 
-	const titles = { category: "Categorie", when: "Wanneer", city: "Waar", price: "Prijs" };
 	const chosenDate = draft.when || "all";
 	let dateText = "";
 	if (draft.date_from) {
@@ -259,7 +254,7 @@ export default function Filters({ value, onChange }) {
 	return (
 		<>
 			<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-				{buttons.map(([name, label]) => (
+				{Object.entries(panels).map(([name, label]) => (
 					<Pressable
 						key={name}
 						onPress={() => openPanel(name)}
@@ -274,7 +269,7 @@ export default function Filters({ value, onChange }) {
 
 			<BottomPanel
 				visible={visible}
-				title={titles[panel]}
+				title={panels[panel]}
 				onClose={() => setVisible(false)}
 				clearLabel="Wissen"
 				onClear={clear}
