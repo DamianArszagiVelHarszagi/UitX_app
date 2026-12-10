@@ -81,7 +81,10 @@ export default function HomeScreen() {
 					setEvents((list) =>
 						list.map((event) => {
 							const entry = mine.find((item) => item.event_id === event.id);
-							return { ...event, myStatus: entry?.is_going ? "going" : entry?.is_saved ? "saved" : null };
+							let myStatus = null;
+							if (entry?.is_going) myStatus = "going";
+							else if (entry?.is_saved) myStatus = "saved";
+							return { ...event, myStatus };
 						}),
 					);
 				})
