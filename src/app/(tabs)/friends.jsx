@@ -191,29 +191,27 @@ export default function FriendsScreen() {
 				{plans.map(({ event, users }, index) => (
 					<Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(300)}>
 						{index > 0 && <View style={styles.line} />}
-						<Pressable
-							style={styles.plan}
-							onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
-							accessibilityRole="button"
-							accessibilityLabel={event.title}
-						>
-							<View style={styles.planTop}>
-								{event.category ? <Tag label={capitalize(event.category)} /> : <View />}
-								{/* Heart popt zelf al als het aan gaat. */}
-								<Heart
-									saved={isSaved(event)}
-									onPress={() => toggleSave(event)}
-									size={42}
+						<View style={styles.plan}>
+							{/* De hartknop staat naast de rij, niet erin: een knop in een knop werkt slecht met een schermlezer. */}
+							<Pressable
+								onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
+								accessibilityRole="button"
+								accessibilityLabel={event.title}
+							>
+								<View style={styles.planTop}>{event.category ? <Tag label={capitalize(event.category)} /> : <View />}</View>
+								<Text style={styles.planTitle}>{event.title}</Text>
+								<Text style={styles.planDate}>{[event.city, event.dateText].filter(Boolean).join(", ")}</Text>
+								<AvatarStack
+									uris={users.slice(0, 3).map((user) => user.avatar_url)}
+									names={users.slice(0, 3).map((user) => user.name)}
+									label={othersText(users)}
 								/>
+							</Pressable>
+							{/* Heart popt zelf al als het aan gaat. */}
+							<View style={styles.heart}>
+								<Heart saved={isSaved(event)} onPress={() => toggleSave(event)} size={42} />
 							</View>
-							<Text style={styles.planTitle}>{event.title}</Text>
-							<Text style={styles.planDate}>{[event.city, event.dateText].filter(Boolean).join(", ")}</Text>
-							<AvatarStack
-								uris={users.slice(0, 3).map((user) => user.avatar_url)}
-								names={users.slice(0, 3).map((user) => user.name)}
-								label={othersText(users)}
-							/>
-						</Pressable>
+						</View>
 					</Animated.View>
 				))}
 			</ScrollView>
@@ -309,9 +307,13 @@ const styles = StyleSheet.create({
 		paddingVertical: 24,
 	},
 	planTop: {
-		flexDirection: "row",
-		justifyContent: "space-between",
+		minHeight: 42,
 		alignItems: "flex-start",
+	},
+	heart: {
+		position: "absolute",
+		top: 24,
+		right: 16,
 	},
 	planTitle: {
 		color: "#FFFFFF",
