@@ -1,6 +1,8 @@
-// Gebruik: <Filters value={filters} onChange={setFilters} /> met filters = { category, when, date_from, date_to, city, coordinates, distance, region, price_max, free }.
-// Stuur het object rechtstreeks mee naar GET /events. Lege waarden zijn "" (category "concert,expo" is een komma-lijst, free is 1 of "").
-// "Mijn locatie" geeft coordinates ("lat,lng") en distance ("10km") zoals publiq ze noemt. Een stad geeft city. Nooit allebei tegelijk.
+// Gebruik: <Filters value={filters} onChange={setFilters} />, start met emptyFilters (hieronder, alle sleutels).
+// Stuur het object rechtstreeks mee naar GET /events. Lege waarden zijn "".
+// category "concert,expo" is een komma-lijst, free is 1 of "".
+// "Mijn locatie" geeft coordinates ("lat,lng") en distance ("10km") zoals publiq ze noemt.
+// Een stad geeft city. Nooit allebei tegelijk.
 // "Heel België" geeft region "all". Zonder city, coordinates of region toont de backend alleen Brussel.
 // "Kies een datum" geeft when "date" met date_from en date_to (YYYY-MM-DD). Eén dag: beide dezelfde datum.
 // Animaties met CSS transitions en animations van Reanimated 4 (docs.swmansion.com/react-native-reanimated).
@@ -8,7 +10,16 @@ import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
 import * as Location from "expo-location";
 import { useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import {
+	Alert,
+	Pressable,
+	ScrollView,
+	StyleSheet,
+	Text,
+	TextInput,
+	View,
+	useWindowDimensions,
+} from "react-native";
 import { Calendar, LocaleConfig } from "react-native-calendars";
 import Animated from "react-native-reanimated";
 import { BottomPanel } from "@/components/ui";
@@ -59,14 +70,11 @@ const dates = [
 
 const shortMonths = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 
-const buttons = [
-	["category", "Categorie"],
-	["when", "Wanneer"],
-	["city", "Waar"],
-	["price", "Prijs"],
-];
+// De 4 knoppen, en de titel van hun paneel.
+const panels = { category: "Categorie", when: "Wanneer", city: "Waar", price: "Prijs" };
 
-const emptyFilters = {
+// Geen enkele filter. browse start hiermee en "Wis alle filters" zet dit terug.
+export const emptyFilters = {
 	category: "",
 	when: "",
 	date_from: "",
@@ -111,7 +119,10 @@ function periodMarks(from, to) {
 	const date = new Date(year, month - 1, day);
 	let dateString = from;
 	while (dateString <= end) {
-		marks[dateString] = { color: "#1EFF00", customTextStyle: { color: "#FFFFFF", fontFamily: "Poppins-Bold" } };
+		marks[dateString] = {
+			color: "#1EFF00",
+			customTextStyle: { color: "#FFFFFF", fontFamily: "Poppins-Bold" },
+		};
 		date.setDate(date.getDate() + 1);
 		dateString = toDateString(date);
 	}
@@ -121,12 +132,10 @@ function periodMarks(from, to) {
 }
 
 export default function Filters({ value, onChange }) {
-	// browse geeft niet altijd elke sleutel mee: vul de ontbrekende aan met ""
-	const current = { ...emptyFilters, ...value };
 	const [visible, setVisible] = useState(false);
 	// Blijft staan na sluiten, zodat het paneel niet leeg wegschuift.
 	const [panel, setPanel] = useState("category");
-	const [draft, setDraft] = useState(current);
+	const [draft, setDraft] = useState(value);
 	const [price, setPrice] = useState(0);
 	const [locating, setLocating] = useState(false);
 	const { height } = useWindowDimensions();
@@ -136,17 +145,19 @@ export default function Filters({ value, onChange }) {
 
 	const isFree = Number(draft.free) === 1;
 	const allBelgium = draft.region === "all";
+	// "".split(",") geeft [""], daarom de lege lijst apart
+	const chosenCategories = draft.category ? draft.category.split(",") : [];
 	const today = toDateString(new Date());
 	const active = {
-		category: Boolean(current.category),
-		when: Boolean(current.when) && current.when !== "all",
-		city: Boolean(current.city || current.coordinates || current.region),
-		price: Boolean(current.price_max) || Number(current.free) === 1,
+		category: Boolean(value.category),
+		when: Boolean(value.when),
+		city: Boolean(value.city || value.coordinates || value.region),
+		price: Boolean(value.price_max) || Number(value.free) === 1,
 	};
 
 	function openPanel(name) {
-		setDraft(current);
-		setPrice(Math.min(Number(current.price_max) || 0, 50));
+		setDraft(value);
+		setPrice(Math.min(Number(value.price_max) || 0, 50));
 		setPanel(name);
 		setVisible(true);
 	}
@@ -155,9 +166,10 @@ export default function Filters({ value, onChange }) {
 		const free = isFree ? 1 : "";
 		// 0 en 50+ betekenen: geen maximumprijs. Alleen gratis heeft ook geen maximumprijs nodig.
 		const price_max = !free && price > 0 && price < 50 ? price : "";
-		// "Kies een datum" zonder datum is hetzelfde als "Alle datums".
-		const when = draft.when === "date" && !draft.date_from ? "all" : draft.when;
-		const applied = { ...draft, when, city: (draft.city || "").trim(), price_max, free };
+		// "Alle datums" (of "Kies een datum" zonder datum) is geen filter, anders verdwijnen de rijen in browse
+		let when = draft.when;
+		if (when === "all" || (when === "date" && !draft.date_from)) when = "";
+		const applied = { ...draft, when, city: draft.city.trim(), price_max, free };
 		onChange(applied);
 		appliedWhileLocating.current = locating ? applied : null;
 		setVisible(false);
@@ -165,7 +177,7 @@ export default function Filters({ value, onChange }) {
 
 	// Wissen geldt meteen: ook als je daarna sluit zonder "Toepassen" is de filter weg.
 	function clear() {
-		const cleared = { ...current, ...emptyPanel[panel] };
+		const cleared = { ...value, ...emptyPanel[panel] };
 		// anders zet een late locatie de oude filters terug
 		appliedWhileLocating.current = null;
 		setDraft(cleared);
@@ -176,8 +188,9 @@ export default function Filters({ value, onChange }) {
 	}
 
 	function toggleCategory(key) {
-		const list = draft.category ? draft.category.split(",") : [];
-		const next = list.includes(key) ? list.filter((item) => item !== key) : [...list, key];
+		const next = chosenCategories.includes(key)
+			? chosenCategories.filter((item) => item !== key)
+			: [...chosenCategories, key];
 		setDraft({ ...draft, category: next.join(",") });
 	}
 
@@ -202,7 +215,18 @@ export default function Filters({ value, onChange }) {
 	}
 
 	function toggleBelgium() {
-		setDraft({ ...draft, region: allBelgium ? "" : "all", city: "", coordinates: "", distance: "" });
+		setDraft({
+			...draft,
+			region: allBelgium ? "" : "all",
+			city: "",
+			coordinates: "",
+			distance: "",
+		});
+	}
+
+	// Een stad typen wist de locatie en "Heel België".
+	function changeCity(text) {
+		setDraft({ ...draft, city: text, coordinates: "", distance: "", region: "" });
 	}
 
 	function changePrice(next) {
@@ -224,10 +248,15 @@ export default function Filters({ value, onChange }) {
 		try {
 			const { status } = await Location.requestForegroundPermissionsAsync();
 			if (status !== "granted") {
-				Alert.alert("Geen locatie", "Geef UitX toegang tot je locatie om events in de buurt te zien.");
+				Alert.alert(
+					"Geen locatie",
+					"Geef UitX toegang tot je locatie om events in de buurt te zien.",
+				);
 				return;
 			}
-			const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+			const { coords } = await Location.getCurrentPositionAsync({
+				accuracy: Location.Accuracy.Balanced,
+			});
 			const coordinates = `${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
 			const place = { city: "", coordinates, distance: "10km", region: "" };
 			// (old) => moet blijven: na de await is draft al oud
@@ -244,8 +273,6 @@ export default function Filters({ value, onChange }) {
 		}
 	}
 
-	const titles = { category: "Categorie", when: "Wanneer", city: "Waar", price: "Prijs" };
-	const chosenCategories = (draft.category || "").split(",");
 	const chosenDate = draft.when || "all";
 	let dateText = "";
 	if (draft.date_from) {
@@ -258,7 +285,7 @@ export default function Filters({ value, onChange }) {
 	return (
 		<>
 			<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-				{buttons.map(([name, label]) => (
+				{Object.entries(panels).map(([name, label]) => (
 					<Pressable
 						key={name}
 						onPress={() => openPanel(name)}
@@ -273,7 +300,7 @@ export default function Filters({ value, onChange }) {
 
 			<BottomPanel
 				visible={visible}
-				title={titles[panel]}
+				title={panels[panel]}
 				onClose={() => setVisible(false)}
 				clearLabel="Wissen"
 				onClear={clear}
@@ -306,11 +333,14 @@ export default function Filters({ value, onChange }) {
 				)}
 
 				{panel === "when" && (
-					// Met de kalender is het paneel hoog: scrollen op een kleine gsm. Komt de kalender erbij, dan scrollt hij in beeld.
+					// Met de kalender is het paneel hoog: scrollen op een kleine gsm.
+					// Komt de kalender erbij, dan scrollt hij in beeld.
 					<ScrollView
 						ref={whenScroll}
 						style={{ maxHeight: height - 320 }}
-						onContentSizeChange={() => chosenDate === "date" && whenScroll.current?.scrollToEnd()}
+						onContentSizeChange={() => {
+							if (chosenDate === "date") whenScroll.current?.scrollToEnd();
+						}}
 					>
 						{dates.map(([key, label]) => {
 							const chosen = chosenDate === key;
@@ -322,8 +352,14 @@ export default function Filters({ value, onChange }) {
 									accessibilityRole="radio"
 									accessibilityState={{ checked: chosen }}
 								>
-									<Animated.Text style={[styles.optionText, styles.dateText, chosen && styles.chosen]}>{label}</Animated.Text>
-									{key === "date" && dateText ? <Text style={styles.dateChoice} numberOfLines={1}>{dateText}</Text> : null}
+									<Animated.Text style={[styles.optionText, styles.dateText, chosen && styles.chosen]}>
+										{label}
+									</Animated.Text>
+									{key === "date" && dateText ? (
+										<Text style={styles.dateChoice} numberOfLines={1}>
+											{dateText}
+										</Text>
+									) : null}
 									<Animated.View style={[styles.radio, chosen && styles.radioOn]}>
 										<Animated.View style={[styles.radioDot, chosen && styles.radioDotOn]} />
 									</Animated.View>
@@ -368,8 +404,8 @@ export default function Filters({ value, onChange }) {
 						<View style={styles.search}>
 							<Ionicons name="search" size={18} color="#1EFF00" />
 							<TextInput
-								value={draft.city || ""}
-								onChangeText={(text) => setDraft({ ...draft, city: text, coordinates: "", distance: "", region: "" })}
+								value={draft.city}
+								onChangeText={changeCity}
 								placeholder="Zoek een stad"
 								placeholderTextColor="#8E8E93"
 								returnKeyType="search"
@@ -380,12 +416,17 @@ export default function Filters({ value, onChange }) {
 						<Pressable
 							onPress={findMyLocation}
 							disabled={locating}
-							style={({ pressed }) => [styles.locationButton, (pressed || locating) && styles.pressed]}
+							style={({ pressed }) => [
+								styles.locationButton,
+								(pressed || locating) && styles.pressed,
+							]}
 						>
 							<Ionicons name="location" size={16} color="#FFFFFF" />
 							<Text style={styles.locationText}>{locating ? "Zoeken..." : "Mijn locatie"}</Text>
 						</Pressable>
-						{draft.coordinates ? <Animated.Text style={styles.nearby}>Binnen 10 km van jouw locatie</Animated.Text> : null}
+						{draft.coordinates ? (
+							<Animated.Text style={styles.nearby}>Binnen 10 km van jouw locatie</Animated.Text>
+						) : null}
 						<Pressable
 							onPress={toggleBelgium}
 							style={styles.freeRow}
@@ -479,7 +520,14 @@ const styles = StyleSheet.create({
 	optionText: { fontFamily: "Poppins-Regular", fontSize: 16, color: "#FFFFFF" },
 	dateText: { transitionProperty: "color", ...soft },
 	chosen: { fontFamily: "Poppins-Bold", color: "#1EFF00" },
-	dateChoice: { flex: 1, marginHorizontal: 12, textAlign: "right", fontFamily: "Poppins-Regular", fontSize: 14, color: "#1EFF00" },
+	dateChoice: {
+		flex: 1,
+		marginHorizontal: 12,
+		textAlign: "right",
+		fontFamily: "Poppins-Regular",
+		fontSize: 14,
+		color: "#1EFF00",
+	},
 	calendarCard: {
 		marginTop: 12,
 		backgroundColor: "#2E0F78",

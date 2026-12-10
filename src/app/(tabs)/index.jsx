@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/ui";
 import { colors, fonts } from "@/styles/colors";
 
 // Laadt pagina's (20 events per pagina) tot er minstens 5 events zijn om te tonen.
-// Geen foto: niet tonen (publiq). Al bewaard of ik ga: niet opnieuw tonen bij het laden.
+// Geen foto: niet tonen (publiq). Bewaarde events blijven erin met de marker "Bewaard".
 // Een event kan tussen twee pagina's verschuiven: wat al in de lijst staat, komt er niet nog eens bij.
 async function loadPages(firstPage) {
 	const list = [];
@@ -21,7 +21,13 @@ async function loadPages(firstPage) {
 	while (page <= lastPage && list.length < 5) {
 		const json = await api(`/events?page=${page}`);
 		const events = (json?.data ?? []).map(toEvent);
-		list.push(...events.filter((event) => event.photo && !event.myStatus && !list.some((item) => item.id === event.id)));
+		const newEvents = events.filter((event) => {
+			const alreadyInList = list.some((item) => item.id === event.id);
+			// going events niet terug in de feed, die heb je al gepland
+			const showable = event.photo && event.myStatus !== "going";
+			return showable && !alreadyInList;
+		});
+		list.push(...newEvents);
 		lastPage = json?.last_page ?? page;
 		page++;
 	}
@@ -41,14 +47,25 @@ export default function HomeScreen() {
 	const [toast, setToast] = useState(null);
 
 	const loadEvents = useCallback(() => {
+		// al aan het laden (ook loadMore): niet nog eens starten, anders lopen de pagina's door elkaar
+		if (pages.current.loading) return;
+		pages.current.loading = true;
 		setFailed(false);
 		loadPages(1)
 			.then((result) => {
-				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false, loaded: true };
+				pages.current = {
+					nextPage: result.nextPage,
+					lastPage: result.lastPage,
+					loading: false,
+					loaded: true,
+				};
 				setEvents(result.list);
 				setEnd(result.nextPage > result.lastPage ? "done" : null);
 			})
-			.catch(() => setFailed(true));
+			.catch(() => {
+				pages.current.loading = false;
+				setFailed(true);
+			});
 	}, []);
 
 	function loadMore() {
@@ -58,8 +75,17 @@ export default function HomeScreen() {
 		setEnd(null);
 		loadPages(nextPage)
 			.then((result) => {
-				pages.current = { nextPage: result.nextPage, lastPage: result.lastPage, loading: false, loaded: true };
-				setEvents((list) => [...list, ...result.list.filter((event) => !list.some((item) => item.id === event.id))]);
+				pages.current = {
+					nextPage: result.nextPage,
+					lastPage: result.lastPage,
+					loading: false,
+					loaded: true,
+				};
+				setEvents((list) => {
+					const ids = new Set(list.map((event) => event.id));
+					const newEvents = result.list.filter((event) => !ids.has(event.id));
+					return [...list, ...newEvents];
+				});
 				setEnd(result.nextPage > result.lastPage ? "done" : null);
 			})
 			.catch(() => {
@@ -190,7 +216,7 @@ export default function HomeScreen() {
 							style={styles.toastButton}
 							hitSlop={8}
 							accessibilityRole="button"
-							onPress={() => router.navigate("/profile")}
+							onPress={() => router.navigate({ pathname: "/profile", params: { tab: "saved" } })}
 						>
 							<Text style={styles.toastButtonText}>Bekijk</Text>
 						</Pressable>

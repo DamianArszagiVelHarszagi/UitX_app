@@ -2,9 +2,9 @@ import { useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Animated from "react-native-reanimated";
-import SwipeCard from "./swipecard";
-import { headerHeight } from "./header";
-import { navHeight } from "./nav";
+import SwipeCard from "@/components/swipecard";
+import { headerHeight } from "@/components/header";
+import { navHeight } from "@/components/nav";
 
 // Waar de dubbele pijl staat: navbar + 12 marge + 16 padding onderaan de kaart + 21 organizer-regel + 10 gap.
 // Moet gelijk blijven met arrowSpace en organizer in swipecard.jsx.
@@ -26,7 +26,9 @@ export default function EventFeed({ events, onSave, onEnd, footer }) {
 					windowSize={3}
 					onEndReached={onEnd}
 					onEndReachedThreshold={2}
-					ListFooterComponent={<View style={[styles.page, styles.footer, { height: pageHeight }]}>{footer}</View>}
+					ListFooterComponent={
+						<View style={[styles.page, styles.footer, { height: pageHeight }]}>{footer}</View>
+					}
 					renderItem={({ item }) => (
 						<View style={[styles.page, { height: pageHeight }]}>
 							<SwipeCard event={item} onSave={() => onSave(item)} />
@@ -35,7 +37,12 @@ export default function EventFeed({ events, onSave, onEnd, footer }) {
 				/>
 			) : null}
 			{/* Eén vaste pijl boven de feed, alleen een hint om te scrollen. Niet klikbaar. */}
-			<View style={styles.arrow} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+			<View
+				style={styles.arrow}
+				pointerEvents="none"
+				importantForAccessibility="no-hide-descendants"
+				accessibilityElementsHidden
+			>
 				<Animated.View style={styles.arrowBounce}>
 					<Ionicons name="chevron-up" size={18} color="#FFFFFF" style={styles.arrowTop} />
 					<Ionicons name="chevron-up" size={18} color="#FFFFFF" />

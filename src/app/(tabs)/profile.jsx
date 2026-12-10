@@ -3,7 +3,7 @@ import SmallHeader from "@/components/smallheader";
 import { AvatarStack, EmptyState } from "@/components/ui";
 import { api } from "@/lib/api";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
 	ActivityIndicator,
@@ -33,6 +33,7 @@ function formatEventDate(isoString) {
 export default function ProfileScreen() {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
+	const { tab } = useLocalSearchParams();
 	const [activeTab, setActiveTab] = useState("upcoming");
 	const [selectedDate, setSelectedDate] = useState(null);
 	const [user, setUser] = useState(null);
@@ -46,16 +47,22 @@ export default function ProfileScreen() {
 		useCallback(() => {
 			async function load() {
 				const [me, rows] = await Promise.all([api("/me"), api("/me/events")]);
+				const now = new Date();
 				const myEvents = rows
 					.filter((row) => row.event)
-					.map((row) => ({
-						event_id: row.event_id,
-						title: row.event.title,
-						location_name: row.event.location_name,
-						start_date: row.event.start_date,
-						is_going: row.is_going,
-						is_saved: row.is_saved,
-					}))
+					.map((row) => {
+						// zelfde als isOver() in de backend: voorbij als het einde (of anders het begin) al geweest is
+						const end = row.event.payload?.endDate ?? row.event.start_date;
+						return {
+							event_id: row.event_id,
+							title: row.event.title,
+							location_name: row.event.location_name,
+							start_date: row.event.start_date,
+							is_going: row.is_going,
+							is_saved: row.is_saved,
+							is_over: end ? new Date(end) < now : false,
+						};
+					})
 					// backend sorteert op laatst aangepast, wij willen op datum (zonder datum achteraan)
 					.sort((a, b) => (a.start_date ?? "9").localeCompare(b.start_date ?? "9"));
 				setUser(me);
@@ -68,8 +75,19 @@ export default function ProfileScreen() {
 		}, []),
 	);
 
+	// "Bekijk" op home stuurt tab=saved mee. Daarna de param weg, anders spring je na detail terug naar saved
+	useFocusEffect(
+		useCallback(() => {
+			if (tab !== "saved") return;
+			setActiveTab("saved");
+			setSelectedDate(null);
+			router.setParams({ tab: undefined });
+		}, [tab, router]),
+	);
+
+	// upcoming: enkel going events die nog moeten komen
 	const tabEvents = events.filter((event) =>
-		activeTab === "upcoming" ? event.is_going : event.is_saved
+		activeTab === "upcoming" ? event.is_going && !event.is_over : event.is_saved
 	);
 
 	const visibleEvents = selectedDate
@@ -137,6 +155,8 @@ export default function ProfileScreen() {
 
 							<View style={styles.userInfo}>
 								<Text style={styles.userName}>{user.name}</Text>
+								{/* default city uit instellingen, daar staat nog vast Brussel (wordt nergens bewaard) */}
+								<Text style={styles.userCity}>Brussel</Text>
 							</View>
 						</View>
 
@@ -303,6 +323,11 @@ const styles = StyleSheet.create({
 		fontSize: 22,
 		fontFamily: "Reservation-Wide",
 		color: "#FFFFFF",
+	},
+	userCity: {
+		fontSize: 16,
+		fontFamily: "Poppins-Regular",
+		color: "#E0E0E5",
 	},
 	tabContainer: {
 		flexDirection: "row",
