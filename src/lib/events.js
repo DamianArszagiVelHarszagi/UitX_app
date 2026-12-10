@@ -66,6 +66,11 @@ export function toEvent(apiEvent) {
 			copyrightHolder: media.copyrightHolder ?? null,
 		}));
 
+	const startTime = timeOf(apiEvent.start_date);
+	const endTime = localTimeOf(payload.endDate);
+	// hele dag of meerdere dagen (expo, periodiek): publiq zet dan 00:00 tot 23:59, da is geen echt uur
+	const allDay = startTime === "00:00" && (!endTime || endTime === "00:00" || endTime === "23:59");
+
 	return {
 		id: apiEvent.event_id,
 		title: payload.name?.nl ?? apiEvent.title,
@@ -75,8 +80,8 @@ export function toEvent(apiEvent) {
 		category: apiEvent.category ?? null,
 		date: apiEvent.start_date,
 		dateText: dateOf(apiEvent.start_date),
-		startTime: timeOf(apiEvent.start_date),
-		endTime: localTimeOf(payload.endDate),
+		startTime: allDay ? null : startTime,
+		endTime: allDay ? null : endTime,
 		place: apiEvent.location_name,
 		city: apiEvent.city,
 		// De backend stuurt decimalen als tekst ("50.83830000"), de kaart wil een getal.
