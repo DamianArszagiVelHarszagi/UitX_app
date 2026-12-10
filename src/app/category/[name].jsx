@@ -1,7 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+	ActivityIndicator,
+	Alert,
+	FlatList,
+	StyleSheet,
+	Text,
+	useWindowDimensions,
+	View,
+} from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, EmptyState, EventCard } from "@/components/ui";
@@ -26,15 +34,17 @@ const titles = {
 	sport: "Sport",
 };
 
+// result.name: voor welke categorie de lijst is. Is dat een andere, dan laden we nog.
+// page en lastPage: de backend geeft 20 events per pagina.
+const emptyResult = { name: null, events: [], failed: false, page: 1, lastPage: 1 };
+
 export default function CategoryScreen() {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
 	const { width } = useWindowDimensions();
 	const { name } = useLocalSearchParams();
 	const isKnown = Object.keys(titles).includes(name);
-	// result.name: voor welke categorie de lijst is. Is dat een andere, dan laden we nog.
-	// page en lastPage: de backend geeft 20 events per pagina.
-	const [result, setResult] = useState({ name: null, events: [], failed: false, page: 1, lastPage: 1 });
+	const [result, setResult] = useState(emptyResult);
 	const loadingMore = useRef(false);
 	const [reload, setReload] = useState(0);
 	// saved = hartjes die je hier aanklikt, myEvents = { id: "saved" of "going" } uit /me/events
@@ -48,7 +58,8 @@ export default function CategoryScreen() {
 			api("/me/events")
 				.then((list) => {
 					// going wint van saved, zelfde als my_status in de backend
-					setMyEvents(Object.fromEntries(list.map((row) => [row.event_id, row.is_going ? "going" : "saved"])));
+					const statuses = list.map((row) => [row.event_id, row.is_going ? "going" : "saved"]);
+					setMyEvents(Object.fromEntries(statuses));
 					setSaved({});
 				})
 				.catch(() => {});
@@ -68,9 +79,11 @@ export default function CategoryScreen() {
 		const path = name === "jury" ? "/events/jury" : `/events?category=${name}`;
 		api(path)
 			.then((json) => {
-				if (!ignore) {
-					setResult({ name, events: (json.data ?? json).map(toEvent), failed: false, page: 1, lastPage: json.last_page ?? 1 });
-				}
+				if (ignore) return;
+				// /events geeft een pagina ({ data, last_page }), /events/jury een gewone lijst zonder pagina's
+				const events = (json.data ?? json).map(toEvent);
+				const lastPage = json.last_page ?? 1;
+				setResult({ name, events, failed: false, page: 1, lastPage });
 			})
 			.catch(() => {
 				if (!ignore) setResult({ name, events: [], failed: true, page: 1, lastPage: 1 });
@@ -118,7 +131,7 @@ export default function CategoryScreen() {
 	}
 
 	function retry() {
-		setResult({ name: null, events: [], failed: false, page: 1, lastPage: 1 });
+		setResult(emptyResult);
 		setReload(reload + 1);
 	}
 
