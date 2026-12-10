@@ -184,10 +184,10 @@ export default function SettingsScreen() {
 				showsVerticalScrollIndicator={false}
 			>
 				<Text style={styles.sectionTitle}>Notificaties</Text>
-				<View style={[styles.card, styles.notificationCard]}>
-					<View style={styles.notificationText}>
-						<Text style={styles.notificationTitle}>Meldingen voor events</Text>
-						<Text style={styles.notificationSubtitle}>Krijg een herinnering voor een event</Text>
+				<View style={[styles.card, styles.notificationCard, styles.row]}>
+					<View style={styles.rowText}>
+						<Text style={styles.rowTitle}>Meldingen voor events</Text>
+						<Text style={styles.rowSubtitle}>Krijg een herinnering voor een event</Text>
 					</View>
 					<Switch
 						value={notifications}
@@ -198,10 +198,10 @@ export default function SettingsScreen() {
 
 				<Text style={styles.sectionTitle}>Locatie</Text>
 				<View style={styles.card}>
-					<View style={styles.locationRow}>
-						<View style={styles.locationText}>
-							<Text style={styles.locationTitle}>Gebruik mijn locatie</Text>
-							<Text style={styles.locationSubtitle}>Om events in de buurt te ontdekken</Text>
+					<View style={[styles.row, styles.locationRow]}>
+						<View style={styles.rowText}>
+							<Text style={styles.rowTitle}>Gebruik mijn locatie</Text>
+							<Text style={styles.rowSubtitle}>Om events in de buurt te ontdekken</Text>
 						</View>
 						<Switch
 							value={useLocation}
@@ -210,8 +210,8 @@ export default function SettingsScreen() {
 						/>
 					</View>
 					{/* Er is nog maar één stad, dus geen keuzelijst. */}
-					<View style={styles.cityRow}>
-						<Text style={styles.cityLabel}>Standaardstad</Text>
+					<View style={[styles.row, styles.cityRow]}>
+						<Text style={styles.rowTitle}>Standaardstad</Text>
 						<View style={styles.cityValueRow}>
 							<Text style={styles.cityValue}>Brussel</Text>
 							<Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
@@ -253,28 +253,33 @@ const styles = StyleSheet.create({
 		marginHorizontal: 4,
 		overflow: "hidden",
 	},
-	notificationCard: {
-		height: 72,
-		marginBottom: 51,
+	// geen vaste hoogte: Poppins is hoger dan het font in Figma, dan zat de tekst tegen de rand
+	row: {
+		minHeight: 72,
+		paddingVertical: 14,
 		paddingLeft: 17,
 		paddingRight: 15,
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
+		gap: 12,
 	},
-	notificationText: {
+	rowText: {
 		flex: 1,
-		gap: 3,
+		gap: 4,
 	},
-	notificationTitle: {
+	rowTitle: {
 		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
 	},
-	notificationSubtitle: {
+	rowSubtitle: {
 		fontFamily: "Poppins-Regular",
 		fontSize: 14,
 		color: "#FFFFFF",
+	},
+	notificationCard: {
+		marginBottom: 51,
 	},
 	switch: {
 		width: 52,
@@ -297,47 +302,17 @@ const styles = StyleSheet.create({
 		alignSelf: "flex-end",
 	},
 	locationRow: {
-		height: 73,
-		paddingLeft: 17,
-		paddingRight: 15,
 		borderBottomWidth: 1,
 		borderBottomColor: "#FFFFFF",
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-	},
-	locationText: {
-		flex: 1,
-		gap: 3,
-		paddingRight: 12,
-	},
-	locationTitle: {
-		fontFamily: "Poppins-Regular",
-		fontSize: 16,
-		color: "#FFFFFF",
-	},
-	locationSubtitle: {
-		fontFamily: "Poppins-Regular",
-		fontSize: 14,
-		color: "#FFFFFF",
 	},
 	cityRow: {
-		height: 56,
-		paddingLeft: 17,
+		minHeight: 56,
 		paddingRight: 14,
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-	},
-	cityLabel: {
-		fontFamily: "Poppins-Regular",
-		fontSize: 16,
-		color: "#FFFFFF",
 	},
 	cityValueRow: {
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 5,
+		gap: 10,
 	},
 	cityValue: {
 		fontFamily: "Poppins-Regular",
