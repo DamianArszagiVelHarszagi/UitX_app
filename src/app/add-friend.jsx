@@ -145,6 +145,7 @@ export default function AddFriendScreen() {
 				{done &&
 					result.users.map((user, index) => {
 						const status = changed[user.id] ?? user.relation ?? "none";
+						const path = `/friends/${user.id}`;
 						return (
 							<Animated.View key={user.id} entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(250)}>
 								<View style={styles.row}>
@@ -164,13 +165,13 @@ export default function AddFriendScreen() {
 									{/* Nieuwe key bij elke status: de knop komt zacht opnieuw binnen. */}
 									<Animated.View key={status} entering={FadeIn.duration(200)}>
 										{status === "none" && (
-											<Pill label="Toevoegen" onPress={() => change(user, status, "sent", `/friends/${user.id}`, "POST")} />
+											<Pill label="Toevoegen" onPress={() => change(user, status, "sent", path, "POST")} />
 										)}
 										{status === "sent" && (
 											<Pill
 												label="Annuleren"
 												outline
-												onPress={() => change(user, status, "none", `/friends/${user.id}`, "DELETE")}
+												onPress={() => change(user, status, "none", path, "DELETE")}
 											/>
 										)}
 										{status === "friend" && <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />}
@@ -180,12 +181,12 @@ export default function AddFriendScreen() {
 									<Animated.View entering={FadeIn.duration(200)} style={styles.pills}>
 										<Pill
 											label="Accepteren"
-											onPress={() => change(user, status, "friend", `/friends/${user.id}/accept`, "POST")}
+											onPress={() => change(user, status, "friend", `${path}/accept`, "POST")}
 										/>
 										<Pill
 											label="Weigeren"
 											outline
-											onPress={() => change(user, status, "none", `/friends/${user.id}`, "DELETE")}
+											onPress={() => change(user, status, "none", path, "DELETE")}
 										/>
 									</Animated.View>
 								)}
