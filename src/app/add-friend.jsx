@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -27,6 +27,8 @@ export default function AddFriendScreen() {
 	const [result, setResult] = useState({ query: "", users: [], failed: false });
 	// Wat je hier zelf veranderde: "none", "friend", "sent" of "incoming". Anders telt user.relation.
 	const [changed, setChanged] = useState({});
+	// Telt op bij elke keer dat het scherm weer in beeld komt, zodat we opnieuw zoeken.
+	const [refresh, setRefresh] = useState(0);
 	const [code, setCode] = useState(null);
 	const [codeFailed, setCodeFailed] = useState(false);
 
@@ -42,6 +44,13 @@ export default function AddFriendScreen() {
 			.catch(() => setCodeFailed(true));
 	}, []);
 
+	// Terug uit een profiel (bv. vriend verwijderd): de zoekresultaten opnieuw ophalen.
+	useFocusEffect(
+		useCallback(() => {
+			setRefresh((count) => count + 1);
+		}, []),
+	);
+
 	// Zoeken 300 ms na de laatste letter. Een ouder antwoord overschrijft geen nieuwer.
 	useEffect(() => {
 		if (!searching) return;
@@ -49,7 +58,10 @@ export default function AddFriendScreen() {
 		const timer = setTimeout(() => {
 			api(`/users?search=${encodeURIComponent(query)}`)
 				.then((data) => {
-					if (!ignore) setResult({ query, users: data?.data ?? [], failed: false });
+					if (ignore) return;
+					// verse data van de backend, dus wat we zelf aanpasten mag weg
+					setChanged({});
+					setResult({ query, users: data?.data ?? [], failed: false });
 				})
 				.catch(() => {
 					if (!ignore) setResult({ query, users: [], failed: true });
@@ -59,7 +71,7 @@ export default function AddFriendScreen() {
 			ignore = true;
 			clearTimeout(timer);
 		};
-	}, [query, searching]);
+	}, [query, searching, refresh]);
 
 	async function shareCode() {
 		try {
@@ -75,8 +87,14 @@ export default function AddFriendScreen() {
 		try {
 			await api(path, { method });
 		} catch (error) {
-			// Al gebeurd: het verzoek is al weg (404 bij verwijderen) of bestaat al (409).
-			if ((method === "DELETE" && error.status === 404) || error.status === 409) return;
+			if (method === "DELETE" && error.status === 404) return;
+			if (error.status === 409) {
+				// bestaat al, bv. de ander stuurde jou net een verzoek: de echte staat ophalen
+				api(`/users/${user.id}`)
+					.then((fresh) => setChanged((current) => ({ ...current, [user.id]: fresh?.relation ?? before })))
+					.catch(() => setChanged((current) => ({ ...current, [user.id]: before })));
+				return;
+			}
 			setChanged((current) => ({ ...current, [user.id]: before }));
 			Alert.alert("Dat lukte niet", "Probeer het later opnieuw.");
 		}
@@ -129,33 +147,20 @@ export default function AddFriendScreen() {
 						const status = changed[user.id] ?? user.relation ?? "none";
 						return (
 							<Animated.View key={user.id} entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(250)}>
-								{/* Alleen een vriend opent het profiel. */}
-								<Pressable
-									style={styles.row}
-									onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
-									disabled={status !== "friend"}
-									accessibilityRole="button"
-									accessibilityLabel={user.name}
-								>
-									<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
-									<View style={styles.rowText}>
+								<View style={styles.row}>
+									{/* Alleen een vriend opent het profiel. De knoppen staan hier buiten, een knop in een knop werkt slecht met een schermlezer. */}
+									<Pressable
+										style={styles.main}
+										onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
+										disabled={status !== "friend"}
+										accessibilityRole={status === "friend" ? "button" : undefined}
+										accessibilityLabel={user.name}
+									>
+										<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
 										<Text style={styles.name} numberOfLines={1}>
 											{user.name}
 										</Text>
-										{status === "incoming" && (
-											<Animated.View entering={FadeIn.duration(200)} style={styles.pills}>
-												<Pill
-													label="Accepteren"
-													onPress={() => change(user, status, "friend", `/friends/${user.id}/accept`, "POST")}
-												/>
-												<Pill
-													label="Weigeren"
-													outline
-													onPress={() => change(user, status, "none", `/friends/${user.id}`, "DELETE")}
-												/>
-											</Animated.View>
-										)}
-									</View>
+									</Pressable>
 									{/* Nieuwe key bij elke status: de knop komt zacht opnieuw binnen. */}
 									<Animated.View key={status} entering={FadeIn.duration(200)}>
 										{status === "none" && (
@@ -170,7 +175,20 @@ export default function AddFriendScreen() {
 										)}
 										{status === "friend" && <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />}
 									</Animated.View>
-								</Pressable>
+								</View>
+								{status === "incoming" && (
+									<Animated.View entering={FadeIn.duration(200)} style={styles.pills}>
+										<Pill
+											label="Accepteren"
+											onPress={() => change(user, status, "friend", `/friends/${user.id}/accept`, "POST")}
+										/>
+										<Pill
+											label="Weigeren"
+											outline
+											onPress={() => change(user, status, "none", `/friends/${user.id}`, "DELETE")}
+										/>
+									</Animated.View>
+								)}
 							</Animated.View>
 						);
 					})}
@@ -265,12 +283,15 @@ const styles = StyleSheet.create({
 		paddingVertical: 10,
 		paddingRight: 6,
 	},
-	rowText: {
+	main: {
+		flex: 1,
+		flexDirection: "row",
+		alignItems: "center",
+	},
+	name: {
 		flex: 1,
 		marginLeft: 19,
 		marginRight: 8,
-	},
-	name: {
 		color: "#FFFFFF",
 		fontFamily: "Reservation-Wide",
 		fontSize: 18,
@@ -278,7 +299,8 @@ const styles = StyleSheet.create({
 	pills: {
 		flexDirection: "row",
 		gap: 8,
-		marginTop: 8,
+		marginLeft: 69,
+		marginBottom: 6,
 	},
 	pill: {
 		height: 32,
