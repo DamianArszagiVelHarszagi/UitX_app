@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import {
 	KeyboardAvoidingView,
 	Modal,
-	Platform,
 	Pressable,
 	StyleSheet,
 	Text,
@@ -276,7 +275,7 @@ export function BottomPanel({ visible, title, onClose, clearLabel, onClear, appl
 				<Animated.View style={[styles.dim, dimStyle]}>
 					<Pressable style={styles.flex} onPress={onClose} accessibilityLabel="Sluiten" />
 				</Animated.View>
-				<KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+				<KeyboardAvoidingView behavior="padding">
 					<Animated.View style={[styles.panel, { paddingBottom: Math.max(insets.bottom, 24) }, panelStyle]}>
 						<View style={styles.panelTop}>
 							<Text style={styles.panelTitle} numberOfLines={1}>{shown.title}</Text>
