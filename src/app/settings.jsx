@@ -35,21 +35,6 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-function RadioRow({ label, selected, onPress, isLast = false }) {
-	return (
-		<TouchableOpacity
-			style={[styles.radioRow, isLast && styles.radioRowLast]}
-			onPress={onPress}
-			activeOpacity={0.8}
-		>
-			<Text style={styles.radioLabel}>{label}</Text>
-			<View style={[styles.radioOuter, selected && styles.radioOuterSelected]}>
-				{selected ? <View style={styles.radioInner} /> : null}
-			</View>
-		</TouchableOpacity>
-	);
-}
-
 function Switch({ value, onChange, disabled = false }) {
 	return (
 		<TouchableOpacity
@@ -70,19 +55,12 @@ export default function SettingsScreen() {
 	const insets = useSafeAreaInsets();
 	const { width } = useWindowDimensions();
 	const { signOut } = useAuth();
-	const [language, setLanguage] = useState("nl");
 	const [notifications, setNotifications] = useState(true);
 	const [updatingNotifications, setUpdatingNotifications] = useState(false);
 	const [useLocation, setUseLocation] = useState(true);
 	const [updatingLocation, setUpdatingLocation] = useState(false);
 	const isClosingRef = useRef(false);
 	const translateX = useSharedValue(width);
-
-	useEffect(() => {
-		api("/me")
-			.then((me) => setLanguage(me.language ?? "nl"))
-			.catch(() => null);
-	}, []);
 
 	useEffect(() => {
 		let active = true;
@@ -243,11 +221,6 @@ export default function SettingsScreen() {
 		}
 	}
 
-	function chooseLanguage(code) {
-		setLanguage(code);
-		api("/me", { method: "PATCH", body: { language: code } }).catch(() => null);
-	}
-
 	async function handleLogout() {
 		// De backend wist de token en het push-token. Lukt dat niet, dan loggen we toch uit.
 		await api("/logout", { method: "POST" }).catch(() => null);
@@ -269,13 +242,6 @@ export default function SettingsScreen() {
 				contentContainerStyle={[styles.content, { paddingBottom: 108 + insets.bottom }]}
 				showsVerticalScrollIndicator={false}
 			>
-				<Text style={styles.sectionTitle}>Taal</Text>
-				<View style={[styles.card, styles.languageCard]}>
-					<RadioRow label="Nederlands" selected={language === "nl"} onPress={() => chooseLanguage("nl")} />
-					<RadioRow label="Français" selected={language === "fr"} onPress={() => chooseLanguage("fr")} />
-					<RadioRow label="English" selected={language === "en"} onPress={() => chooseLanguage("en")} isLast />
-				</View>
-
 				<Text style={styles.sectionTitle}>Notificaties</Text>
 				<View style={[styles.card, styles.notificationCard]}>
 					<View style={styles.notificationText}>
@@ -345,44 +311,6 @@ const styles = StyleSheet.create({
 		borderRadius: 17,
 		marginHorizontal: 4,
 		overflow: "hidden",
-	},
-	languageCard: {
-		marginBottom: 34,
-	},
-	radioRow: {
-		height: 56,
-		marginHorizontal: 17,
-		borderBottomWidth: 1,
-		borderBottomColor: "#FFFFFF",
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-	},
-	radioRowLast: {
-		borderBottomWidth: 0,
-	},
-	radioLabel: {
-		fontFamily: "Poppins-Regular",
-		fontSize: 16,
-		color: "#FFFFFF",
-	},
-	radioOuter: {
-		width: 22,
-		height: 22,
-		borderRadius: 11,
-		borderWidth: 2,
-		borderColor: "#1EFF00",
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	radioOuterSelected: {
-		backgroundColor: "transparent",
-	},
-	radioInner: {
-		width: 10,
-		height: 10,
-		borderRadius: 5,
-		backgroundColor: "#1EFF00",
 	},
 	notificationCard: {
 		height: 72,
