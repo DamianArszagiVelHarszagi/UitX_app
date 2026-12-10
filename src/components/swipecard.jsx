@@ -60,6 +60,14 @@ export default function SwipeCard({ event, onSave }) {
 	const saved = event.myStatus === "saved";
 	const place = [event.place, event.city].filter(Boolean).join(", ");
 	const friends = event.friendsGoing.slice(0, 3);
+	// "concert" -> "Concert"
+	const category = event.category
+		? event.category[0].toUpperCase() + event.category.slice(1)
+		: null;
+	// voor de schermlezer: titel, datum, plaats en of hij bewaard is
+	const parts = [event.title, event.dateText, place];
+	if (saved) parts.push("bewaard");
+	const label = parts.filter(Boolean).join(", ");
 
 	function openDetail() {
 		router.push({ pathname: "/detail", params: { id: event.id } });
@@ -74,10 +82,13 @@ export default function SwipeCard({ event, onSave }) {
 					<Pressable
 						style={styles.fill}
 						accessibilityRole="button"
-						accessibilityLabel={[event.title, event.dateText, place, saved ? "bewaard" : null].filter(Boolean).join(", ")}
+						accessibilityLabel={label}
 						accessibilityHint="Opent de details"
 						accessibilityActions={[{ name: "activate" }, { name: "save", label: "Bewaren" }]}
-						onAccessibilityAction={(e) => (e.nativeEvent.actionName === "save" ? onSave() : openDetail())}
+						onAccessibilityAction={(e) => {
+							if (e.nativeEvent.actionName === "save") onSave();
+							else openDetail();
+						}}
 						onPress={openDetail}
 					>
 						{/* De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px. */}
@@ -88,8 +99,7 @@ export default function SwipeCard({ event, onSave }) {
 								contentFit="cover"
 								transition={300}
 							/>
-							{/* "concert" -> "Concert" */}
-							{event.category ? <Tag label={event.category[0].toUpperCase() + event.category.slice(1)} style={styles.tag} /> : null}
+							{category ? <Tag label={category} style={styles.tag} /> : null}
 							{/* Rechtsboven, want linksboven is voor het AI-label. */}
 							{saved ? (
 								<View style={[styles.badge, styles.saved]}>
