@@ -61,16 +61,25 @@ export default function SwipeCard({ event, onSave }) {
 	const place = [event.place, event.city].filter(Boolean).join(", ");
 	const friends = event.friendsGoing.slice(0, 3);
 
+	function openDetail() {
+		router.push({ pathname: "/detail", params: { id: event.id } });
+	}
+
 	return (
 		<View style={styles.box}>
 			<GestureDetector gesture={pan}>
-				<Animated.View
-					style={[styles.card, cardStyle]}
-					accessibilityActions={[{ name: "save", label: "Bewaren" }]}
-					onAccessibilityAction={onSave}
-				>
+				<Animated.View style={[styles.card, cardStyle]}>
 					{/* Tik op de kaart = detail. Begint de swipe, dan annuleert gesture-handler de tik. */}
-					<Pressable style={styles.fill} onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}>
+					{/* Met een schermlezer kan je niet swipen: daarom "Bewaren" als actie op de kaart. */}
+					<Pressable
+						style={styles.fill}
+						accessibilityRole="button"
+						accessibilityLabel={[event.title, event.dateText, place, saved ? "bewaard" : null].filter(Boolean).join(", ")}
+						accessibilityHint="Opent de details"
+						accessibilityActions={[{ name: "activate" }, { name: "save", label: "Bewaren" }]}
+						onAccessibilityAction={(e) => (e.nativeEvent.actionName === "save" ? onSave() : openDetail())}
+						onPress={openDetail}
+					>
 						{/* De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px. */}
 						<View style={styles.photoBox}>
 							<Image
