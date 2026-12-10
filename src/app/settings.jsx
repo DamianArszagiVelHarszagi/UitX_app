@@ -15,25 +15,17 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	Alert,
-	BackHandler,
 	Linking,
 	ScrollView,
 	StyleSheet,
 	Text,
 	TouchableOpacity,
-	useWindowDimensions,
 	View,
 } from "react-native";
-import Animated, {
-	useAnimatedStyle,
-	useSharedValue,
-	withTiming,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { scheduleOnRN } from "react-native-worklets";
 
 function Switch({ value, onChange, disabled = false }) {
 	return (
@@ -53,14 +45,11 @@ function Switch({ value, onChange, disabled = false }) {
 export default function SettingsScreen() {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
-	const { width } = useWindowDimensions();
 	const { signOut } = useAuth();
 	const [notifications, setNotifications] = useState(true);
 	const [updatingNotifications, setUpdatingNotifications] = useState(false);
 	const [useLocation, setUseLocation] = useState(true);
 	const [updatingLocation, setUpdatingLocation] = useState(false);
-	const isClosingRef = useRef(false);
-	const translateX = useSharedValue(width);
 
 	useEffect(() => {
 		let active = true;
@@ -99,42 +88,6 @@ export default function SettingsScreen() {
 		return () => {
 			active = false;
 		};
-	}, []);
-
-	useEffect(() => {
-		isClosingRef.current = false;
-		translateX.set(width);
-		translateX.set(withTiming(0, { duration: 260 }));
-	}, [width, translateX]);
-
-	const animatedStyle = useAnimatedStyle(() => ({
-		transform: [{ translateX: translateX.get() }],
-	}));
-
-	function navigateBack() {
-		router.back();
-	}
-
-	function handleClose() {
-		if (isClosingRef.current) return;
-		isClosingRef.current = true;
-		translateX.set(
-			withTiming(width, { duration: 220 }, (finished) => {
-				if (finished) scheduleOnRN(navigateBack);
-			}),
-		);
-	}
-
-	const onHardwareBack = useEffectEvent(() => {
-		handleClose();
-	});
-
-	useEffect(() => {
-		const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-			onHardwareBack();
-			return true;
-		});
-		return () => subscription.remove();
 	}, []);
 
 	async function handleToggleNotifications(nextValue) {
@@ -229,12 +182,12 @@ export default function SettingsScreen() {
 	}
 
 	return (
-		<Animated.View style={[styles.screen, animatedStyle]}>
+		<View style={styles.screen}>
 			<SmallHeader
 				title="Instellingen"
 				titleSize={36}
 				backButton
-				onBack={handleClose}
+				onBack={() => router.back()}
 			/>
 
 			<ScrollView
@@ -284,7 +237,7 @@ export default function SettingsScreen() {
 					<Text style={styles.logoutText}>Uitloggen</Text>
 				</TouchableOpacity>
 			</View>
-		</Animated.View>
+		</View>
 	);
 }
 
