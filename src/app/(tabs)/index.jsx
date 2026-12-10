@@ -20,11 +20,16 @@ async function loadPages(firstPage) {
 	let lastPage = firstPage;
 	while (page <= lastPage && list.length < 5) {
 		const json = await api(`/events?page=${page}`);
-		const events = (json?.data ?? []).map(toEvent);
+		// is_saved en is_going apart en nie myStatus: bewaard EN going geeft myStatus "going"
+		const events = (json?.data ?? []).map((item) => ({
+			...toEvent(item),
+			isSaved: item.is_saved,
+			isGoing: item.is_going,
+		}));
 		const newEvents = events.filter((event) => {
 			const alreadyInList = list.some((item) => item.id === event.id);
 			// going events niet terug in de feed, die heb je al gepland
-			const showable = event.photo && event.myStatus !== "going";
+			const showable = event.photo && !event.isGoing;
 			return showable && !alreadyInList;
 		});
 		list.push(...newEvents);
@@ -97,7 +102,8 @@ export default function HomeScreen() {
 	// useCallback moet blijven, ook met de React Compiler: Expo Router vraagt het, anders draait dit bij elke render.
 	useFocusEffect(
 		useCallback(() => {
-			// eerste keer de feed laden. Terug op Home (bv. van detail) enkel de status updaten, zo blijf je op dezelfde kaart
+			// eerste keer de feed laden. Terug op Home (bv. van detail) enkel bewaard/going updaten, zo blijf je op dezelfde kaart
+			// /me/events blijft nodig: op detail kan je (ont)bewaren of ik ga zetten, de feed zelf weet dat nie
 			if (!pages.current.loaded) {
 				loadEvents();
 				return;
@@ -105,31 +111,31 @@ export default function HomeScreen() {
 			api("/me/events")
 				.then((mine) => {
 					setEvents((list) =>
-						list.map((event) => {
-							const entry = mine.find((item) => item.event_id === event.id);
-							let myStatus = null;
-							if (entry?.is_going) myStatus = "going";
-							else if (entry?.is_saved) myStatus = "saved";
-							return { ...event, myStatus };
-						}),
+						list
+							.map((event) => {
+								const entry = mine.find((item) => item.event_id === event.id);
+								return { ...event, isSaved: Boolean(entry?.is_saved), isGoing: Boolean(entry?.is_going) };
+							})
+							// ik ga gezet op detail: weg uit de feed
+							.filter((event) => !event.isGoing),
 					);
 				})
 				.catch(() => {});
 		}, [loadEvents]),
 	);
 
-	function setStatus(id, status) {
-		setEvents((list) => list.map((item) => (item.id === id ? { ...item, myStatus: status } : item)));
+	function setSaved(id, isSaved) {
+		setEvents((list) => list.map((item) => (item.id === id ? { ...item, isSaved } : item)));
 	}
 
 	function handleSave(event) {
-		// Al bewaard: de kaart veert gewoon terug, geen nieuwe call.
-		if (event.myStatus === "saved") return;
-		setStatus(event.id, "saved");
+		// Al bewaard (kan nog via de actie van de schermlezer): geen nieuwe call.
+		if (event.isSaved) return;
+		setSaved(event.id, true);
 		api(`/events/${event.id}/save`, { method: "POST" })
 			.then(() => setToast("saved"))
 			.catch((error) => {
-				setStatus(event.id, event.myStatus);
+				setSaved(event.id, false);
 				// bij 401 gaat de app al zelf naar login, dan geen melding
 				if (error.status !== 401) setToast("failed");
 			});

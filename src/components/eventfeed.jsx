@@ -2,17 +2,23 @@ import { useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import SwipeCard from "@/components/swipecard";
 import { headerHeight } from "@/components/header";
 import { navHeight } from "@/components/nav";
 
-// Waar de dubbele pijl staat: navbar + 12 marge + 16 padding onderaan de kaart + 21 organizer-regel + 10 gap.
+// Waar de dubbele pijl staat boven de navbar: 12 marge + 16 padding onderaan de kaart + 21 organizer-regel + 10 gap.
 // Moet gelijk blijven met arrowSpace en organizer in swipecard.jsx.
-const arrowBottom = navHeight + 12 + 16 + 21 + 10;
+const arrowBottom = 12 + 16 + 21 + 10;
 
 // Verticale feed met één kaart per pagina.
 export default function EventFeed({ events, onSave, onEnd, footer }) {
 	const [pageHeight, setPageHeight] = useState(0);
+	const insets = useSafeAreaInsets();
+	// echte hoogte van de navbar, zelfde rekensom als in nav.jsx: android met 3 knoppen is hoger dan navHeight
+	const navSpace = 76 + Math.max(navHeight - 76, insets.bottom - 15);
+	// de kaart staat volledig boven de navbar, met 12 marge
+	const pageStyle = [styles.page, { height: pageHeight, paddingBottom: navSpace + 12 }];
 
 	return (
 		<View style={styles.feed} onLayout={(e) => setPageHeight(e.nativeEvent.layout.height)}>
@@ -26,11 +32,9 @@ export default function EventFeed({ events, onSave, onEnd, footer }) {
 					windowSize={3}
 					onEndReached={onEnd}
 					onEndReachedThreshold={2}
-					ListFooterComponent={
-						<View style={[styles.page, styles.footer, { height: pageHeight }]}>{footer}</View>
-					}
+					ListFooterComponent={<View style={[pageStyle, styles.footer]}>{footer}</View>}
 					renderItem={({ item }) => (
-						<View style={[styles.page, { height: pageHeight }]}>
+						<View style={pageStyle}>
 							<SwipeCard event={item} onSave={() => onSave(item)} />
 						</View>
 					)}
@@ -38,7 +42,7 @@ export default function EventFeed({ events, onSave, onEnd, footer }) {
 			) : null}
 			{/* Eén vaste pijl boven de feed, alleen een hint om te scrollen. Niet klikbaar. */}
 			<View
-				style={styles.arrow}
+				style={[styles.arrow, { bottom: navSpace + arrowBottom }]}
 				pointerEvents="none"
 				importantForAccessibility="no-hide-descendants"
 				accessibilityElementsHidden
@@ -58,8 +62,6 @@ const styles = StyleSheet.create({
 	},
 	page: {
 		paddingTop: headerHeight + 12,
-		// De kaart staat volledig boven de navbar, met een kleine marge.
-		paddingBottom: navHeight + 12,
 		paddingHorizontal: 18,
 		alignItems: "center",
 	},
@@ -71,7 +73,6 @@ const styles = StyleSheet.create({
 		position: "absolute",
 		left: 0,
 		right: 0,
-		bottom: arrowBottom,
 		alignItems: "center",
 	},
 	// zacht op en neer, CSS-animatie van Reanimated 4 (zoals in filters.jsx)
