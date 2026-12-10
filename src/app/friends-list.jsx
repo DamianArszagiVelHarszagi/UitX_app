@@ -22,6 +22,8 @@ export default function FriendsListScreen() {
 	const [search, setSearch] = useState("");
 	const [loaded, setLoaded] = useState(false);
 	const [failed, setFailed] = useState(false);
+	// Telt op na aanvaarden, dan laadt alles opnieuw.
+	const [reload, setReload] = useState(0);
 
 	useFocusEffect(
 		useCallback(() => {
@@ -49,7 +51,7 @@ export default function FriendsListScreen() {
 			load()
 				.catch(() => setFailed(true))
 				.finally(() => setLoaded(true));
-		}, []),
+		}, [reload]),
 	);
 
 	async function accept(user) {
@@ -57,6 +59,7 @@ export default function FriendsListScreen() {
 		setFriends((current) => [...current, user]);
 		try {
 			await api(`/friends/${user.id}/accept`, { method: "POST" });
+			setReload((count) => count + 1);
 		} catch (error) {
 			setFriends((current) => current.filter((f) => f.id !== user.id));
 			// bij 404 is het verzoek ingetrokken, dus gwn uit de lijst laten
