@@ -123,7 +123,7 @@ export default function HomeScreen() {
 	}
 
 	function handleSave(event) {
-		// Al bewaard: de kaart veert gewoon terug, geen nieuwe call.
+		// Al bewaard (kan nog via de actie van de schermlezer): geen nieuwe call.
 		if (event.myStatus === "saved") return;
 		setStatus(event.id, "saved");
 		api(`/events/${event.id}/save`, { method: "POST" })
