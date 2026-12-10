@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
 import SmallHeader from "@/components/smallheader";
 import { navHeight } from "@/components/nav";
-import { Avatar, AvatarStack, Button, EmptyState, Heart, Tag } from "@/components/ui";
+import { Avatar, AvatarCircle, AvatarStack, Button, EmptyState, Heart, Tag } from "@/components/ui";
 
 // Voornaam van een vriend. De naam kan leeg zijn.
 function firstName(user) {
@@ -134,8 +134,7 @@ export default function FriendsScreen() {
 						layout={LinearTransition.duration(250)}
 					>
 						<View style={styles.requestTop}>
-							{/* AvatarStack met 1 foto: voorletter zonder foto, geen naam eronder. */}
-							<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
+							<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
 							<View style={styles.requestText}>
 								<Text style={styles.requestName} numberOfLines={1}>
 									{user.name}

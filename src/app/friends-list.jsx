@@ -6,7 +6,7 @@ import Animated, { FadeInDown, FadeOut, LinearTransition } from "react-native-re
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
-import { AvatarStack, Button, EmptyState } from "@/components/ui";
+import { AvatarCircle, Button, EmptyState } from "@/components/ui";
 
 // Rijen komen zacht binnen en schuiven zacht weg.
 function rowEntering(index) {
@@ -133,8 +133,7 @@ export default function FriendsListScreen() {
 						layout={rowLayout}
 					>
 						<View style={styles.requestTop}>
-							{/* AvatarStack met 1 foto: voorletter zonder foto, geen naam eronder. */}
-							<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
+							<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
 							<View style={styles.rowText}>
 								<Text style={styles.name} numberOfLines={1}>
 									{user.name}
@@ -162,7 +161,7 @@ export default function FriendsListScreen() {
 							accessibilityRole="button"
 							accessibilityLabel={user.name}
 						>
-							<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
+							<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
 							<View style={styles.rowText}>
 								<Text style={styles.name} numberOfLines={1}>
 									{user.name}

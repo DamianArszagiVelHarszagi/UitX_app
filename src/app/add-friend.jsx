@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Tex
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
-import { AvatarStack, Button, EmptyState } from "@/components/ui";
+import { AvatarCircle, Button, EmptyState } from "@/components/ui";
 
 // Kleine knop in een rij: groen gevuld, of groen omlijnd met outline.
 function Pill({ label, onPress, outline }) {
@@ -156,7 +156,7 @@ export default function AddFriendScreen() {
 										accessibilityRole={status === "friend" ? "button" : undefined}
 										accessibilityLabel={user.name}
 									>
-										<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={50} />
+										<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
 										<Text style={styles.name} numberOfLines={1}>
 											{user.name}
 										</Text>
