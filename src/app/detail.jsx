@@ -1,3 +1,4 @@
+import JoinButton from "@/components/joinbutton";
 import { AvatarStack, Button } from "@/components/ui";
 import { api } from "@/lib/api";
 import { photoUrl, toEvent } from "@/lib/events";
@@ -301,25 +302,7 @@ export default function DetailScreen() {
 					/>
 				</TouchableOpacity>
 
-				<TouchableOpacity
-					style={[
-						styles.goingCta,
-						isGoing ? styles.goingCtaActive : styles.goingCtaInactive,
-					]}
-					onPress={() => toggle("going", isGoing, setIsGoing)}
-					activeOpacity={0.85}
-				>
-					<Text
-						style={[
-							styles.goingCtaText,
-							isGoing
-								? styles.goingCtaTextActive
-								: styles.goingCtaTextInactive,
-						]}
-					>
-						{isGoing ? "✓ Ik ga!" : "Ik ga!"}
-					</Text>
-				</TouchableOpacity>
+				<JoinButton going={isGoing} onPress={() => toggle("going", isGoing, setIsGoing)} style={styles.flex} />
 			</View>
 
 			{/* Vraag van een pushmelding, ligt over de knoppen onderaan tot je antwoordt */}
@@ -542,31 +525,6 @@ const styles = StyleSheet.create({
 		backgroundColor: "#3B3B40",
 		borderWidth: 2,
 		borderColor: "#1EFF00",
-	},
-	goingCta: {
-		flex: 1,
-		height: 54,
-		borderRadius: 999,
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	goingCtaInactive: {
-		backgroundColor: "#1EFF00",
-	},
-	goingCtaActive: {
-		backgroundColor: "#3B3B40",
-		borderWidth: 2,
-		borderColor: "#1EFF00",
-	},
-	goingCtaText: {
-		fontFamily: "Reservation-Wide",
-		fontSize: 20,
-	},
-	goingCtaTextInactive: {
-		color: "#FFFFFF",
-	},
-	goingCtaTextActive: {
-		color: "#1EFF00",
 	},
 	askCard: {
 		position: "absolute",
