@@ -2,6 +2,7 @@ import { Link, usePathname } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 import { Image } from "expo-image";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fonts, sizes } from "@/styles/colors";
 
 export const navHeight = sizes.navHeight;
@@ -41,9 +42,12 @@ const grow = LinearTransition.duration(250);
 export default function Navbar() {
 	// geen hiddenOn meer nodig: detail, settings enz liggen als stack-scherm over de tabs en bedekken de navbar al
 	const pathname = usePathname();
+	const insets = useSafeAreaInsets();
+	// android met 3 knoppen: anders vallen de tabjes eronder. 15 = ruimte onder het tabje (76 - 46) / 2
+	const bottomSpace = Math.max(navHeight - 76, insets.bottom - 15);
 
 	return (
-		<View style={styles.nav}>
+		<View style={[styles.nav, { height: 76 + bottomSpace, paddingBottom: bottomSpace }]}>
 			{tabs.map((tab) => {
 				const isActive = pathname === tab.href;
 
@@ -77,19 +81,17 @@ export default function Navbar() {
 	);
 }
 
-// Maten uit Figma (navbar 76 hoog, rondjes 45, actief tabje 46 met rand). De 24 extra onderaan is ruimte voor de systeembalk.
+// Maten uit Figma (navbar 76 hoog, rondjes 45, actief tabje 46 met rand). De 24 extra onderaan is ruimte voor de systeembalk (meer bij android met 3 knoppen).
 const styles = StyleSheet.create({
 	nav: {
 		position: "absolute",
 		bottom: 0,
 		left: 0,
 		right: 0,
-		height: navHeight,
 		flexDirection: "row",
 		justifyContent: "center",
 		alignItems: "center",
 		gap: 16,
-		paddingBottom: navHeight - 76,
 		backgroundColor: colors.background,
 		borderTopLeftRadius: sizes.radiusLarge,
 		borderTopRightRadius: sizes.radiusLarge,
