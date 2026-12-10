@@ -68,12 +68,8 @@ export default function HomeScreen() {
 		}, [loadEvents]),
 	);
 
-	function handleSwipe(event, answer) {
-		setEvents((list) => list.filter((item) => item.id !== event.id));
-		api(`/events/${event.id}/${answer}`, { method: "POST" }).catch(() => {});
-		// Bijna door de kaarten: alvast de volgende pagina laden.
-		// Met ?. omdat de React Compiler events.length al bij het renderen leest, ook als events nog null is.
-		if (events?.length <= 4) loadMore();
+	function handleSave(event) {
+		api(`/events/${event.id}/save`, { method: "POST" }).catch(() => {});
 	}
 
 	// Lukt een nieuwe poging niet terwijl er al events zijn, dan blijven die gewoon staan.
@@ -107,7 +103,7 @@ export default function HomeScreen() {
 					<View style={styles.message}>{message}</View>
 				) : (
 					<Animated.View style={styles.fill} entering={FadeIn.duration(300)}>
-						<EventFeed key={feedKey} events={events} onSwipe={handleSwipe} onEnd={loadMore} />
+						<EventFeed key={feedKey} events={events} onSave={handleSave} onEnd={loadMore} />
 					</Animated.View>
 				)}
 			</SafeAreaView>

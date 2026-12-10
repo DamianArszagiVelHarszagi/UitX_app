@@ -6,7 +6,6 @@ import { useRouter } from "expo-router";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
 	clamp,
-	Easing,
 	Extrapolation,
 	interpolate,
 	useAnimatedStyle,
@@ -21,44 +20,32 @@ import { AvatarStack, Chip, Tag } from "@/components/ui";
 import { photoUrl } from "@/lib/events";
 import { colors, fonts } from "@/styles/colors";
 
-// Swipe rechts = "going", swipe links = "save". onSwipe krijgt het antwoord als de kaart weg is.
-export default function SwipeCard({ event, onSwipe }) {
+// Swipe rechts = bewaren. Links doet niks. Na de swipe veert de kaart terug en blijft ze in de feed.
+// De gesture en de useAnimatedStyle-functies draaien op de UI-thread, zo volgt de kaart je vinger zonder haperen.
+// onSave zit in React-state en doet een fetch, dat moet op de JS-thread: daarom scheduleOnRN.
+export default function SwipeCard({ event, onSave }) {
 	const router = useRouter();
 	const { width } = useWindowDimensions();
 	const offset = useSharedValue(0);
 	const arrowY = useSharedValue(0);
-	// Na zoveel px staat de kaart op 60 graden. Verder gaat ze niet, en pas dan telt de swipe.
+	// Na zoveel px staat de kaart op haar max. Verder gaat ze niet, en pas dan telt de swipe.
 	const limit = width * 0.35;
 
-	function flyAway(direction) {
-		"worklet";
-		const answer = direction > 0 ? "going" : "save";
-		offset.set(
-			withTiming(direction * width * 1.5, { duration: 250, easing: Easing.out(Easing.quad) }, (finished) => {
-				"worklet";
-				if (finished) {
-					scheduleOnRN(onSwipe, answer);
-				}
-			}),
-		);
-	}
-
 	const pan = usePanGesture({
-		activeOffsetX: [-12, 12],
+		// Pas na 12 px naar rechts is het een swipe. Eerst 12 px op of neer: de swipe faalt en de feed scrolt.
+		activeOffsetX: 12,
 		failOffsetY: [-12, 12],
 		onUpdate: (e) => {
 			"worklet";
-			offset.set(clamp(e.translationX, -limit, limit));
+			offset.set(clamp(e.translationX, 0, limit));
 		},
 		onDeactivate: (e) => {
 			"worklet";
-			// Losgelaten op 60 graden: de keuze telt. Eerder losgelaten: de kaart veert terug.
-			const position = offset.get();
-			if (!e.canceled && Math.abs(position) >= limit) {
-				flyAway(Math.sign(position));
-			} else {
-				offset.set(withSpring(0));
+			// Losgelaten op het einde: bewaren. Hoe dan ook veert de kaart terug.
+			if (!e.canceled && offset.get() >= limit) {
+				scheduleOnRN(onSave);
 			}
+			offset.set(withSpring(0));
 		},
 	});
 
@@ -73,16 +60,10 @@ export default function SwipeCard({ event, onSwipe }) {
 		return { transform: [{ translateX: offset.get() }, { rotate: `${rotate}deg` }] };
 	});
 
-	// De badge komt pas op de laatste px voor 60 graden.
-	const goingStyle = useAnimatedStyle(() => {
-		"worklet";
-		const progress = interpolate(offset.get(), [limit - 8, limit], [0, 1], Extrapolation.CLAMP);
-		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
-	});
-
+	// De badge komt pas op de laatste 8 px.
 	const saveStyle = useAnimatedStyle(() => {
 		"worklet";
-		const progress = interpolate(offset.get(), [-limit + 8, -limit], [0, 1], Extrapolation.CLAMP);
+		const progress = interpolate(offset.get(), [limit - 8, limit], [0, 1], Extrapolation.CLAMP);
 		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
 	});
 
@@ -105,11 +86,8 @@ export default function SwipeCard({ event, onSwipe }) {
 			<GestureDetector gesture={pan}>
 				<Animated.View
 					style={[styles.card, cardStyle]}
-					accessibilityActions={[
-						{ name: "going", label: "Ik ga" },
-						{ name: "save", label: "Bewaren" },
-					]}
-					onAccessibilityAction={(e) => onSwipe(e.nativeEvent.actionName)}
+					accessibilityActions={[{ name: "save", label: "Bewaren" }]}
+					onAccessibilityAction={onSave}
 				>
 					{/* De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px. */}
 					<View style={styles.photoBox}>
@@ -162,13 +140,9 @@ export default function SwipeCard({ event, onSwipe }) {
 					</View>
 				</Animated.View>
 			</GestureDetector>
-			{/* De badge staat rechtsboven en draait niet mee, anders valt ze op 60 graden buiten het scherm. */}
+			{/* De badge staat rechtsboven en draait niet mee. */}
 			<View style={styles.badges}>
-				<Animated.View style={[styles.badge, goingStyle]}>
-					<Ionicons name="checkmark" size={22} color={colors.white} />
-					<Text style={styles.badgeText}>Ik ga</Text>
-				</Animated.View>
-				<Animated.View style={[styles.badge, styles.badgeOnTop, saveStyle]}>
+				<Animated.View style={[styles.badge, saveStyle]}>
 					<Ionicons name="heart" size={20} color={colors.white} />
 					<Text style={styles.badgeText}>Bewaren</Text>
 				</Animated.View>
@@ -234,11 +208,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 20,
 		borderRadius: 12,
 		backgroundColor: colors.green,
-	},
-	badgeOnTop: {
-		position: "absolute",
-		top: 0,
-		right: 0,
 	},
 	badgeText: {
 		fontFamily: fonts.title,
