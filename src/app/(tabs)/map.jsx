@@ -83,7 +83,7 @@ export default function MapScreen() {
 			const all = new Map();
 			let page = 1;
 			let lastPage = 1;
-			while (page <= lastPage && page <= maxPages && !stopped) {
+			while (page <= lastPage && page <= maxPages) {
 				const result = await api(`/events?page=${page}`);
 				if (stopped) return;
 				for (const event of result.data.map(toEvent)) all.set(event.id, event);
