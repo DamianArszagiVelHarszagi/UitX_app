@@ -190,7 +190,6 @@ export default function FriendsScreen() {
 
 				{plans.map(({ event, users }, index) => (
 					<Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(300)}>
-						{index > 0 && <View style={styles.line} />}
 						<View style={styles.plan}>
 							{/* De hartknop staat naast de rij, niet erin: een knop in een knop werkt slecht met een schermlezer. */}
 							<Pressable
@@ -328,10 +327,5 @@ const styles = StyleSheet.create({
 		fontSize: 14,
 		marginTop: 10,
 		marginBottom: 12,
-	},
-	line: {
-		height: 1,
-		backgroundColor: "#FFFFFF",
-		marginHorizontal: 48,
 	},
 });
