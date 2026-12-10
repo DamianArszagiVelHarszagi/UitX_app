@@ -1,11 +1,12 @@
 import ProfileCalendar from "@/components/profilecalender";
 import SmallHeader from "@/components/smallheader";
+import { AvatarStack, EmptyState } from "@/components/ui";
+import { api } from "@/lib/api";
 import { Ionicons } from "@expo/vector-icons";
-import * as Calendar from "expo-calendar";
-import { Image } from "expo-image";
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import {
+	ActivityIndicator,
 	Alert,
 	ScrollView,
 	StyleSheet,
@@ -20,34 +21,13 @@ const MONTHS_SHORT = [
 	"JUL", "AUG", "SEP", "OKT", "NOV", "DEC",
 ];
 
-const MOCK_EVENTS = [
-	{
-		event_id: "1",
-		title: "Disco party",
-		location_name: "Anderlecht",
-		start_date: "2026-11-05T19:30:00",
-		end_date: "2026-11-05T23:00:00",
-		is_going: true,
-		is_saved: true,
-	},
-	{
-		event_id: "2",
-		title: "Car expo",
-		location_name: "Saint-Gilles",
-		start_date: "2026-11-14T16:30:00",
-		end_date: "2026-11-14T19:30:00",
-		is_going: true,
-		is_saved: true,
-	},
-];
-
+// uit de tekst lezen ("2026-12-05T20:00:00+01:00"), zo staat het uur juist zoals publiq het geeft
 function formatEventDate(isoString) {
-	const date = new Date(isoString);
-	const day = String(date.getDate()).padStart(2, "0");
-	const month = MONTHS_SHORT[date.getMonth()];
-	const hours = String(date.getHours()).padStart(2, "0");
-	const minutes = String(date.getMinutes()).padStart(2, "0");
-	return { day, month, time: `${hours}:${minutes}` };
+	if (!isoString) return { day: "", month: "", time: "" };
+	const day = isoString.slice(8, 10);
+	const month = MONTHS_SHORT[Number(isoString.slice(5, 7)) - 1];
+	const time = isoString.slice(11, 16);
+	return { day, month, time };
 }
 
 export default function ProfileScreen() {
@@ -55,41 +35,73 @@ export default function ProfileScreen() {
 	const insets = useSafeAreaInsets();
 	const [activeTab, setActiveTab] = useState("upcoming");
 	const [selectedDate, setSelectedDate] = useState(null);
-	const [events, setEvents] = useState(MOCK_EVENTS);
+	const [user, setUser] = useState(null);
+	const [events, setEvents] = useState([]);
+	const [loaded, setLoaded] = useState(false);
+	const [failed, setFailed] = useState(false);
+
+	// elke keer opnieuw laden als je naar profiel gaat, anders zie je een event da je net op home bewaard hebt niet
+	// useCallback moet hier van expo router
+	useFocusEffect(
+		useCallback(() => {
+			async function load() {
+				const [me, rows] = await Promise.all([api("/me"), api("/me/events")]);
+				const myEvents = rows
+					.filter((row) => row.event)
+					.map((row) => ({
+						event_id: row.event_id,
+						title: row.event.title,
+						location_name: row.event.location_name,
+						start_date: row.event.start_date,
+						is_going: row.is_going,
+						is_saved: row.is_saved,
+					}))
+					// backend sorteert op laatst aangepast, wij willen op datum (zonder datum achteraan)
+					.sort((a, b) => (a.start_date ?? "9").localeCompare(b.start_date ?? "9"));
+				setUser(me);
+				setEvents(myEvents);
+				setFailed(false);
+			}
+			load()
+				.catch(() => setFailed(true))
+				.finally(() => setLoaded(true));
+		}, []),
+	);
 
 	const tabEvents = events.filter((event) =>
 		activeTab === "upcoming" ? event.is_going : event.is_saved
 	);
 
 	const visibleEvents = selectedDate
-		? tabEvents.filter((event) => event.start_date.startsWith(selectedDate))
+		? tabEvents.filter((event) => event.start_date?.slice(0, 10) === selectedDate)
 		: tabEvents;
 
-	function handleToggleGoing(eventId) {
-		setEvents((prev) =>
-			prev.map((ev) =>
-				ev.event_id === eventId ? { ...ev, is_going: !ev.is_going } : ev
+	// lege lijst: zeggen waarom, niet altijd "op deze datum"
+	let emptyTitle = "Nog niets bewaard";
+	let emptyText = "Swipe op Home naar rechts om een event te bewaren.";
+	if (selectedDate) {
+		emptyTitle = "Geen activiteiten op deze datum";
+		emptyText = null;
+	} else if (activeTab === "upcoming") {
+		emptyTitle = "Nog geen plannen";
+		emptyText = "Druk op Ik ga bij een event, dan staat het hier.";
+	}
+
+	// eerst de backend, lukt da niet dan verandert er niks
+	async function toggleGoing(event) {
+		const method = event.is_going ? "DELETE" : "POST";
+		try {
+			await api(`/events/${event.event_id}/going`, { method });
+		} catch {
+			Alert.alert("Niet gelukt", "Probeer het opnieuw.");
+			return;
+		}
+		setEvents((current) =>
+			current.map((item) =>
+				item.event_id === event.event_id ? { ...item, is_going: !item.is_going } : item
 			)
 		);
 	}
-
-	async function handleExportToCalendar(event) {
-		try {
-			await Calendar.createEventInCalendarAsync({
-				title: event.title,
-				startDate: new Date(event.start_date),
-				endDate: new Date(event.end_date),
-				location: event.location_name,
-				notes: "Toegevoegd via UitX",
-			});
-		} catch (error) {
-			Alert.alert(
-				"Agenda niet beschikbaar",
-				"Kon de agenda-app op dit toestel niet openen."
-			);
-		}
-	}
-
 
 	return (
 		<View style={styles.screen}>
@@ -108,143 +120,142 @@ export default function ProfileScreen() {
 				]}
 				showsVerticalScrollIndicator={false}
 			>
-				{/* Avatar & User Info */}
-		<View style={styles.profileSection}>
-		<View style={styles.avatarWrapper}>
-			<Image
-				source={require("@/assets/images/avatar_placeholder.jpg")}
-				style={styles.avatar}
-				contentFit="cover"
-			/>
-			<TouchableOpacity style={styles.editBadge} accessibilityLabel="Profiel bewerken">
-				<Ionicons name="pencil" size={14} color="#FFFFFF" />
-			</TouchableOpacity>
-	   </View>
+				{!loaded && <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />}
+				{failed && <EmptyState title="Kan je profiel niet laden" text="Controleer je verbinding." />}
 
-	   <View style={styles.userInfo}>
-			<Text style={styles.userName}>Nathan wouters</Text>
-			<Text style={styles.userCity}>Molenbeek</Text>
-	   </View>
-	   </View>
+				{user && (
+					<>
+						<View style={styles.profileSection}>
+							<View>
+								{/* geen foto: voorletter, zoals bij friend-profile */}
+								<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={88} />
+								{/* nog geen bewerkscherm */}
+								<TouchableOpacity style={styles.editBadge} accessibilityLabel="Profiel bewerken">
+									<Ionicons name="pencil" size={14} color="#FFFFFF" />
+								</TouchableOpacity>
+							</View>
 
-				{/* Interactieve Kalender */}
-				<ProfileCalendar
-					events={tabEvents}
-					selectedDate={selectedDate}
-					onSelectDate={setSelectedDate}
-				/>
+							<View style={styles.userInfo}>
+								<Text style={styles.userName}>{user.name}</Text>
+							</View>
+						</View>
 
-{/* Tabs: Upcoming / Saved */}
-<View style={styles.tabContainer}>
-	<TouchableOpacity
-		style={[
-			styles.tabPill,
-			activeTab === "upcoming"
-				? styles.tabPillActive
-				: styles.tabPillInactive,
-		]}
-		onPress={() => {
-			setActiveTab("upcoming");
-			setSelectedDate(null);
-		}}
-	>
-		<Text
-			style={[
-				styles.tabText,
-				activeTab === "upcoming"
-					? styles.tabTextActive
-					: styles.tabTextInactive,
-			]}
-		>
-			Upcoming
-		</Text>
-	</TouchableOpacity>
+						<ProfileCalendar
+							events={tabEvents}
+							selectedDate={selectedDate}
+							onSelectDate={setSelectedDate}
+						/>
 
-	<TouchableOpacity
-		style={[
-			styles.tabPill,
-			activeTab === "saved" ? styles.tabPillActive : styles.tabPillInactive,
-		]}
-		onPress={() => {
-			setActiveTab("saved");
-			setSelectedDate(null);
-		}}
-	>
-		<Text
-			style={[
-				styles.tabText,
-				activeTab === "saved" ? styles.tabTextActive : styles.tabTextInactive,
-			]}
-		>
-			Saved
-		</Text>
-	</TouchableOpacity>
-</View>
+						<View style={styles.tabContainer}>
+							<TouchableOpacity
+								style={[
+									styles.tabPill,
+									activeTab === "upcoming"
+										? styles.tabPillActive
+										: styles.tabPillInactive,
+								]}
+								onPress={() => {
+									setActiveTab("upcoming");
+									setSelectedDate(null);
+								}}
+							>
+								<Text
+									style={[
+										styles.tabText,
+										activeTab === "upcoming"
+											? styles.tabTextActive
+											: styles.tabTextInactive,
+									]}
+								>
+									Upcoming
+								</Text>
+							</TouchableOpacity>
 
-{/* Actieve datumfilter badge */}
-{selectedDate && (
-	<View style={styles.filterBar}>
-		<Text style={styles.filterText}>Datum: {selectedDate}</Text>
-		<TouchableOpacity onPress={() => setSelectedDate(null)}>
-			<Text style={styles.clearFilterText}>Toon alles</Text>
-		</TouchableOpacity>
-	</View>
-)}
+							<TouchableOpacity
+								style={[
+									styles.tabPill,
+									activeTab === "saved" ? styles.tabPillActive : styles.tabPillInactive,
+								]}
+								onPress={() => {
+									setActiveTab("saved");
+									setSelectedDate(null);
+								}}
+							>
+								<Text
+									style={[
+										styles.tabText,
+										activeTab === "saved" ? styles.tabTextActive : styles.tabTextInactive,
+									]}
+								>
+									Saved
+								</Text>
+							</TouchableOpacity>
+						</View>
 
-{/* Event lijst */}
-<View style={styles.eventList}>
-	{visibleEvents.length === 0 ? (
-		<Text style={styles.emptyText}>Geen activiteiten op deze datum.</Text>
-	) : (
-		visibleEvents.map((event) => {
-			const { day, month, time } = formatEventDate(event.start_date);
-			return (
-				<View key={event.event_id} style={styles.eventRow}>
-					<View style={styles.dateBox}>
-						<Text style={styles.dateDay}>{day}</Text>
-						<Text style={styles.dateMonth}>{month}</Text>
-					</View>
+						{selectedDate && (
+							<View style={styles.filterBar}>
+								<Text style={styles.filterText}>Datum: {selectedDate}</Text>
+								<TouchableOpacity onPress={() => setSelectedDate(null)}>
+									<Text style={styles.clearFilterText}>Toon alles</Text>
+								</TouchableOpacity>
+							</View>
+						)}
 
-					<TouchableOpacity
-						style={styles.eventInfo}
-						onPress={() =>
-							router.push({
-								pathname: "/detail",
-								params: { id: event.event_id },
-							})
-						}
-					>
-						<Text style={styles.eventTitle}>{event.title}</Text>
-						<Text style={styles.eventMeta}>
-							{event.location_name} | {time}
-						</Text>
-					</TouchableOpacity>
+						<View style={styles.eventList}>
+							{visibleEvents.length === 0 ? (
+								<EmptyState title={emptyTitle} text={emptyText} />
+							) : (
+								visibleEvents.map((event) => {
+									const { day, month, time } = formatEventDate(event.start_date);
+									return (
+										<View key={event.event_id} style={styles.eventRow}>
+											<View style={styles.dateBox}>
+												<Text style={styles.dateDay}>{day}</Text>
+												<Text style={styles.dateMonth}>{month}</Text>
+											</View>
 
-					<TouchableOpacity
-						style={[
-							styles.goingButton,
-							event.is_going
-								? styles.goingButtonActive
-								: styles.goingButtonInactive,
-						]}
-						onPress={() => handleToggleGoing(event.event_id)}
-					>
-						<Text
-							style={[
-								styles.goingButtonText,
-								event.is_going
-									? styles.goingButtonTextActive
-									: styles.goingButtonTextInactive,
-							]}
-						>
-							{event.is_going ? "✓ Going" : "Ik ga"}
-						</Text>
-					</TouchableOpacity>
-				</View>
-			);
-		})
-	)}
-</View>
+											<TouchableOpacity
+												style={styles.eventInfo}
+												onPress={() =>
+													router.push({
+														pathname: "/detail",
+														params: { id: event.event_id },
+													})
+												}
+											>
+												<Text style={styles.eventTitle}>{event.title}</Text>
+												<Text style={styles.eventMeta}>
+													{[event.location_name, time].filter(Boolean).join(" | ")}
+												</Text>
+											</TouchableOpacity>
+
+											<TouchableOpacity
+												style={[
+													styles.goingButton,
+													event.is_going
+														? styles.goingButtonActive
+														: styles.goingButtonInactive,
+												]}
+												onPress={() => toggleGoing(event)}
+											>
+												<Text
+													style={[
+														styles.goingButtonText,
+														event.is_going
+															? styles.goingButtonTextActive
+															: styles.goingButtonTextInactive,
+													]}
+												>
+													{event.is_going ? "✓ Going" : "Ik ga"}
+												</Text>
+											</TouchableOpacity>
+										</View>
+									);
+								})
+							)}
+						</View>
+					</>
+				)}
 			</ScrollView>
 		</View>
 	);
@@ -260,22 +271,15 @@ const styles = StyleSheet.create({
 	},
 	content: {
 		paddingHorizontal: 20,
-		paddingBottom: 110,
+	},
+	loading: {
+		marginTop: 40,
 	},
 	profileSection: {
 		flexDirection: "row",
 		alignItems: "center",
 		gap: 18,
 		marginBottom: 24,
-	},
-	avatarWrapper: {
-		position: "relative",
-	},
-	avatar: {
-		width: 88,
-		height: 88,
-		borderRadius: 44,
-		backgroundColor: "#5A5A62",
 	},
 	editBadge: {
 		position: "absolute",
@@ -298,13 +302,7 @@ const styles = StyleSheet.create({
 	userName: {
 		fontSize: 22,
 		fontFamily: "Reservation-Wide",
-		fontWeight: "bold",
 		color: "#FFFFFF",
-	},
-	userCity: {
-		fontSize: 16,
-		fontFamily: "Roboto",
-		color: "#E0E0E5",
 	},
 	tabContainer: {
 		flexDirection: "row",
@@ -331,15 +329,13 @@ const styles = StyleSheet.create({
 	},
 	tabText: {
 		fontSize: 16,
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Bold",
 	},
 	tabTextActive: {
 		color: "#1EFF00",
-		fontWeight: "600",
 	},
 	tabTextInactive: {
 		color: "#FFFFFF",
-		fontWeight: "700",
 	},
 	filterBar: {
 		flexDirection: "row",
@@ -348,25 +344,17 @@ const styles = StyleSheet.create({
 		marginBottom: 10,
 	},
 	filterText: {
-		fontSize: 13,
-		fontFamily: "Roboto",
+		fontSize: 14,
+		fontFamily: "Poppins-Regular",
 		color: "#C7C7CC",
 	},
 	clearFilterText: {
-		fontSize: 13,
-		fontFamily: "Roboto",
-		fontWeight: "700",
+		fontSize: 14,
+		fontFamily: "Poppins-Bold",
 		color: "#1EFF00",
 	},
 	eventList: {
 		marginTop: 4,
-	},
-	emptyText: {
-		textAlign: "center",
-		fontSize: 14,
-		fontFamily: "Roboto",
-		color: "#B0B0B8",
-		marginTop: 16,
 	},
 	eventRow: {
 		flexDirection: "row",
@@ -386,15 +374,12 @@ const styles = StyleSheet.create({
 	},
 	dateDay: {
 		fontSize: 20,
-		fontFamily: "Roboto",
-		fontWeight: "700",
+		fontFamily: "Poppins-Bold",
 		color: "#FFFFFF",
-		lineHeight: 22,
 	},
 	dateMonth: {
-		fontSize: 12,
-		fontFamily: "Roboto",
-		fontWeight: "600",
+		fontSize: 14,
+		fontFamily: "Poppins-Bold",
 		color: "#FFFFFF",
 	},
 	eventInfo: {
@@ -403,39 +388,16 @@ const styles = StyleSheet.create({
 	},
 	eventTitle: {
 		fontSize: 18,
-		fontFamily: "Roboto",
-		fontWeight: "700",
+		fontFamily: "Poppins-Bold",
 		color: "#FFFFFF",
 	},
 	eventMeta: {
 		fontSize: 15,
-		fontFamily: "Roboto",
+		fontFamily: "Poppins-Regular",
 		color: "#D5D5DC",
 	},
-	goingOutlineBadge: {
-		paddingHorizontal: 14,
-		paddingVertical: 6,
-		borderRadius: 999,
-		borderWidth: 1.5,
-		borderColor: "#1EFF00",
-		backgroundColor: "transparent",
-	},
-	goingOutlineText: {
-		fontSize: 13,
-		fontFamily: "Roboto",
-		fontWeight: "600",
-		color: "#1EFF00",
-	},
-	calendarExportButton: {
-		width: 34,
-		height: 34,
-		borderRadius: 17,
-		backgroundColor: "rgba(30, 255, 0, 0.12)",
-		alignItems: "center",
-		justifyContent: "center",
-	},
 	goingButton: {
-		width: 96, // pas deze breedte aan naar wens
+		width: 96,
 		paddingVertical: 7,
 		borderRadius: 999,
 		alignItems: "center",
@@ -450,9 +412,8 @@ const styles = StyleSheet.create({
 		backgroundColor: "#1EFF00",
 	},
 	goingButtonText: {
-		fontSize: 13,
-		fontFamily: "Roboto",
-		fontWeight: "700",
+		fontSize: 14,
+		fontFamily: "Poppins-Bold",
 	},
 	goingButtonTextActive: {
 		color: "#1EFF00",

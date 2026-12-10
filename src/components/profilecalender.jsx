@@ -39,13 +39,21 @@ function shiftMonth(monthString, delta) {
 	return `${y}-${m}-01`;
 }
 
+// maand van vandaag, bv. "2026-12-01"
+function thisMonth() {
+	const today = new Date();
+	return shiftMonth(`${today.getFullYear()}-${today.getMonth() + 1}-01`, 0);
+}
+
 export default function ProfileCalendar({ events, selectedDate, onSelectDate }) {
-	const [currentMonth, setCurrentMonth] = useState("2026-11-01");
+	const [currentMonth, setCurrentMonth] = useState(thisMonth);
 
 	const markedDates = useMemo(() => {
 		const marks = {};
 
 		events.forEach((event) => {
+			// permanent event zonder datum: niks te kleuren
+			if (!event.start_date) return;
 			const dateKey = event.start_date.slice(0, 10);
 			marks[dateKey] = {
 				customStyles: {
@@ -116,9 +124,12 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 			{/* Paarse kalenderkaart zonder interne header */}
 			<View style={styles.calendarCard}>
 				<Calendar
+					// key laten staan, anders blijft de kalender op de oude maand (hij leest current maar 1 keer)
 					key={currentMonth}
 					current={currentMonth}
 					firstDay={1}
+					// anders springt het rooster naar een andere maand als je op een grijze dag tikt, en de titel niet
+					disableMonthChange
 					hideArrows
 					renderHeader={() => null}
 					markingType="custom"
@@ -130,7 +141,7 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 						calendarBackground: "#2E0F78",
 						textSectionTitleColor: "#FFFFFF",
 						textDayHeaderFontFamily: "Poppins-Regular",
-						textDayHeaderFontSize: 13,
+						textDayHeaderFontSize: 14,
 						dayTextColor: "#FFFFFF",
 						textDayFontFamily: "Poppins-Regular",
 						textDayFontSize: 14,
