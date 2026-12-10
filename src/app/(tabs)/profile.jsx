@@ -2,6 +2,7 @@ import ProfileCalendar from "@/components/profilecalender";
 import SmallHeader from "@/components/smallheader";
 import { AvatarStack, EmptyState } from "@/components/ui";
 import { api } from "@/lib/api";
+import { getDefaultCity } from "@/lib/location-pref";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -37,6 +38,7 @@ export default function ProfileScreen() {
 	const [activeTab, setActiveTab] = useState("upcoming");
 	const [selectedDate, setSelectedDate] = useState(null);
 	const [user, setUser] = useState(null);
+	const [city, setCity] = useState(null);
 	const [events, setEvents] = useState([]);
 	const [loaded, setLoaded] = useState(false);
 	const [failed, setFailed] = useState(false);
@@ -46,7 +48,7 @@ export default function ProfileScreen() {
 	useFocusEffect(
 		useCallback(() => {
 			async function load() {
-				const [me, rows] = await Promise.all([api("/me"), api("/me/events")]);
+				const [me, rows, savedCity] = await Promise.all([api("/me"), api("/me/events"), getDefaultCity()]);
 				const now = new Date();
 				const myEvents = rows
 					.filter((row) => row.event)
@@ -66,6 +68,7 @@ export default function ProfileScreen() {
 					// backend sorteert op laatst aangepast, wij willen op datum (zonder datum achteraan)
 					.sort((a, b) => (a.start_date ?? "9").localeCompare(b.start_date ?? "9"));
 				setUser(me);
+				setCity(savedCity);
 				setEvents(myEvents);
 				setFailed(false);
 			}
@@ -155,8 +158,8 @@ export default function ProfileScreen() {
 
 							<View style={styles.userInfo}>
 								<Text style={styles.userName}>{user.name}</Text>
-								{/* default city uit instellingen, daar staat nog vast Brussel (wordt nergens bewaard) */}
-								<Text style={styles.userCity}>Brussel</Text>
+								{/* standaardstad uit instellingen, niks gekozen = niks tonen */}
+								{city && <Text style={styles.userCity}>{city.name}</Text>}
 							</View>
 						</View>
 
