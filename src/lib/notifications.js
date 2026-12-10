@@ -106,15 +106,12 @@ export async function enableEventNotifications() {
 		}
 	}
 
+	// Mislukt dit, dan gooien we de fout door: settings toont "Niet gelukt" en de voorkeur blijft uit.
 	if (pushToken) {
-		try {
-			await api("/me", {
-				method: "PATCH",
-				body: { expo_push_token: pushToken },
-			});
-		} catch (err) {
-			console.warn("PATCH /me expo_push_token failed:", err?.message ?? err);
-		}
+		await api("/me", {
+			method: "PATCH",
+			body: { expo_push_token: pushToken },
+		});
 	}
 
 	await setEventNotificationsPref(true);
@@ -122,14 +119,10 @@ export async function enableEventNotifications() {
 }
 
 export async function disableEventNotifications() {
-	try {
-		await api("/me", {
-			method: "PATCH",
-			body: { expo_push_token: null },
-		});
-	} catch (err) {
-		console.warn("PATCH /me clear expo_push_token failed:", err?.message ?? err);
-	}
+	await api("/me", {
+		method: "PATCH",
+		body: { expo_push_token: null },
+	});
 
 	await setEventNotificationsPref(false);
 }
