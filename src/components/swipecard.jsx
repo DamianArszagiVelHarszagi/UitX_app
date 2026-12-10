@@ -25,7 +25,7 @@ export default function SwipeCard({ event, onSave }) {
 	const offset = useSharedValue(0);
 	// Na zoveel px staat de kaart op 12 graden. Verder gaat ze niet, en pas dan telt de swipe.
 	const limit = width * 0.35;
-	const saved = event.myStatus === "saved";
+	const saved = event.isSaved;
 
 	const pan = usePanGesture({
 		// al bewaard: kaart blijft stil, anders schuift ze weg onder de marker
