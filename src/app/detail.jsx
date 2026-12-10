@@ -26,18 +26,30 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
+// HTML-codes uit de beschrijvingen van publiq.
+const htmlCodes = {
+	nbsp: " ", amp: "&", quot: "\"", apos: "'", lt: "<", gt: ">",
+	lsquo: "\u2018", rsquo: "\u2019", ldquo: "\u201C", rdquo: "\u201D",
+	laquo: "\u00AB", raquo: "\u00BB", hellip: "\u2026", ndash: "\u2013", mdash: "\u2014",
+	euro: "\u20AC", copy: "\u00A9", deg: "\u00B0", middot: "\u00B7", bull: "\u2022",
+	agrave: "\u00E0", aacute: "\u00E1", acirc: "\u00E2", auml: "\u00E4", aring: "\u00E5",
+	ccedil: "\u00E7", egrave: "\u00E8", eacute: "\u00E9", ecirc: "\u00EA", euml: "\u00EB",
+	igrave: "\u00EC", iacute: "\u00ED", icirc: "\u00EE", iuml: "\u00EF", ntilde: "\u00F1",
+	ograve: "\u00F2", oacute: "\u00F3", ocirc: "\u00F4", ouml: "\u00F6",
+	ugrave: "\u00F9", uacute: "\u00FA", ucirc: "\u00FB", uuml: "\u00FC",
+	Agrave: "\u00C0", Eacute: "\u00C9", Egrave: "\u00C8", Ecirc: "\u00CA", Euml: "\u00CB",
+	Ccedil: "\u00C7", Ouml: "\u00D6", Uuml: "\u00DC", Auml: "\u00C4", Iuml: "\u00CF",
+};
+
 // De beschrijving van publiq is HTML: tags weg, alinea's apart.
 function paragraphsOf(html) {
 	return (html ?? "")
 		.replace(/<br\s*\/?>/gi, "\n")
 		.replace(/<\/p>/gi, "\n\n")
 		.replace(/<[^>]+>/g, "")
-		.replace(/&nbsp;/g, " ")
-		.replace(/&amp;/g, "&")
-		.replace(/&quot;/g, "\"")
-		.replace(/&#39;|&rsquo;/g, "'")
-		.replace(/&lt;/g, "<")
-		.replace(/&gt;/g, ">")
+		.replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+		.replace(/&#(\d+);/g, (_, number) => String.fromCodePoint(Number(number)))
+		.replace(/&([a-z]+);/gi, (code, name) => htmlCodes[name] ?? code)
 		.split(/\n\s*\n/)
 		.map((paragraph) => paragraph.trim())
 		.filter(Boolean);
