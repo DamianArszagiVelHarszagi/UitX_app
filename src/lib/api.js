@@ -42,15 +42,17 @@ export async function api(path, { method = "GET", body } = {}) {
 	// zonder timeout blijft fetch hangen als de server ni bereikbaar is (bv. uitloggen offline)
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), 10000);
+	// een foto gaat als FormData: geen Content-Type zetten, fetch doet da zelf (met de boundary erbij)
+	const isForm = body instanceof FormData;
 	const response = await fetch(`${API_URL}${path}`, {
 		signal: controller.signal,
 		method,
 		headers: {
 			Accept: "application/json",
-			"Content-Type": "application/json",
+			...(!isForm && { "Content-Type": "application/json" }),
 			...(token && { Authorization: `Bearer ${token}` }),
 		},
-		body: body && JSON.stringify(body),
+		body: isForm ? body : body && JSON.stringify(body),
 	})
 		.finally(() => clearTimeout(timer))
 		.catch(() => {
