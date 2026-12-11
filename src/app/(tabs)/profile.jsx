@@ -4,6 +4,7 @@ import { AvatarStack, EmptyState } from "@/components/ui";
 import { api } from "@/lib/api";
 import { getDefaultCity } from "@/lib/location-pref";
 import { Ionicons } from "@expo/vector-icons";
+import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -138,7 +139,8 @@ export default function ProfileScreen() {
 			const image = await ImageManipulator.manipulate(result.assets[0].uri).resize({ width: 512 }).renderAsync();
 			const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
 			const form = new FormData();
-			form.append("avatar", { uri: small.uri, name: "avatar.jpg", type: "image/jpeg" });
+			// een File van expo-file-system en nie { uri, name, type }: de fetch van expo kan da laatste nie aan en crasht dan
+			form.append("avatar", new File(small.uri));
 			setUser(await api("/me/avatar", { method: "POST", body: form }));
 		} catch (e) {
 			// api.js denkt bij 422 aan de filters, hier is het de foto
