@@ -37,7 +37,7 @@ export default function ProfileScreen() {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
 	const { tab } = useLocalSearchParams();
-	const [activeTab, setActiveTab] = useState("upcoming");
+	const [activeTab, setActiveTab] = useState("saved");
 	const [selectedDate, setSelectedDate] = useState(null);
 	const [user, setUser] = useState(null);
 	const [city, setCity] = useState(null);
@@ -90,9 +90,11 @@ export default function ProfileScreen() {
 		}, [tab, router]),
 	);
 
-	// upcoming: enkel going events die nog moeten komen
+	// upcoming = je gaat (definitief), saved = bewaard maar nog nie beslist. Voorbije events in geen van de twee
 	const tabEvents = events.filter((event) =>
-		activeTab === "upcoming" ? event.is_going && !event.is_over : event.is_saved
+		activeTab === "upcoming"
+			? event.is_going && !event.is_over
+			: event.is_saved && !event.is_going && !event.is_over
 	);
 
 	const visibleEvents = selectedDate
@@ -216,8 +218,8 @@ export default function ProfileScreen() {
 						{/* gekozen tab = groen gevuld, de andere alleen groene tekst */}
 						<View style={styles.tabContainer} accessibilityRole="tablist">
 							{[
-								["upcoming", "Upcoming"],
 								["saved", "Saved"],
+								["upcoming", "Upcoming"],
 							].map(([key, label]) => {
 								const selected = activeTab === key;
 								return (
