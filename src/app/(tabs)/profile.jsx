@@ -313,7 +313,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
 	screen: {
 		flex: 1,
-		backgroundColor: "#3B3B40",
+		backgroundColor: "#40404A",
 	},
 	container: {
 		flex: 1,

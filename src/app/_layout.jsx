@@ -90,7 +90,7 @@ function Routes() {
 			<Stack
 				screenOptions={{
 					headerShown: false,
-					contentStyle: { backgroundColor: "#3B3B40" },
+					contentStyle: { backgroundColor: "#40404A" },
 				}}
 			>
 				<Stack.Protected guard={!!token} redirectTo="/login">
