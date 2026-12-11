@@ -43,6 +43,13 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "UitX gebruikt je foto's zodat je een profielfoto kan kiezen.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {
