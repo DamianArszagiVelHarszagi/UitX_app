@@ -4,6 +4,8 @@ import { AvatarStack, EmptyState } from "@/components/ui";
 import { api } from "@/lib/api";
 import { getDefaultCity } from "@/lib/location-pref";
 import { Ionicons } from "@expo/vector-icons";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
@@ -124,6 +126,43 @@ export default function ProfileScreen() {
 		);
 	}
 
+	async function choosePhoto() {
+		const result = await ImagePicker.launchImageLibraryAsync({
+			mediaTypes: ["images"],
+			allowsEditing: true,
+			aspect: [1, 1],
+		});
+		if (result.canceled) return;
+		try {
+			// eerst verkleinen: php op de laptop neemt maar 2 MB aan en een gsm-foto is al rap groter
+			const image = await ImageManipulator.manipulate(result.assets[0].uri).resize({ width: 512 }).renderAsync();
+			const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
+			const form = new FormData();
+			form.append("avatar", { uri: small.uri, name: "avatar.jpg", type: "image/jpeg" });
+			setUser(await api("/me/avatar", { method: "POST", body: form }));
+		} catch (e) {
+			// api.js denkt bij 422 aan de filters, hier is het de foto
+			Alert.alert("Niet gelukt", e.status === 422 ? "Deze foto kan niet. Kies een andere." : e.message);
+		}
+	}
+
+	async function removePhoto() {
+		try {
+			setUser(await api("/me/avatar", { method: "DELETE" }));
+		} catch (e) {
+			Alert.alert("Niet gelukt", e.message);
+		}
+	}
+
+	// android toont max 3 knoppen in een Alert, dus nie meer opties bijzetten
+	function editPhoto() {
+		Alert.alert("Profielfoto", null, [
+			{ text: "Kies een foto", onPress: choosePhoto },
+			...(user?.avatar_url ? [{ text: "Foto verwijderen", style: "destructive", onPress: removePhoto }] : []),
+			{ text: "Annuleren", style: "cancel" },
+		]);
+	}
+
 	return (
 		<View style={styles.screen}>
 			<SmallHeader
@@ -150,8 +189,13 @@ export default function ProfileScreen() {
 							<View>
 								{/* geen foto: voorletter, zoals bij friend-profile */}
 								<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={88} />
-								{/* nog geen bewerkscherm */}
-								<TouchableOpacity style={styles.editBadge} accessibilityLabel="Profiel bewerken">
+								<TouchableOpacity
+									style={styles.editBadge}
+									onPress={editPhoto}
+									hitSlop={10}
+									accessibilityRole="button"
+									accessibilityLabel="Profielfoto veranderen"
+								>
 									<Ionicons name="pencil" size={14} color="#FFFFFF" />
 								</TouchableOpacity>
 							</View>
