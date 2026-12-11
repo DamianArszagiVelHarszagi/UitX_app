@@ -55,7 +55,9 @@ export async function api(path, { method = "GET", body } = {}) {
 		body: isForm ? body : body && JSON.stringify(body),
 	})
 		.finally(() => clearTimeout(timer))
-		.catch(() => {
+		.catch((error) => {
+			// de echte fout tonen in de terminal van expo, anders lijkt elke crash in fetch op "geen verbinding"
+			if (__DEV__) console.warn("fetch mislukt:", path, error);
 			throw new Error("Geen verbinding met de server. Kijk je internet na.");
 		});
 	const data = await response.json().catch(() => null);
