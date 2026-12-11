@@ -31,7 +31,7 @@ export async function clearToken() {
 function errorText(status, data) {
 	// throttle in bootstrap/app.php van de backend
 	if (status === 429) return "Te veel aanvragen na elkaar. Wacht een minuutje en probeer opnieuw.";
-	// 422 met errors = validatie van laravel, in de app kan da eigenlijk alleen bij de filters van /events
+	// 422 met errors = validatie van laravel: de filters van /events (registreren vangt login.jsx zelf op)
 	if (status === 422 && data?.errors) return "Deze filters kloppen niet. Pas ze aan en probeer opnieuw.";
 	if (status >= 500) return "Er ging iets mis op de server. Probeer het later opnieuw.";
 	// onze eigen meldingen in de backend zijn al nederlands (bv. "Event niet gevonden.")
