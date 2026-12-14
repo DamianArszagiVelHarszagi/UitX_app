@@ -35,7 +35,7 @@ export default function Login() {
 				: await api("/login", { method: "POST", body: { email: email.trim(), password } });
 			await signIn(data.token);
 		} catch (e) {
-			if (e.status === 422 && e.errors?.email) setError("Er bestaat al een account met dit e-mailadres.");
+			if (e.status === 422 && e.errors?.email) setError(e.errors.email[0]);
 			else setError(e.message);
 			setBusy(false);
 		}
