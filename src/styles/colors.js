@@ -1,4 +1,3 @@
-// Alle kleuren, fonts en maten van de app. Gebruik: import { colors, fonts, sizes } from "@/styles/colors";
 export const colors = {
 	green: "#1EFF00",
 	purple: "#340C7F",
@@ -11,7 +10,6 @@ export const colors = {
 	dim: "rgba(26, 26, 26, 0.85)",
 };
 
-// Alleen de fonts die in _layout.jsx geladen worden.
 export const fonts = {
 	body: "Poppins-Regular",
 	bodyBold: "Poppins-Bold",
@@ -19,7 +17,6 @@ export const fonts = {
 };
 
 export const sizes = {
-	// Niets kleiner dan 14.
 	textSmall: 14,
 	text: 16,
 	textLarge: 18,

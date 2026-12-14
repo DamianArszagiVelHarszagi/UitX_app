@@ -20,7 +20,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// HTML-codes uit de beschrijvingen van publiq.
 const htmlCodes = {
 	nbsp: " ", amp: "&", quot: "\"", apos: "'", lt: "<", gt: ">",
 	lsquo: "\u2018", rsquo: "\u2019", ldquo: "\u201C", rdquo: "\u201D",
@@ -35,7 +34,6 @@ const htmlCodes = {
 	Ccedil: "\u00C7", Ouml: "\u00D6", Uuml: "\u00DC", Auml: "\u00C4", Iuml: "\u00CF",
 };
 
-// De beschrijving van publiq is HTML: tags weg, alinea's apart.
 function paragraphsOf(html) {
 	return (html ?? "")
 		.replace(/<br\s*\/?>/gi, "\n")
@@ -49,7 +47,6 @@ function paragraphsOf(html) {
 		.filter(Boolean);
 }
 
-// typicalAgeRange van publiq: "12-18", "18-" of "-" (alle leeftijden).
 function ageLabel(range) {
 	if (!range) return null;
 	const [from, to] = range.split("-");
@@ -60,7 +57,6 @@ function ageLabel(range) {
 export default function DetailScreen() {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
-	// ask komt van een pushmelding (_layout.jsx): "check_in" of "rate", anders geen vraag
 	const { id, ask } = useLocalSearchParams();
 
 	const [event, setEvent] = useState(null);
@@ -74,14 +70,12 @@ export default function DetailScreen() {
 		api(`/events/${id}`)
 			.then((json) => {
 				setEvent(toEvent(json));
-				// apart, my_status is "going" als je allebei hebt en dan stond het hartje leeg
 				setIsSaved(json.is_saved ?? false);
 				setIsGoing(json.is_going ?? false);
 			})
 			.catch(setLoadError);
 	}, [id]);
 
-	// Eerst tonen, dan naar de backend. Lukt het niet, dan terug zoals het was.
 	async function toggle(action, isOn, setOn) {
 		setOn(!isOn);
 		try {
@@ -95,7 +89,6 @@ export default function DetailScreen() {
 	async function checkIn() {
 		try {
 			await api(`/events/${id}/check-in`, { method: "POST" });
-			// de backend zet je bij inchecken ook op going
 			setIsGoing(true);
 			setQuestion(null);
 			Alert.alert("Ingecheckt", "Je vrienden zien dat je er bent.");
@@ -152,7 +145,6 @@ export default function DetailScreen() {
 				]}
 				showsVerticalScrollIndicator={false}
 			>
-				{/* Hero afbeelding + overlay badges */}
 				<View style={styles.heroContainer}>
 					<Image
 						source={photoUrl(event.photo, 1080, 660)}
@@ -175,7 +167,6 @@ export default function DetailScreen() {
 
 					{backButton}
 
-					{/* Categorie & tijd pills linksonder op foto */}
 					<View style={styles.heroPillsRow}>
 						{category ? (
 							<View style={styles.heroPill}>
@@ -196,7 +187,6 @@ export default function DetailScreen() {
 					</View>
 				</View>
 
-				{/* Event titel & metadata */}
 				<View style={styles.bodyContainer}>
 					<Text style={styles.title}>{event.title}</Text>
 
@@ -240,7 +230,6 @@ export default function DetailScreen() {
 						</View>
 					</View>
 
-					{/* Over deze activiteit */}
 					<Text style={styles.sectionHeading}>Over deze activiteit</Text>
 
 					<View style={styles.descriptionBlock}>
@@ -265,7 +254,6 @@ export default function DetailScreen() {
 						</TouchableOpacity>
 					) : null}
 
-					{/* Vrienden die al gaan */}
 					<Text style={styles.sectionHeading}>Vrienden die al gaan</Text>
 
 					{event.friendsGoing.length > 0 ? (
@@ -283,7 +271,6 @@ export default function DetailScreen() {
 				</View>
 			</ScrollView>
 
-			{/* Vaste actieknoppen onderaan (geen bottom nav bar) */}
 			<View
 				style={[
 					styles.bottomBar,
@@ -305,7 +292,6 @@ export default function DetailScreen() {
 				<JoinButton going={isGoing} onPress={() => toggle("going", isGoing, setIsGoing)} style={styles.flex} />
 			</View>
 
-			{/* Vraag van een pushmelding, ligt over de knoppen onderaan tot je antwoordt */}
 			{question === "check_in" ? (
 				<View style={[styles.askCard, { paddingBottom: Math.max(insets.bottom, 16) }]}>
 					<Text style={styles.askTitle}>Ben je er?</Text>
@@ -320,7 +306,6 @@ export default function DetailScreen() {
 			{question === "rate" ? (
 				<View style={[styles.askCard, { paddingBottom: Math.max(insets.bottom, 16) }]}>
 					<Text style={styles.askTitle}>Hoe was het?</Text>
-					{/* schermlezer: 1 element, veeg omhoog/omlaag voor meer/minder sterren (adjustable, reactnative.dev) */}
 					<View
 						style={styles.stars}
 						accessible
@@ -333,7 +318,6 @@ export default function DetailScreen() {
 						}
 					>
 						{[1, 2, 3, 4, 5].map((number) => (
-							// nog eens op dezelfde ster = terug naar 0
 							<Pressable key={number} onPress={() => setStars(stars === number ? 0 : number)} hitSlop={4}>
 								<Ionicons name={number <= stars ? "star" : "star-outline"} size={40} color="#1EFF00" />
 							</Pressable>

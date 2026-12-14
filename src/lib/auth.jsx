@@ -4,13 +4,11 @@ import { clearToken, loadToken, saveToken, setOnLoggedOut } from "@/lib/api";
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-	// zelfde token als in api.js: hier om de schermen te laten herladen, daar voor de requests
 	const [token, setToken] = useState(null);
 	const [loading, setLoading] = useState(true);
 
 	useEffect(() => {
 		setOnLoggedOut(() => setToken(null));
-		// Lukt het lezen van de token niet, dan gewoon naar het loginscherm.
 		loadToken()
 			.catch(() => null)
 			.then((saved) => {

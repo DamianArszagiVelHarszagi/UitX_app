@@ -34,8 +34,6 @@ const titles = {
 	sport: "Sport",
 };
 
-// result.name: voor welke categorie de lijst is. Is dat een andere, dan laden we nog.
-// page en lastPage: de backend geeft 20 events per pagina. error: de fout uit api.js (nederlandse message) of null.
 const emptyResult = { name: null, events: [], error: null, page: 1, lastPage: 1 };
 
 export default function CategoryScreen() {
@@ -47,11 +45,8 @@ export default function CategoryScreen() {
 	const [result, setResult] = useState(emptyResult);
 	const loadingMore = useRef(false);
 	const [reload, setReload] = useState(0);
-	// hartjes: { id: true/false }, uit /me/events en wat je hier aanklikt
 	const [saved, setSaved] = useState({});
 
-	// zelfde als in browse: bij focus enkel /me/events opnieuw, zo blijven de pagina's die al geladen zijn gewoon staan
-	// useCallback moet hier wel (expo router docs)
 	useFocusEffect(
 		useCallback(() => {
 			api("/me/events")
@@ -71,7 +66,6 @@ export default function CategoryScreen() {
 		api(path)
 			.then((json) => {
 				if (ignore) return;
-				// /events geeft een pagina ({ data, last_page }), /events/jury een gewone lijst zonder pagina's
 				const events = (json.data ?? json).map(toEvent);
 				const lastPage = json.last_page ?? 1;
 				setResult({ name, events, error: null, page: 1, lastPage });
@@ -95,8 +89,6 @@ export default function CategoryScreen() {
 		}
 	}
 
-	// Onderaan de lijst: de volgende pagina erbij.
-	// Publiq kan events tussen 2 pagina's verschuiven. Een event dat al in de lijst staat, komt er niet nog eens bij.
 	function loadMore() {
 		if (result.name !== name || loadingMore.current || result.page >= result.lastPage) return;
 		loadingMore.current = true;
@@ -129,7 +121,6 @@ export default function CategoryScreen() {
 	const isCurrent = result.name === name;
 	const isLoading = isKnown && !isCurrent;
 	const events = isCurrent ? result.events : [];
-	// 2 kolommen: 16 marge links en rechts, 12 tussen de kaarten.
 	const cardWidth = (width - 44) / 2;
 
 	let empty;

@@ -39,7 +39,6 @@ function shiftMonth(monthString, delta) {
 	return `${y}-${m}-01`;
 }
 
-// maand van vandaag, bv. "2026-12-01"
 function thisMonth() {
 	const today = new Date();
 	return shiftMonth(`${today.getFullYear()}-${today.getMonth() + 1}-01`, 0);
@@ -52,7 +51,6 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 		const marks = {};
 
 		events.forEach((event) => {
-			// permanent event zonder datum: niks te kleuren
 			if (!event.start_date) return;
 			const dateKey = event.start_date.slice(0, 10);
 			marks[dateKey] = {
@@ -100,7 +98,6 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 
 	return (
 		<View style={styles.wrapper}>
-			{/* Navigatie-header buiten de paarse kaart */}
 			<View style={styles.externalHeader}>
 				<Text style={styles.monthTitle}>{formatMonthTitle(currentMonth)}</Text>
 				<View style={styles.arrows}>
@@ -121,14 +118,11 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 				</View>
 			</View>
 
-			{/* Paarse kalenderkaart zonder interne header */}
 			<View style={styles.calendarCard}>
 				<Calendar
-					// key laten staan, anders blijft de kalender op de oude maand (hij leest current maar 1 keer)
 					key={currentMonth}
 					current={currentMonth}
 					firstDay={1}
-					// anders springt het rooster naar een andere maand als je op een grijze dag tikt, en de titel niet
 					disableMonthChange
 					hideArrows
 					renderHeader={() => null}

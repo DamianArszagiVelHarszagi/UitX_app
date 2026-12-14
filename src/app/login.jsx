@@ -5,7 +5,6 @@ import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput 
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
-// Plan b: e-mail + wachtwoord zolang UiTID er nie is (Koen antwoordt nie).
 export default function Login() {
 	const { signIn } = useAuth();
 	const [newAccount, setNewAccount] = useState(false);
@@ -34,10 +33,8 @@ export default function Login() {
 			const data = newAccount
 				? await api("/register", { method: "POST", body: { name: name.trim(), email: email.trim(), password } })
 				: await api("/login", { method: "POST", body: { email: email.trim(), password } });
-			// Stack.Protected in _layout stuurt zelf door naar de app zodra er een token is
 			await signIn(data.token);
 		} catch (e) {
-			// 422 bij registreren = bijna altijd een mail die al bestaat, de rest checkt checkFields al
 			if (e.status === 422 && e.errors?.email) setError("Er bestaat al een account met dit e-mailadres.");
 			else setError(e.message);
 			setBusy(false);

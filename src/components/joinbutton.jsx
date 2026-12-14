@@ -34,7 +34,6 @@ const shapes = {
 	square: { width: 10, height: 10, borderRadius: 2 },
 };
 
-// 14 stukjes confetti in een waaier boven de knop, 1 keer berekend bij het laden (elke keer dezelfde explosie is ok)
 const confetti = Array.from({ length: 14 }, (_, i) => {
 	const angle = ((-160 + (140 * i) / 13 + random(-8, 8)) * Math.PI) / 180;
 	const distance = random(50, 110);
@@ -43,7 +42,6 @@ const confetti = Array.from({ length: 14 }, (_, i) => {
 		look: {
 			...shapes[["strip", "dot", "square"][i % 3]],
 			backgroundColor: color,
-			// paars zie je amper op het grijs, dus witte rand
 			borderWidth: 1.5,
 			borderColor: color === purple ? white : color,
 		},
@@ -58,7 +56,6 @@ const confetti = Array.from({ length: 14 }, (_, i) => {
 	};
 });
 
-// 8 sterretjes en vormpjes boven het "Je bent erbij!"-bolletje, ze komen later en doven traag uit
 const sparkles = Array.from({ length: 8 }, (_, i) => {
 	const angle = ((-160 + (140 * i) / 7) * Math.PI) / 180;
 	return {
@@ -78,7 +75,6 @@ const sparkles = Array.from({ length: 8 }, (_, i) => {
 
 const pieces = [...confetti, ...sparkles];
 
-// 1 stukje. burst gaat van 0 naar 1 en elk stukje rekent zelf zijn plek uit op de UI-thread
 function Piece({ piece, burst }) {
 	const style = useAnimatedStyle(() => {
 		const t = clamp((burst.get() - piece.delay) / (1 - piece.delay), 0, 1);
@@ -101,10 +97,6 @@ function Piece({ piece, burst }) {
 	);
 }
 
-// <JoinButton going={isGoing} onPress={fn} disabled={false} /> de "Ik ga!"-knop.
-// Van niet gaan naar gaan: vinkje, confetti en "Je bent erbij!" (± 2 s). Afmelden: alleen de knop veert.
-// onPress mag een promise geven: zolang die loopt en zolang de animatie loopt, kan je niet opnieuw drukken.
-// going moet meteen omslaan in onPress (eerst tonen, dan naar de backend), anders zie je de animatie niet.
 export default function JoinButton({ going, onPress, disabled, style }) {
 	const reduceMotion = useReducedMotion();
 	const [waiting, setWaiting] = useState(false);
@@ -115,7 +107,6 @@ export default function JoinButton({ going, onPress, disabled, style }) {
 	const burst = useSharedValue(0);
 	const bubble = useSharedValue(0);
 
-	// mislukt de request, dan zet de pagina going terug op false en is alles meteen weg
 	const party = playing && going;
 
 	const scaleStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
@@ -139,8 +130,6 @@ export default function JoinButton({ going, onPress, disabled, style }) {
 		};
 	});
 
-	// Bij reduce motion springt Reanimated zelf meteen naar het einde (geen beweging).
-	// Daarom ReduceMotion.Never op het bolletje: dat mag wel nog kort faden.
 	async function press() {
 		scale.set(withSequence(withTiming(0.9, { duration: 100 }), withSpring(1, { duration: 400, dampingRatio: 0.4 })));
 
@@ -172,7 +161,6 @@ export default function JoinButton({ going, onPress, disabled, style }) {
 		}
 
 		setWaiting(true);
-		// onPress vangt zelf zijn fout op (zoals toggle in detail), anders blijft de knop op slot
 		await onPress();
 		setWaiting(false);
 	}

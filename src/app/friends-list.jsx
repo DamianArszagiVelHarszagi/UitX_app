@@ -8,7 +8,6 @@ import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
 import { AvatarCircle, Button, EmptyState } from "@/components/ui";
 
-// Rijen komen zacht binnen en schuiven zacht weg.
 function rowEntering(index) {
 	return FadeInDown.delay(Math.min(index, 8) * 40).duration(250);
 }
@@ -22,7 +21,6 @@ export default function FriendsListScreen() {
 	const [search, setSearch] = useState("");
 	const [loaded, setLoaded] = useState(false);
 	const [failed, setFailed] = useState(false);
-	// Telt op na aanvaarden, dan laadt alles opnieuw.
 	const [reload, setReload] = useState(0);
 
 	useFocusEffect(
@@ -35,7 +33,6 @@ export default function FriendsListScreen() {
 				setRequests(incoming.map((link) => link.requester));
 				setFriends(accepted.map((link) => (link.requester.id === me.id ? link.addressee : link.requester)));
 
-				// Per vriend het eerste event waar hij naartoe gaat.
 				const plans = {};
 				for (const row of rows) {
 					if (!row.event || !row.user) continue;
@@ -49,7 +46,6 @@ export default function FriendsListScreen() {
 			load()
 				.catch(() => setFailed(true))
 				.finally(() => setLoaded(true));
-			// reload staat er bewust in: nieuwe waarde = opnieuw laden
 			// eslint-disable-next-line react-hooks/exhaustive-deps
 		}, [reload]),
 	);
@@ -62,7 +58,6 @@ export default function FriendsListScreen() {
 			setReload((count) => count + 1);
 		} catch (error) {
 			setFriends((current) => current.filter((f) => f.id !== user.id));
-			// bij 404 is het verzoek ingetrokken, dus gwn uit de lijst laten
 			if (error.status === 404) return;
 			setRequests((current) => [...current, user]);
 			Alert.alert("Dat lukte niet", "Probeer het later opnieuw.");
@@ -74,7 +69,6 @@ export default function FriendsListScreen() {
 		try {
 			await api(`/friends/${user.id}`, { method: "DELETE" });
 		} catch (error) {
-			// 404: het verzoek is al weg.
 			if (error.status === 404) return;
 			setRequests((current) => [...current, user]);
 			Alert.alert("Dat lukte niet", "Probeer het later opnieuw.");

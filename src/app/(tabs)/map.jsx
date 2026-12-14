@@ -17,10 +17,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const brussels = { latitude: 50.8503, longitude: 4.3517 };
 const zoom = { latitudeDelta: 0.03, longitudeDelta: 0.03 };
-// De backend haalt max 200 events op (10 pagina's van 20). Dit is een veiligheid tegen een oneindige lus.
 const maxPages = 20;
 
-// Paarse kaart zoals in Figma. Werkt alleen op Google Maps (Android), Apple Maps negeert dit.
 const purpleMap = [
 	{ elementType: "geometry", stylers: [{ color: "#8881B1" }] },
 	{ elementType: "labels.icon", stylers: [{ visibility: "off" }] },
@@ -32,7 +30,6 @@ const purpleMap = [
 	{ featureType: "water", elementType: "geometry", stylers: [{ color: "#5C4E9D" }] },
 ];
 
-// Alleen echte getallen mogen naar de kaart, anders crasht react-native-maps.
 function hasPlace(event) {
 	return Number.isFinite(event.latitude) && Number.isFinite(event.longitude);
 }
@@ -48,14 +45,12 @@ function distanceText(a, b) {
 	return km < 1 ? "< 1km" : `${Math.round(km)}km`;
 }
 
-// "18:00" -> "18", "18:30" -> "18u30". Het laatste uur krijgt altijd een "u".
 function hourText(time, last) {
 	const [hour, minutes] = time.split(":");
 	if (minutes !== "00") return `${Number(hour)}u${minutes}`;
 	return last ? `${Number(hour)}u` : String(Number(hour));
 }
 
-// Zoals in Figma: "18 - 19u".
 function timeText(event) {
 	if (!event.startTime) return null;
 	if (!event.endTime || event.endTime === event.startTime) return hourText(event.startTime, true);
@@ -66,7 +61,6 @@ export default function MapScreen() {
 	const router = useRouter();
 	const mapRef = useRef(null);
 	const insets = useSafeAreaInsets();
-	// undefined = nog aan het lezen, null = geen standaardstad
 	const [city, setCity] = useState(undefined);
 	const [events, setEvents] = useState([]);
 	const [friends, setFriends] = useState(null);
@@ -78,16 +72,11 @@ export default function MapScreen() {
 	const [tries, setTries] = useState(0);
 
 	useEffect(() => {
-		// wachten tot de stad gelezen is, anders eerst brussel en dan nog eens de stad
 		if (city === undefined) return;
-		// bij Opnieuw of een andere stad stopt de oude lus, anders lopen er twee
 		let stopped = false;
-		// zonder plaats geeft de backend 10km rond brussel, dan zijn er in gent geen pins
 		const place = city ? `&coordinates=${city.latitude},${city.longitude}&distance=${city.distance}` : "";
 
-		// Pagina per pagina: de pins verschijnen al terwijl de rest nog laadt.
 		async function loadEvents() {
-			// Een Map op id: hetzelfde event kan op 2 pagina's staan, en een dubbele key breekt de pins.
 			const all = new Map();
 			let page = 1;
 			let lastPage = 1;
@@ -113,7 +102,6 @@ export default function MapScreen() {
 		useCallback(() => {
 			let cancelled = false;
 
-			// vrienden elke keer als de tab focus krijgt, anders ziet een nieuwe vriend er pas na herstart
 			async function loadFriends() {
 				const [me, friendships, going] = await Promise.all([
 					api("/me"),
@@ -160,7 +148,6 @@ export default function MapScreen() {
 				}
 			}
 
-			// stad uit instellingen, zo opent de kaart daar
 			getDefaultCity().then((place) => {
 				if (!cancelled) setCity(place);
 			});
@@ -176,7 +163,6 @@ export default function MapScreen() {
 			return () => {
 				cancelled = true;
 			};
-			// useCallback blijft: Expo Router docs, anders draait de effect elke render
 		}, []),
 	);
 
@@ -189,10 +175,8 @@ export default function MapScreen() {
 	const shown = (friend ? eventsOfFriend : events).filter(hasPlace);
 	const selectedEvent = shown.find((event) => event.id === selected);
 	const located = position !== brussels;
-	// zelfde hoogte als de navbar echt heeft (nav.jsx), op android met 3 knoppen is die hoger dan navHeight
 	const navSpace = Math.max(navHeight, insets.bottom + 61);
 
-	// De pin komt in het bovenste deel van de kaart, boven de event-kaart.
 	function moveTo(place) {
 		mapRef.current?.animateToRegion(
 			{ ...zoom, latitude: place.latitude - zoom.latitudeDelta * 0.25, longitude: place.longitude },
@@ -232,7 +216,6 @@ export default function MapScreen() {
 		<View style={styles.screen}>
 			<SmallHeader title="Kaart" />
 			<View style={styles.mapBox}>
-				{/* initialRegion leest de kaart maar 1 keer: wachten op de stad, en de key maakt de kaart opnieuw als je een andere stad kiest */}
 				{city !== undefined && (
 					<MapView
 						key={city?.name ?? "brussel"}

@@ -16,25 +16,17 @@ import { AvatarStack, Chip, Tag } from "@/components/ui";
 import { photoUrl } from "@/lib/events";
 import { colors, fonts } from "@/styles/colors";
 
-// Swipe rechts = bewaren. Links doet niks. Na de swipe veert de kaart terug en blijft ze in de feed.
-// De gesture en de useAnimatedStyle-functies draaien op de UI-thread, zo volgt de kaart je vinger zonder haperen.
-// onSave zit in React-state en doet een fetch, dat moet op de JS-thread: daarom scheduleOnRN.
-// hintX en hintY zijn de wiggles van eventfeed, apart van offset: zo tonen ze nooit "Bewaren" en bewaren ze nooit iets.
 export default function SwipeCard({ event, onSave, hintX, hintY }) {
 	const router = useRouter();
 	const { width } = useWindowDimensions();
 	const offset = useSharedValue(0);
-	// Na zoveel px staat de kaart op 12 graden. Verder gaat ze niet, en pas dan telt de swipe.
 	const limit = width * 0.35;
 	const saved = event.isSaved;
 
 	const pan = usePanGesture({
-		// al bewaard: kaart blijft stil, anders schuift ze weg onder de marker
 		enabled: !saved,
-		// Pas na 12 px naar rechts is het een swipe. Eerst 12 px op of neer: de swipe faalt en de feed scrolt.
 		activeOffsetX: 12,
 		failOffsetY: [-12, 12],
-		// vinger neer (nog voor de 12 px): wiggles stoppen
 		onBegin: () => {
 			"worklet";
 			hintX.set(withSpring(0));
@@ -46,7 +38,6 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 		},
 		onDeactivate: (e) => {
 			"worklet";
-			// Losgelaten op het einde: bewaren. Hoe dan ook veert de kaart terug.
 			if (!e.canceled && offset.get() >= limit) {
 				scheduleOnRN(onSave);
 			}
@@ -56,20 +47,17 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 
 	const cardStyle = useAnimatedStyle(() => {
 		"worklet";
-		// bewaard: geen wiggle opzij, de pan staat daar toch uit
 		const x = offset.get() + (saved ? 0 : hintX.get());
 		const rotate = interpolate(x, [0, limit], [0, 12], Extrapolation.CLAMP);
 		return { transform: [{ translateX: x }, { rotate: `${rotate}deg` }] };
 	});
 
-	// De badge komt pas op de laatste 8 px.
 	const saveStyle = useAnimatedStyle(() => {
 		"worklet";
 		const progress = interpolate(offset.get(), [limit - 8, limit], [0, 1], Extrapolation.CLAMP);
 		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
 	});
 
-	// op box en nie op de kaart, zodat "Bewaard" mee omhoog gaat
 	const boxStyle = useAnimatedStyle(() => {
 		"worklet";
 		return { transform: [{ translateY: hintY.get() }] };
@@ -77,11 +65,9 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 
 	const place = [event.place, event.city].filter(Boolean).join(", ");
 	const friends = event.friendsGoing.slice(0, 3);
-	// "concert" -> "Concert"
 	const category = event.category
 		? event.category[0].toUpperCase() + event.category.slice(1)
 		: null;
-	// voor de schermlezer: titel, datum, plaats en of hij bewaard is
 	const parts = [event.title, event.dateText, place];
 	if (saved) parts.push("bewaard");
 	const label = parts.filter(Boolean).join(", ");
@@ -94,8 +80,6 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 		<Animated.View style={[styles.box, boxStyle]}>
 			<GestureDetector gesture={pan}>
 				<Animated.View style={[styles.card, cardStyle]}>
-					{/* Tik op de kaart = detail. Begint de swipe, dan annuleert gesture-handler de tik. */}
-					{/* Met een schermlezer kan je niet swipen: daarom "Bewaren" als actie op de kaart. */}
 					<Pressable
 						style={styles.fill}
 						accessibilityRole="button"
@@ -108,7 +92,6 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 						}}
 						onPress={openDetail}
 					>
-						{/* De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px. */}
 						<View style={styles.photoBox}>
 							<Image
 								source={photoUrl(event.photo, 1080, 1920)}
@@ -141,9 +124,6 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 					</Pressable>
 				</Animated.View>
 			</GestureDetector>
-			{/* Rechtsboven (linksboven is voor het AI-label van publiq), buiten de kaart: draait niet mee. */}
-			{/* "Bewaard" moet hier ook staan en nie in de kaart: na de swipe staat de kaart nog scheef */}
-			{/* en half uit beeld als de state binnenkomt, dan kwam de marker van rechts terug ingeschoven. */}
 			<View
 				style={styles.badges}
 				importantForAccessibility="no-hide-descendants"

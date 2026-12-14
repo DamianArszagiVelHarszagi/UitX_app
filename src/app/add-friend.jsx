@@ -20,7 +20,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { AvatarCircle, Button, EmptyState } from "@/components/ui";
 
-// Kleine knop in een rij: groen gevuld, of groen omlijnd met outline.
 function Pill({ label, onPress, outline }) {
 	return (
 		<Pressable
@@ -34,49 +33,38 @@ function Pill({ label, onPress, outline }) {
 	);
 }
 
-// haalt "UITX-K4M7" uit een geplakt deelbericht of een qr, anders null
 function findCode(text) {
 	return text.toUpperCase().match(/\bUITX-[A-Z0-9]{4}\b/)?.[0] ?? null;
 }
 
 export default function AddFriendScreen() {
 	const [search, setSearch] = useState("");
-	// Het antwoord van de laatste zoekopdracht, met de zoektekst erbij.
 	const [result, setResult] = useState({ query: "", users: [], failed: false });
-	// Wat je hier zelf veranderde: "none", "friend", "sent" of "incoming". Anders telt user.relation.
 	const [changed, setChanged] = useState({});
-	// Telt op bij elke keer dat het scherm weer in beeld komt, zodat we opnieuw zoeken.
 	const [refresh, setRefresh] = useState(0);
 	const [code, setCode] = useState(null);
 	const [codeFailed, setCodeFailed] = useState(false);
-	// null, "qr" (mijn qr tonen) of "scan" (camera open)
 	const [mode, setMode] = useState(null);
 	const [scanText, setScanText] = useState(null);
 	const [permission, requestPermission, getPermission] = useCameraPermissions();
-	// de camera roept onBarcodeScanned tig keer na elkaar op, zo verwerken we maar 1 scan
 	const busy = useRef(false);
 
-	// wie het hele deelbericht plakt, zoekt gwn op de code
 	const query = findCode(search) ?? search.trim();
 	const searching = query.length >= 2;
-	// Het antwoord hoort bij de tekst die nu in het zoekveld staat.
 	const done = searching && result.query === query;
 
-	// Je eigen vriendencode, om te delen.
 	useEffect(() => {
 		api("/me")
 			.then((me) => setCode(me?.friend_code || null))
 			.catch(() => setCodeFailed(true));
 	}, []);
 
-	// Terug uit een profiel (bv. vriend verwijderd): de zoekresultaten opnieuw ophalen.
 	useFocusEffect(
 		useCallback(() => {
 			setRefresh((count) => count + 1);
 		}, []),
 	);
 
-	// Zoeken 300 ms na de laatste letter. Een ouder antwoord overschrijft geen nieuwer.
 	useEffect(() => {
 		if (!searching) return;
 		let ignore = false;
@@ -84,7 +72,6 @@ export default function AddFriendScreen() {
 			api(`/users?search=${encodeURIComponent(query)}`)
 				.then((data) => {
 					if (ignore) return;
-					// verse data van de backend, dus wat we zelf aanpasten mag weg
 					setChanged({});
 					setResult({ query, users: data?.data ?? [], failed: false });
 				})
@@ -106,7 +93,6 @@ export default function AddFriendScreen() {
 		}
 	}
 
-	// Bij elke druk opnieuw checken, misschien zette je de camera net aan in de instellingen.
 	async function startScan() {
 		setScanText(null);
 		setMode("scan");
@@ -128,7 +114,6 @@ export default function AddFriendScreen() {
 		busy.current = false;
 	}
 
-	// Zoekt wie die code heeft en stuurt meteen een verzoek. Geeft [titel, tekst] terug voor de melding.
 	async function addByCode(scannedCode) {
 		if (scannedCode === code) return ["Dat is je eigen code", "Scan de QR-code van een vriend."];
 		try {
@@ -139,7 +124,6 @@ export default function AddFriendScreen() {
 			if (user.relation === "friend") return ["Al vrienden", `Jij en ${name} zijn al vrienden.`];
 			if (user.relation === "sent") return ["Verzoek al gestuurd", `${name} moet je verzoek nog aanvaarden.`];
 			if (user.relation === "incoming") {
-				// die persoon vroeg jou al, dus scannen = aanvaarden
 				await api(`/friends/${user.id}/accept`, { method: "POST" });
 				return ["Jullie zijn vrienden", `${name} had jou al een verzoek gestuurd. Jullie zijn nu vrienden.`];
 			}
@@ -151,7 +135,6 @@ export default function AddFriendScreen() {
 		}
 	}
 
-	// Toont meteen de nieuwe relatie, stuurt de vraag en zet terug als het mislukt.
 	async function change(user, before, after, path, method) {
 		setChanged((current) => ({ ...current, [user.id]: after }));
 		try {
@@ -159,7 +142,6 @@ export default function AddFriendScreen() {
 		} catch (error) {
 			if (method === "DELETE" && error.status === 404) return;
 			if (error.status === 409) {
-				// bestaat al, bv. de ander stuurde jou net een verzoek: de echte staat ophalen
 				api(`/users/${user.id}`)
 					.then((fresh) => setChanged((current) => ({ ...current, [user.id]: fresh?.relation ?? before })))
 					.catch(() => setChanged((current) => ({ ...current, [user.id]: before })));
@@ -268,7 +250,6 @@ export default function AddFriendScreen() {
 						return (
 							<Animated.View key={user.id} entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(250)}>
 								<View style={styles.row}>
-									{/* Alleen een vriend opent het profiel. De knoppen staan hier buiten, een knop in een knop werkt slecht met een schermlezer. */}
 									<Pressable
 										style={styles.main}
 										onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
@@ -288,7 +269,6 @@ export default function AddFriendScreen() {
 											)}
 										</View>
 									</Pressable>
-									{/* Nieuwe key bij elke status: de knop komt zacht opnieuw binnen. */}
 									<Animated.View key={status} entering={FadeIn.duration(200)}>
 										{status === "none" && (
 											<Pill label="Toevoegen" onPress={() => change(user, status, "sent", path, "POST")} />
@@ -411,7 +391,6 @@ const styles = StyleSheet.create({
 		gap: 8,
 		marginTop: 8,
 	},
-	// wit vlak rond de qr, anders scant het slecht op de donkere achtergrond
 	qrBox: {
 		padding: 16,
 		borderRadius: 15,

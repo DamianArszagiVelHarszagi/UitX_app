@@ -11,9 +11,6 @@ import { navHeight } from "@/components/nav";
 import { EmptyState } from "@/components/ui";
 import { colors, fonts } from "@/styles/colors";
 
-// Laadt pagina's (20 events per pagina) tot er minstens 5 events zijn om te tonen.
-// Geen foto: niet tonen (publiq). Bewaarde events blijven erin met de marker "Bewaard".
-// Een event kan tussen twee pagina's verschuiven: wat al in de lijst staat, komt er niet nog eens bij.
 async function loadPages(firstPage) {
 	const list = [];
 	let page = firstPage;
@@ -23,7 +20,6 @@ async function loadPages(firstPage) {
 		const events = (json?.data ?? []).map(toEvent);
 		const newEvents = events.filter((event) => {
 			const alreadyInList = list.some((item) => item.id === event.id);
-			// going events niet terug in de feed, die heb je al gepland
 			const showable = event.photo && !event.isGoing;
 			return showable && !alreadyInList;
 		});
@@ -39,15 +35,11 @@ export default function HomeScreen() {
 	const insets = useSafeAreaInsets();
 	const [events, setEvents] = useState(null);
 	const [failed, setFailed] = useState(false);
-	// Welke pagina we daarna laden, of dat al bezig is, en of de feed er al is.
 	const pages = useRef({ nextPage: 1, lastPage: 1, loading: false, loaded: false });
-	// Onderaan de feed: null (laden), "failed" of "done" (geen pagina's meer).
 	const [end, setEnd] = useState(null);
-	// Melding bovenaan: "saved", "failed" of null.
 	const [toast, setToast] = useState(null);
 
 	const loadEvents = useCallback(() => {
-		// al aan het laden (ook loadMore): niet nog eens starten, anders lopen de pagina's door elkaar
 		if (pages.current.loading) return;
 		pages.current.loading = true;
 		setFailed(false);
@@ -94,11 +86,8 @@ export default function HomeScreen() {
 			});
 	}
 
-	// useCallback moet blijven, ook met de React Compiler: Expo Router vraagt het, anders draait dit bij elke render.
 	useFocusEffect(
 		useCallback(() => {
-			// eerste keer de feed laden. Terug op Home (bv. van detail) enkel bewaard/going updaten, zo blijf je op dezelfde kaart
-			// /me/events blijft nodig: op detail kan je (ont)bewaren of ik ga zetten, de feed zelf weet dat nie
 			if (!pages.current.loaded) {
 				loadEvents();
 				return;
@@ -111,7 +100,6 @@ export default function HomeScreen() {
 								const entry = mine.find((item) => item.event_id === event.id);
 								return { ...event, isSaved: Boolean(entry?.is_saved), isGoing: Boolean(entry?.is_going) };
 							})
-							// ik ga gezet op detail: weg uit de feed
 							.filter((event) => !event.isGoing),
 					);
 				})
@@ -124,26 +112,22 @@ export default function HomeScreen() {
 	}
 
 	function handleSave(event) {
-		// Al bewaard (kan nog via de actie van de schermlezer): geen nieuwe call.
 		if (event.isSaved) return;
 		setSaved(event.id, true);
 		api(`/events/${event.id}/save`, { method: "POST" })
 			.then(() => setToast("saved"))
 			.catch((error) => {
 				setSaved(event.id, false);
-				// bij 401 gaat de app al zelf naar login, dan geen melding
 				if (error.status !== 401) setToast("failed");
 			});
 	}
 
-	// De melding gaat na 3 sec vanzelf weg. Een nieuwe melding begint opnieuw te tellen.
 	useEffect(() => {
 		if (!toast) return;
 		const timer = setTimeout(() => setToast(null), 3000);
 		return () => clearTimeout(timer);
 	}, [toast]);
 
-	// Lukt een nieuwe poging niet terwijl er al events zijn, dan blijven die gewoon staan.
 	let message = null;
 	if (!events && failed) {
 		message = (
@@ -167,7 +151,6 @@ export default function HomeScreen() {
 		);
 	}
 
-	// De laatste pagina van de feed: laden, fout of alles gezien.
 	let footer = <ActivityIndicator size="large" color={colors.green} />;
 	if (end === "failed") {
 		footer = (

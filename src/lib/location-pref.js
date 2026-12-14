@@ -16,14 +16,11 @@ export async function setUseMyLocationPref(enabled) {
 	try {
 		await SecureStore.setItemAsync(USE_LOCATION_KEY, JSON.stringify(Boolean(enabled)));
 	} catch {
-		// Ignore storage write errors in UI fallback
 	}
 }
 
 const DEFAULT_CITY_KEY = "uitx_default_city";
 
-// centrum bij benadering. delta = hoe ver de kaart uitgezoomd is, een brusselse gemeente is kleiner dus dichter
-// distance = straal voor de events op de kaart (coordinates + distance zoals publiq het noemt)
 const cityZoom = 0.07;
 const communeZoom = 0.03;
 
@@ -52,7 +49,6 @@ export const cities = [
 	["Waver", 50.7171, 4.6014],
 ].map(([name, latitude, longitude]) => ({ name, latitude, longitude, delta: cityZoom, distance: "10km" }));
 
-// de 19 gemeenten van brussel: wie brussel kiest, kiest een gemeente
 export const communes = [
 	["Anderlecht", 50.8365, 4.3075],
 	["Brussel-Stad", 50.8467, 4.3525],
@@ -75,7 +71,6 @@ export const communes = [
 	["Watermaal-Bosvoorde", 50.7990, 4.4134],
 ].map(([name, latitude, longitude]) => ({ name, latitude, longitude, delta: communeZoom, distance: "3km" }));
 
-// null = geen stad gekozen
 export async function getDefaultCity() {
 	try {
 		const name = await SecureStore.getItemAsync(DEFAULT_CITY_KEY);
@@ -93,6 +88,5 @@ export async function setDefaultCityPref(name) {
 			await SecureStore.deleteItemAsync(DEFAULT_CITY_KEY);
 		}
 	} catch {
-		// niet bewaard, dan blijft de oude keuze
 	}
 }
