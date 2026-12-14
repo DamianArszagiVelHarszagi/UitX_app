@@ -25,7 +25,6 @@ const MONTHS_SHORT = [
 	"JUL", "AUG", "SEP", "OKT", "NOV", "DEC",
 ];
 
-// uit de tekst lezen ("2026-12-05T20:00:00+01:00"), zo staat het uur juist zoals publiq het geeft
 function formatEventDate(isoString) {
 	if (!isoString) return { day: "", month: "", time: "" };
 	const day = isoString.slice(8, 10);
@@ -46,8 +45,6 @@ export default function ProfileScreen() {
 	const [loaded, setLoaded] = useState(false);
 	const [failed, setFailed] = useState(false);
 
-	// elke keer opnieuw laden als je naar profiel gaat, anders zie je een event da je net op home bewaard hebt niet
-	// useCallback moet hier van expo router
 	useFocusEffect(
 		useCallback(() => {
 			async function load() {
@@ -56,7 +53,6 @@ export default function ProfileScreen() {
 				const myEvents = rows
 					.filter((row) => row.event)
 					.map((row) => {
-						// zelfde als isOver() in de backend: voorbij als het einde (of anders het begin) al geweest is
 						const end = row.event.payload?.endDate ?? row.event.start_date;
 						return {
 							event_id: row.event_id,
@@ -68,7 +64,6 @@ export default function ProfileScreen() {
 							is_over: end ? new Date(end) < now : false,
 						};
 					})
-					// backend sorteert op laatst aangepast, wij willen op datum (zonder datum achteraan)
 					.sort((a, b) => (a.start_date ?? "9").localeCompare(b.start_date ?? "9"));
 				setUser(me);
 				setCity(savedCity);
@@ -81,7 +76,6 @@ export default function ProfileScreen() {
 		}, []),
 	);
 
-	// "Bekijk" op home stuurt tab=saved mee. Daarna de param weg, anders spring je na detail terug naar saved
 	useFocusEffect(
 		useCallback(() => {
 			if (tab !== "saved") return;
@@ -91,7 +85,6 @@ export default function ProfileScreen() {
 		}, [tab, router]),
 	);
 
-	// upcoming = je gaat (definitief), saved = bewaard maar nog nie beslist. Voorbije events in geen van de twee
 	const tabEvents = events.filter((event) =>
 		activeTab === "upcoming"
 			? event.is_going && !event.is_over
@@ -102,7 +95,6 @@ export default function ProfileScreen() {
 		? tabEvents.filter((event) => event.start_date?.slice(0, 10) === selectedDate)
 		: tabEvents;
 
-	// lege lijst: zeggen waarom, niet altijd "op deze datum"
 	let emptyTitle = "Nog niets bewaard";
 	let emptyText = "Swipe op Home naar rechts om een event te bewaren.";
 	if (selectedDate) {
@@ -113,7 +105,6 @@ export default function ProfileScreen() {
 		emptyText = "Druk op Ik ga bij een event, dan staat het hier.";
 	}
 
-	// eerst de backend, lukt da niet dan verandert er niks
 	async function toggleGoing(event) {
 		const method = event.is_going ? "DELETE" : "POST";
 		try {
@@ -137,15 +128,12 @@ export default function ProfileScreen() {
 		});
 		if (result.canceled) return;
 		try {
-			// eerst verkleinen: php op de laptop neemt maar 2 MB aan en een gsm-foto is al rap groter
 			const image = await ImageManipulator.manipulate(result.assets[0].uri).resize({ width: 512 }).renderAsync();
 			const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
 			const form = new FormData();
-			// een File van expo-file-system en nie { uri, name, type }: de fetch van expo kan da laatste nie aan en crasht dan
 			form.append("avatar", new File(small.uri));
 			setUser(await api("/me/avatar", { method: "POST", body: form }));
 		} catch (e) {
-			// api.js denkt bij 422 aan de filters, hier is het de foto
 			Alert.alert("Niet gelukt", e.status === 422 ? "Deze foto kan niet. Kies een andere." : e.message);
 		}
 	}
@@ -158,7 +146,6 @@ export default function ProfileScreen() {
 		}
 	}
 
-	// android toont max 3 knoppen in een Alert, dus nie meer opties bijzetten
 	function editPhoto() {
 		Alert.alert("Profielfoto", null, [
 			{ text: "Kies een foto", onPress: choosePhoto },
@@ -191,7 +178,6 @@ export default function ProfileScreen() {
 					<>
 						<View style={styles.profileSection}>
 							<View>
-								{/* geen foto: voorletter, zoals bij friend-profile */}
 								<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={88} />
 								<TouchableOpacity
 									style={styles.editBadge}
@@ -206,7 +192,6 @@ export default function ProfileScreen() {
 
 							<View style={styles.userInfo}>
 								<Text style={styles.userName}>{user.name}</Text>
-								{/* standaardstad uit instellingen, niks gekozen = niks tonen */}
 								{city && <Text style={styles.userCity}>{city.name}</Text>}
 							</View>
 						</View>
@@ -217,7 +202,6 @@ export default function ProfileScreen() {
 							onSelectDate={setSelectedDate}
 						/>
 
-						{/* gekozen tab = groen gevuld, de andere alleen groene tekst */}
 						<View style={styles.tabContainer} accessibilityRole="tablist">
 							{[
 								["saved", "Saved"],

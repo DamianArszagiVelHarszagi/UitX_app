@@ -36,14 +36,11 @@ const tabs = [
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-// Het actieve tabje groeit zacht open (breedte en kleur), de naam fadet in.
 const grow = LinearTransition.duration(250);
 
 export default function Navbar() {
-	// geen hiddenOn meer nodig: detail, settings enz liggen als stack-scherm over de tabs en bedekken de navbar al
 	const pathname = usePathname();
 	const insets = useSafeAreaInsets();
-	// android met 3 knoppen: anders vallen de tabjes eronder. 15 = ruimte onder het tabje (76 - 46) / 2
 	const bottomSpace = Math.max(navHeight - 76, insets.bottom - 15);
 
 	return (
@@ -58,7 +55,6 @@ export default function Navbar() {
 							accessibilityRole="tab"
 							accessibilityLabel={tab.label}
 							accessibilityState={{ selected: isActive }}
-							// Link met asChild aanvaardt geen lijst van stijlen (Expo Router), dus eerst samenvoegen.
 							style={StyleSheet.flatten([styles.tab, isActive && styles.activeTab])}
 						>
 							<Animated.View layout={grow}>
@@ -81,7 +77,6 @@ export default function Navbar() {
 	);
 }
 
-// Maten uit Figma (navbar 76 hoog, rondjes 45, actief tabje 46 met rand). De 24 extra onderaan is ruimte voor de systeembalk (meer bij android met 3 knoppen).
 const styles = StyleSheet.create({
 	nav: {
 		position: "absolute",

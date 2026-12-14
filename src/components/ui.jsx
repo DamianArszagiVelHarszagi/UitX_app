@@ -1,5 +1,3 @@
-// Gedeelde onderdelen. Gebruik: import { Button, Tag, Chip, ... } from "@/components/ui";
-// Maten komen uit Figma (Ontdekken, Concerten, filters, lege staat). Animaties met react-native-reanimated.
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -28,7 +26,6 @@ import { colors, fonts, sizes } from "@/styles/colors";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-// Maakt iets kort kleiner bij indrukken (feedback onder je vinger).
 function usePressScale(pressedScale) {
 	const scale = useSharedValue(1);
 	const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
@@ -39,7 +36,6 @@ function usePressScale(pressedScale) {
 	};
 }
 
-// <Button label="Toepassen" onPress={fn} /> groen. variant="secondary" groen omlijnd, "clear" rosé-rood omlijnd (filters).
 export function Button({ label, onPress, variant = "primary", icon, style }) {
 	const press = usePressScale(0.96);
 	return (
@@ -65,7 +61,6 @@ export function Button({ label, onPress, variant = "primary", icon, style }) {
 	);
 }
 
-// <Tag label="Expo" /> paars vakje met witte tekst.
 export function Tag({ label, style }) {
 	return (
 		<View style={[styles.tag, style]}>
@@ -74,7 +69,6 @@ export function Tag({ label, style }) {
 	);
 }
 
-// <Chip label="03/05/2026" /> wit vakje.
 export function Chip({ label, style }) {
 	return (
 		<View style={[styles.chip, style]}>
@@ -83,7 +77,6 @@ export function Chip({ label, style }) {
 	);
 }
 
-// Ronde foto. Zonder foto: paarse cirkel met de voorletter van name (publiq heeft geen foto's van gebruikers).
 export function AvatarCircle({ uri, name, size, selected, style }) {
 	const circle = [
 		styles.avatar,
@@ -102,7 +95,6 @@ export function AvatarCircle({ uri, name, size, selected, style }) {
 	);
 }
 
-// <Avatar uri={foto} size={56} selected name="Ahmed" /> ronde foto met naam eronder, groene rand als selected.
 export function Avatar({ uri, size = 56, selected, name, style }) {
 	return (
 		<View style={[styles.avatarBox, style]}>
@@ -116,8 +108,6 @@ export function Avatar({ uri, size = 56, selected, name, style }) {
 	);
 }
 
-// <AvatarStack uris={[foto1, foto2]} names={["Ahmed", "Sara"]} label="Ahmed and 2 others" /> overlappende avatars.
-// names is optioneel (zelfde volgorde als uris), voor de voorletter als er geen foto is.
 export function AvatarStack({ uris, names, label, size = 28, style }) {
 	return (
 		<View style={[styles.row, style]}>
@@ -137,7 +127,6 @@ export function AvatarStack({ uris, names, label, size = 28, style }) {
 	);
 }
 
-// <Heart saved={false} onPress={fn} /> rond groen hartje (opslaan). Het hartje "popt" als het aan gaat.
 export function Heart({ saved, onPress, size = 40, style }) {
 	const press = usePressScale(0.9);
 	const pop = useSharedValue(1);
@@ -173,9 +162,6 @@ export function Heart({ saved, onPress, size = 40, style }) {
 	);
 }
 
-// <EventCard photo tag title date place onPress saved onSave /> grote liggende kaart (Ontdekken).
-// variant="grid" is de kleine kaart met price="€5" (geen price: geen badge).
-// De hoek linksboven blijft vrij: publiq zet daar een AI-label van 32 px. Daarom staat de tag onderaan.
 export function EventCard({ photo, tag, title, date, place, price, saved, onSave, onPress, variant = "large", style }) {
 	if (variant === "grid") {
 		const gridPhoto = photoUrl(photo, 400, 500);
@@ -235,8 +221,6 @@ export function EventCard({ photo, tag, title, date, place, price, saved, onSave
 	);
 }
 
-// <BottomPanel visible title onClose clearLabel onClear applyLabel onApply>inhoud</BottomPanel> paneel van onderaf.
-// Het paneel schuift omhoog en de achtergrond fadet in. Bij sluiten blijft de inhoud staan tot het paneel weg is.
 export function BottomPanel({ visible, title, onClose, clearLabel, onClear, applyLabel, onApply, children }) {
 	const insets = useSafeAreaInsets();
 	const { height } = useWindowDimensions();
@@ -295,7 +279,6 @@ export function BottomPanel({ visible, title, onClose, clearLabel, onClear, appl
 	);
 }
 
-// <EmptyState title text actionLabel onAction /> lege staat met groene link. Fadet zacht in.
 export function EmptyState({ title, text, actionLabel, onAction }) {
 	return (
 		<Animated.View entering={FadeIn.duration(300)} style={styles.empty}>
@@ -312,7 +295,6 @@ export function EmptyState({ title, text, actionLabel, onAction }) {
 
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
-	// absoluteFillObject bestaat niet meer in React Native 0.88, alleen absoluteFill.
 	fill: StyleSheet.absoluteFill,
 	row: { flexDirection: "row", alignItems: "center", gap: sizes.gap },
 	text: { fontFamily: fonts.body, fontSize: sizes.text, color: colors.text },

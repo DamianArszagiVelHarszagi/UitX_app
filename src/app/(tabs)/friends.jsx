@@ -9,17 +9,14 @@ import SmallHeader from "@/components/smallheader";
 import { navHeight } from "@/components/nav";
 import { Avatar, AvatarCircle, AvatarStack, Button, EmptyState, Heart, Tag } from "@/components/ui";
 
-// Voornaam van een vriend. De naam kan leeg zijn.
 function firstName(user) {
 	return user?.name?.trim().split(" ")[0] || "Vriend";
 }
 
-// "concert" -> "Concert"
 function capitalize(text) {
 	return text ? text.charAt(0).toUpperCase() + text.slice(1) : null;
 }
 
-// "Ahmed", "Ahmed and 1 other" of "Ahmed and 2 others", zoals in Figma.
 function othersText(users) {
 	const first = firstName(users[0]);
 	if (users.length === 1) return first;
@@ -34,7 +31,6 @@ export default function FriendsScreen() {
 	const [saved, setSaved] = useState({});
 	const [loaded, setLoaded] = useState(false);
 	const [failed, setFailed] = useState(false);
-	// Telt op na aanvaarden, dan laadt alles opnieuw.
 	const [reload, setReload] = useState(0);
 
 	useFocusEffect(
@@ -47,7 +43,6 @@ export default function FriendsScreen() {
 				setRequests(incoming.map((link) => link.requester));
 				setFriends(accepted.map((link) => (link.requester.id === me.id ? link.addressee : link.requester)));
 
-				// Eén event per rij, met alle vrienden die ernaartoe gaan.
 				const events = {};
 				for (const row of rows) {
 					if (!row.event || !row.user) continue;
@@ -56,14 +51,12 @@ export default function FriendsScreen() {
 					events[event.id].users.push(row.user);
 				}
 				setPlans(Object.values(events).sort((a, b) => (a.event.date ?? "").localeCompare(b.event.date ?? "")));
-				// Verse data van de backend: de hartjes van vorige keer vergeten.
 				setSaved({});
 				setFailed(false);
 			}
 			load()
 				.catch(() => setFailed(true))
 				.finally(() => setLoaded(true));
-			// reload staat er bewust in: nieuwe waarde = opnieuw laden
 			// eslint-disable-next-line react-hooks/exhaustive-deps
 		}, [reload]),
 	);
@@ -76,7 +69,6 @@ export default function FriendsScreen() {
 			setReload((count) => count + 1);
 		} catch (error) {
 			setFriends((current) => current.filter((f) => f.id !== user.id));
-			// bij 404 is het verzoek ingetrokken, dus gwn uit de lijst laten
 			if (error.status === 404) return;
 			setRequests((current) => [...current, user]);
 			Alert.alert("Dat lukte niet", "Probeer het later opnieuw.");
@@ -88,14 +80,12 @@ export default function FriendsScreen() {
 		try {
 			await api(`/friends/${user.id}`, { method: "DELETE" });
 		} catch (error) {
-			// 404: het verzoek is al weg.
 			if (error.status === 404) return;
 			setRequests((current) => [...current, user]);
 			Alert.alert("Dat lukte niet", "Probeer het later opnieuw.");
 		}
 	}
 
-	// Een hartje dat je hier aantikte wint van wat de backend zei.
 	function isSaved(event) {
 		return saved[event.id] ?? event.isSaved;
 	}
@@ -191,7 +181,6 @@ export default function FriendsScreen() {
 				{plans.map(({ event, users }, index) => (
 					<Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(300)}>
 						<View style={styles.plan}>
-							{/* De hartknop staat naast de rij, niet erin: een knop in een knop werkt slecht met een schermlezer. */}
 							<Pressable
 								onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
 								accessibilityRole="button"
@@ -206,7 +195,6 @@ export default function FriendsScreen() {
 									label={othersText(users)}
 								/>
 							</Pressable>
-							{/* Heart popt zelf al als het aan gaat. */}
 							<View style={styles.heart}>
 								<Heart saved={isSaved(event)} onPress={() => toggleSave(event)} size={42} />
 							</View>
@@ -225,9 +213,7 @@ const styles = StyleSheet.create({
 	flex: {
 		flex: 1,
 	},
-	// Boven de SmallHeader (zIndex 10), anders vangt de header de tik op.
 	checkAll: {
-		// De SmallHeader neemt zelf de ruimte bovenaan in. "check all" schuift een beetje onder de header.
 		marginTop: -28,
 		alignSelf: "flex-end",
 		marginRight: 15,

@@ -34,7 +34,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// canAskAgain false = de gsm vraagt het ni meer, alleen nog via de instellingen van de gsm
 const openSettingsButtons = [
 	{ text: "Annuleren", style: "cancel" },
 	{ text: "Open instellingen", onPress: () => Linking.openSettings() },
@@ -83,7 +82,6 @@ export default function SettingsScreen() {
 			if (savedLocation) {
 				const { status } = await Location.getForegroundPermissionsAsync();
 				locationAllowed = status === "granted";
-				// alleen uit als ze echt nee zeiden, nog ni gevraagd is geen nee
 				if (status === "denied") {
 					await setUseMyLocationPref(false);
 				}
@@ -91,7 +89,6 @@ export default function SettingsScreen() {
 
 			let notificationsAllowed = savedNotifications;
 			if (savedNotifications) {
-				// fout = we weten het ni, dan blijft de schakelaar zoals hij was
 				notificationsAllowed = await hasNotificationPermission().catch(() => savedNotifications);
 				if (!notificationsAllowed) {
 					await setEventNotificationsPref(false);
@@ -182,7 +179,6 @@ export default function SettingsScreen() {
 		await setDefaultCityPref(place?.name);
 	}
 
-	// "brus" toont alle 19 gemeenten, ook al staat brussel ni in hun naam
 	const query = search.trim().toLowerCase();
 	const shownCities = cities.filter((place) => place.name.toLowerCase().includes(query));
 	const shownCommunes = "brussel".includes(query)
@@ -206,9 +202,7 @@ export default function SettingsScreen() {
 	}
 
 	async function handleLogout() {
-		// De backend wist de token en het push-token. Lukt dat niet, dan loggen we toch uit.
 		await api("/logout", { method: "POST" }).catch(() => null);
-		// Stack.Protected in _layout stuurt zelf naar login
 		await signOut();
 	}
 
@@ -329,7 +323,6 @@ const styles = StyleSheet.create({
 		marginHorizontal: 4,
 		overflow: "hidden",
 	},
-	// geen vaste hoogte: Poppins is hoger dan het font in Figma, dan zat de tekst tegen de rand
 	row: {
 		minHeight: 72,
 		paddingVertical: 14,

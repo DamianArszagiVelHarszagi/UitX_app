@@ -20,7 +20,6 @@ import { navHeight } from "@/components/nav";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
 
-// Een rij per categorie (zonder filter). Dezelfde namen als in category/[name].jsx.
 const categories = {
 	concert: "Concerten",
 	festival: "Festival",
@@ -37,12 +36,10 @@ const categories = {
 	sport: "Sport",
 };
 
-// "concert" -> "Concert"
 function capitalize(text) {
 	return text ? text.charAt(0).toUpperCase() + text.slice(1) : null;
 }
 
-// Titel met pijltje (naar het volledige categorie-scherm) en een horizontale rij kaarten.
 function EventRow({ title, events, href, isSaved, onSave }) {
 	const router = useRouter();
 	if (events.length === 0) return null;
@@ -87,20 +84,13 @@ export default function BrowseScreen() {
 	const router = useRouter();
 	const [search, setSearch] = useState("");
 	const [filters, setFilters] = useState(emptyFilters);
-	// events is null zolang de eerste lijst laadt.
 	const [events, setEvents] = useState(null);
-	// fout van /events (uit api.js, met een nederlandse message), null als het gelukt is
 	const [loadError, setLoadError] = useState(null);
 	const [reload, setReload] = useState(0);
 	const [jury, setJury] = useState([]);
-	// Per categorie de events van de eerste pagina, bv. { concert: [...], film: [...] }.
 	const [rows, setRows] = useState({});
-	// hartjes: { id: true/false }, uit /me/events en wat je hier aanklikt
 	const [saved, setSaved] = useState({});
 
-	// bij elke focus /me/events opnieuw, anders staat het hartje nog uit als je in detail of op home bewaard hebt
-	// 1 request ipv alle rijen opnieuw laden (da zijn er 15, dan zit ge snel aan de 429)
-	// useCallback moet hier wel (expo router docs)
 	useFocusEffect(
 		useCallback(() => {
 			api("/me/events")
@@ -120,8 +110,6 @@ export default function BrowseScreen() {
 			if (value) params.append(key, value);
 		});
 
-		// Wacht 300 ms na de laatste letter, zodat snel typen geen aanvraag per letter stuurt.
-		// ignore: een trager antwoord van een oude zoekterm overschrijft de nieuwe lijst niet.
 		let ignore = false;
 		const timer = setTimeout(() => {
 			api(`/events?${params}`)
@@ -170,7 +158,6 @@ export default function BrowseScreen() {
 		setFilters(emptyFilters);
 	}
 
-	// events op null zodat je de spinner ziet, anders lijkt de knop niks te doen
 	function retry() {
 		setEvents(null);
 		setLoadError(null);
@@ -197,7 +184,6 @@ export default function BrowseScreen() {
 			</Animated.View>
 		);
 	} else if (loadError) {
-		// 422 = foute filter, opnieuw proberen geeft dan weer 422
 		main = (
 			<Animated.View entering={FadeIn.duration(250)}>
 				<EmptyState
@@ -246,7 +232,6 @@ export default function BrowseScreen() {
 				<Filters value={filters} onChange={setFilters} />
 				{main}
 				{isFiltering ? (
-					// het eerste resultaat staat al groot bovenaan
 					<EventRow
 						title="Meer resultaten"
 						events={events?.slice(1) ?? []}
@@ -284,7 +269,6 @@ const styles = StyleSheet.create({
 	content: { paddingBottom: navHeight + 40, gap: 16 },
 	padded: { marginHorizontal: 16 },
 	search: {
-		// De SmallHeader neemt zelf de ruimte bovenaan in. Het zoekveld schuift een beetje onder de header.
 		marginTop: -16,
 		flexDirection: "row",
 		alignItems: "center",

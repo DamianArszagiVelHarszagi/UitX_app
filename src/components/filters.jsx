@@ -1,11 +1,3 @@
-// Gebruik: <Filters value={filters} onChange={setFilters} />, start met emptyFilters (hieronder, alle sleutels).
-// Stuur het object rechtstreeks mee naar GET /events. Lege waarden zijn "".
-// category "concert,expo" is een komma-lijst, free is 1 of "".
-// "Mijn locatie" geeft coordinates ("lat,lng") en distance ("10km") zoals publiq ze noemt.
-// Een stad geeft city. Nooit allebei tegelijk.
-// "Heel België" geeft region "all". Zonder city, coordinates of region toont de backend alleen Brussel.
-// "Kies een datum" geeft when "date" met date_from en date_to (YYYY-MM-DD). Eén dag: beide dezelfde datum.
-// Animaties met CSS transitions en animations van Reanimated 4 (docs.swmansion.com/react-native-reanimated).
 import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
 import * as Location from "expo-location";
@@ -24,7 +16,6 @@ import { Calendar, LocaleConfig } from "react-native-calendars";
 import Animated from "react-native-reanimated";
 import { BottomPanel } from "@/components/ui";
 
-// Zelfde Nederlandse kalender als de profielkalender.
 LocaleConfig.locales["nl"] = {
 	monthNames: [
 		"Januari", "Februari", "Maart", "April", "Mei", "Juni",
@@ -70,10 +61,8 @@ const dates = [
 
 const shortMonths = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 
-// De 4 knoppen, en de titel van hun paneel.
 const panels = { category: "Categorie", when: "Wanneer", city: "Waar", price: "Prijs" };
 
-// Geen enkele filter. browse start hiermee en "Wis alle filters" zet dit terug.
 export const emptyFilters = {
 	category: "",
 	when: "",
@@ -87,7 +76,6 @@ export const emptyFilters = {
 	free: "",
 };
 
-// Wat "Wissen" leegmaakt, per paneel.
 const emptyPanel = {
 	category: { category: "" },
 	when: { when: "", date_from: "", date_to: "" },
@@ -95,20 +83,17 @@ const emptyPanel = {
 	price: { price_max: "", free: "" },
 };
 
-// Date naar "2026-12-20" (lokale tijd, zoals de kalender).
 function toDateString(date) {
 	const month = String(date.getMonth() + 1).padStart(2, "0");
 	const day = String(date.getDate()).padStart(2, "0");
 	return `${date.getFullYear()}-${month}-${day}`;
 }
 
-// "2026-12-20" naar "20 dec".
 function shortDate(date) {
 	const [, month, day] = date.split("-");
 	return `${Number(day)} ${shortMonths[Number(month) - 1]}`;
 }
 
-// Groene periode van from tot en met to, voor markingType="period".
 function periodMarks(from, to) {
 	const marks = {};
 	if (!from) {
@@ -133,19 +118,16 @@ function periodMarks(from, to) {
 
 export default function Filters({ value, onChange }) {
 	const [visible, setVisible] = useState(false);
-	// Blijft staan na sluiten, zodat het paneel niet leeg wegschuift.
 	const [panel, setPanel] = useState("category");
 	const [draft, setDraft] = useState(value);
 	const [price, setPrice] = useState(0);
 	const [locating, setLocating] = useState(false);
 	const { height } = useWindowDimensions();
 	const whenScroll = useRef(null);
-	// toegepast terwijl "Zoeken..." nog bezig was: de locatie moet er achteraf nog bij
 	const appliedWhileLocating = useRef(null);
 
 	const isFree = Number(draft.free) === 1;
 	const allBelgium = draft.region === "all";
-	// "".split(",") geeft [""], daarom de lege lijst apart
 	const chosenCategories = draft.category ? draft.category.split(",") : [];
 	const today = toDateString(new Date());
 	const active = {
@@ -164,9 +146,7 @@ export default function Filters({ value, onChange }) {
 
 	function apply() {
 		const free = isFree ? 1 : "";
-		// 0 en 50+ betekenen: geen maximumprijs. Alleen gratis heeft ook geen maximumprijs nodig.
 		const price_max = !free && price > 0 && price < 50 ? price : "";
-		// "Alle datums" (of "Kies een datum" zonder datum) is geen filter, anders verdwijnen de rijen in browse
 		let when = draft.when;
 		if (when === "all" || (when === "date" && !draft.date_from)) when = "";
 		const applied = { ...draft, when, city: draft.city.trim(), price_max, free };
@@ -175,10 +155,8 @@ export default function Filters({ value, onChange }) {
 		setVisible(false);
 	}
 
-	// Wissen geldt meteen: ook als je daarna sluit zonder "Toepassen" is de filter weg.
 	function clear() {
 		const cleared = { ...value, ...emptyPanel[panel] };
-		// anders zet een late locatie de oude filters terug
 		appliedWhileLocating.current = null;
 		setDraft(cleared);
 		if (panel === "price") {
@@ -194,7 +172,6 @@ export default function Filters({ value, onChange }) {
 		setDraft({ ...draft, category: next.join(",") });
 	}
 
-	// Een andere keuze dan "Kies een datum" wist de gekozen dagen.
 	function chooseWhen(key) {
 		if (key === "date") {
 			setDraft({ ...draft, when: key });
@@ -203,7 +180,6 @@ export default function Filters({ value, onChange }) {
 		}
 	}
 
-	// Eerste tik: één dag. Tik op een latere dag: einde van de periode. Anders opnieuw beginnen met die dag.
 	function pickDay(day) {
 		const date = day.dateString;
 		const oneDay = draft.date_from && draft.date_from === draft.date_to;
@@ -224,7 +200,6 @@ export default function Filters({ value, onChange }) {
 		});
 	}
 
-	// Een stad typen wist de locatie en "Heel België".
 	function changeCity(text) {
 		setDraft({ ...draft, city: text, coordinates: "", distance: "", region: "" });
 	}
@@ -259,9 +234,7 @@ export default function Filters({ value, onChange }) {
 			});
 			const coordinates = `${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
 			const place = { city: "", coordinates, distance: "10km", region: "" };
-			// (old) => moet blijven: na de await is draft al oud
 			setDraft((old) => ({ ...old, ...place }));
-			// al op Toepassen geduwd tijdens het zoeken: locatie alsnog meesturen
 			if (appliedWhileLocating.current) {
 				onChange({ ...appliedWhileLocating.current, ...place });
 			}
@@ -308,7 +281,6 @@ export default function Filters({ value, onChange }) {
 				onApply={apply}
 			>
 				{panel === "category" && (
-					// 13 categorieën: op een kleine gsm scrollen, net als Wanneer
 					<ScrollView style={{ maxHeight: height - 320 }}>
 						{categories.map(([key, label]) => {
 							const checked = chosenCategories.includes(key);
@@ -333,8 +305,6 @@ export default function Filters({ value, onChange }) {
 				)}
 
 				{panel === "when" && (
-					// Met de kalender is het paneel hoog: scrollen op een kleine gsm.
-					// Komt de kalender erbij, dan scrollt hij in beeld.
 					<ScrollView
 						ref={whenScroll}
 						style={{ maxHeight: height - 320 }}
@@ -479,7 +449,6 @@ export default function Filters({ value, onChange }) {
 	);
 }
 
-// Zachte overgang voor elke staat die wisselt (vinkje, rondje, schakelaar, bolletje).
 const soft = { transitionDuration: 200, transitionTimingFunction: "ease-out" };
 
 const styles = StyleSheet.create({
@@ -496,7 +465,6 @@ const styles = StyleSheet.create({
 	},
 	pressed: { opacity: 0.7 },
 	pillText: { fontFamily: "Poppins-Bold", fontSize: 15, color: "#1A1A1A" },
-	// Bolletje rechtsboven: er is een filter actief op deze knop.
 	dot: {
 		position: "absolute",
 		top: -3,

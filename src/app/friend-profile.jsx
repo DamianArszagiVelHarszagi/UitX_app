@@ -8,7 +8,6 @@ import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
 import { AvatarCircle, Button, EmptyState, Heart, Tag } from "@/components/ui";
 
-// "concert" -> "Concert"
 function capitalize(text) {
 	return text ? text.charAt(0).toUpperCase() + text.slice(1) : null;
 }
@@ -16,7 +15,6 @@ function capitalize(text) {
 export default function FriendProfileScreen() {
 	const { id } = useLocalSearchParams();
 	const [user, setUser] = useState(null);
-	// null: geen vriend (403), dan zie je zijn plannen niet.
 	const [events, setEvents] = useState([]);
 	const [saved, setSaved] = useState({});
 	const [loaded, setLoaded] = useState(false);
@@ -39,7 +37,6 @@ export default function FriendProfileScreen() {
 					const list = rows.filter((row) => row.event).map((row) => toEvent(row.event));
 					setEvents(list.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? "")));
 				}
-				// Verse data van de backend: de hartjes van vorige keer vergeten.
 				setSaved({});
 				setFailed(false);
 			}
@@ -49,7 +46,6 @@ export default function FriendProfileScreen() {
 		}, [id]),
 	);
 
-	// Een hartje dat je hier aantikte wint van wat de backend zei.
 	function isSaved(event) {
 		return saved[event.id] ?? event.isSaved;
 	}
@@ -68,7 +64,6 @@ export default function FriendProfileScreen() {
 		try {
 			await api(`/friends/${id}`, { method: "DELETE" });
 		} catch (error) {
-			// 404: de vriendschap is al weg.
 			if (error.status !== 404) {
 				Alert.alert("Dat lukte niet", "Probeer het later opnieuw.");
 				return;
@@ -126,7 +121,6 @@ export default function FriendProfileScreen() {
 							<Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(300)}>
 								{index > 0 && <View style={styles.line} />}
 								<View style={styles.plan}>
-									{/* De hartknop staat naast de rij, niet erin: een knop in een knop werkt slecht met een schermlezer. */}
 									<Pressable
 										onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
 										accessibilityRole="button"
@@ -136,7 +130,6 @@ export default function FriendProfileScreen() {
 										<Text style={styles.planTitle}>{event.title}</Text>
 										<Text style={styles.sub}>{[event.city, event.dateText].filter(Boolean).join(", ")}</Text>
 									</Pressable>
-									{/* Heart popt zelf al als het aan gaat. */}
 									<View style={styles.heart}>
 										<Heart saved={isSaved(event)} onPress={() => toggleSave(event)} size={42} />
 									</View>

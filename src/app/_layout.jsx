@@ -24,7 +24,6 @@ export default function RootLayout() {
 		"ClashDisplay-Variable": require("@/assets/fonts/ClashDisplay-Variable.ttf"),
 	});
 
-	// faalt een font, dan toch verder (met het standaard font), anders blijft de app op de splash hangen
 	if (!loaded && !error) {
 		return null;
 	}
@@ -38,24 +37,17 @@ export default function RootLayout() {
 	);
 }
 
-// Zonder token alleen het loginscherm, met token de rest.
-// De tabs (met navbar) staan in (tabs)/_layout.jsx. De pagina's hier staan erboven, zonder navbar.
 function Routes() {
 	const { token, loading } = useAuth();
 	const reduceMotion = useReducedMotion();
 	const [showSplash, setShowSplash] = useState(!reduceMotion);
 
-	// splash pas weg als fonts en token klaar zijn, anders even een leeg scherm
-	// op android wacht hij op onAnimationLoaded van de lottie, anders flitst de app er even door
-	// ios stuurt dat event niet de 1e keer (komt te vroeg), maar daar staat de lottie toch direct klaar
 	useEffect(() => {
 		if (!loading && (!showSplash || Platform.OS !== "android")) {
 			SplashScreen.hide();
 		}
 	}, [loading, showSplash]);
 
-	// bij uitloggen wist de backend de push-token, dus na inloggen opnieuw sturen als meldingen aan staan
-	// alleen met toestemming, anders komt er plots een vraag om meldingen
 	useEffect(() => {
 		if (!token) return;
 
@@ -69,8 +61,6 @@ function Routes() {
 		sendPushToken().catch(() => null);
 	}, [token]);
 
-	// tik op een melding: naar het event. Bij check_in en rate stelt detail de vraag (ask)
-	// pas met token, anders stuurt de guard je toch naar login. Na inloggen opent de melding alsnog
 	useEffect(() => {
 		if (!token) return;
 
@@ -107,7 +97,6 @@ function Routes() {
 				</Stack.Protected>
 			</Stack>
 
-			{/* lottie ligt over de app, op het einde fadet hij naar transparant en zie je login of home eronder */}
 			{showSplash && (
 				<LottieView
 					source={require("@/assets/animations/splash.json")}
