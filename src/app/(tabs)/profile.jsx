@@ -115,7 +115,7 @@ export default function ProfileScreen() {
 		}
 		setEvents((current) =>
 			current.map((item) =>
-				item.event_id === event.event_id ? { ...item, is_going: !item.is_going } : item
+				item.event_id === event.event_id ? { ...item, is_going: method === "POST" } : item
 			)
 		);
 	}
