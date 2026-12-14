@@ -8,6 +8,7 @@ import {
 import { useFonts } from "expo-font";
 import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import * as SystemUI from "expo-system-ui";
 import LottieView from "lottie-react-native";
 import { useEffect, useState } from "react";
 import { Platform, StyleSheet } from "react-native";
@@ -15,6 +16,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useReducedMotion } from "react-native-reanimated";
 
 SplashScreen.preventAutoHideAsync();
+SystemUI.setBackgroundColorAsync("#3B3B40");
 
 export default function RootLayout() {
 	const [loaded, error] = useFonts({
