@@ -49,3 +49,63 @@ Voor beveiligde routes: `Authorization: Bearer <Sanctum-token>`.
 - Backend: geen events zonder foto (global scope en JSON-kolom) in EventCache.php: https://laravel.com/docs/13.x/eloquent#global-scopes en https://laravel.com/docs/13.x/queries#json-where-clauses
 - Backend: controle van coordinates en distance (EventController.php): https://laravel.com/docs/13.x/validation#rule-regex en https://laravel.com/docs/13.x/validation#rule-required-with
 - Backend: UiTdatabank nabootsen in tests (Http::fake): https://laravel.com/docs/13.x/http-client#testing
+
+## AI gebruikt voor:
+- Zorgen dat twee keer snel tikken in het profiel klopt met de backend
+- Juiste melding tonen bij een fout e-mailadres tijdens het registreren
+- Foto's als `File` versturen omdat Expo fetch geen URI aankan
+- De branch `kleine-fixes` mergen in `test-qr-stad-wiggles-splash`
+- Kaartkaartjes onderaan boven de navbar tonen, ook op Android met drie knoppen
+- Onderaan de feed rekening houden met Android-knoppen
+- De bewaarde marker buiten de kaart plaatsen, direct in de hoek
+- Geen `00:00` tonen bij events die een hele dag of meerdere dagen duren
+- De eindtijd in Belgische tijd tonen in plaats van UTC
+- In een leeg categoriescherm niet meer vragen om filters te wissen
+- "Alle datums" niet meer als filter laten meetellen
+- `loadEvents` de loading-status laten beheren, los van `loadMore`
+- Het splashscreen pas verbergen nadat het token is gelezen
+- Fontfouten niet meer negeren zodat het splashscreen niet blijft hangen
+- Dubbele navigatie naar login bij uitloggen voorkomen
+- Een catch toevoegen rond de meldingencheck in settings
+- Alleen de switch uitschakelen om dubbeltikken tegen te houden
+- Alertknoppen voor instellingen maar een keer tonen
+- Alleen komende events tonen bij upcoming
+- De navbar boven de Android-knoppen tonen met de safe area
+- Het toetsenbord ook op Android tonen in het paneel
+- Dubbele navigatie naar login voorkomen en seed-fouten alleen bij 404 behandelen
+- Een timeout toevoegen aan fetch
+- Push-tokenfouten niet meer inslikken
+- De locatie behouden bij het toepassen van filters
+- Een spinner tonen bij opnieuw proberen
+- De feed op dezelfde kaart houden na terugkeren uit details
+- Hartjes correct tonen na terugkeren
+- Feedfouten onderaan tonen in plaats van "alles gezien"
+- De kalender op de huidige maand laten starten
+- Een lintwaarschuwing oplossen
+- De vriendenlijst herladen na het accepteren van een verzoek
+- Het verzoek verwijderen bij een 404
+- Voorkomen dat er een knop in een knop zit bij add friend
+- Een 409 correct afhandelen bij het toevoegen van een vriend
+- Opnieuw zoeken naar add friend wanneer je terugkomt
+- Vrienden op de kaart laden bij focus en dubbele laadlussen voorkomen
+- Locatietoegang pas uitschakelen als de gebruiker expliciet weigert
+- HTML-codes zoals `&euml;` in beschrijvingen correct weergeven
+- De swipepositie maar een keer lezen
+- De detailanimatie en terugknop verbeteren
+- Fouten bij meldingen afhandelen
+- Geen push-token aanvragen in Expo Go
+- Dubbele events op Home voorkomen
+- Badges rechtsboven plaatsen en `absoluteFillObject` verwijderen
+- Een terugpijl toevoegen bij de standaardstad
+- Dubbele events op de kaart voorkomen
+- Dubbele events op volgende pagina's voorkomen
+- De settings-animatie en terugknop verbeteren
+- Foto's weer zichtbaar maken in kaarten
+- De push-token als object versturen
+- Eerst uitloggen bij de backend
+- De AsyncStorage-versie voor SDK 58 instellen
+- Dubbele ruimte boven de header verwijderen
+- Een crash op Home tijdens het laden oplossen
+- Layout en package na het mergen corrigeren
+- De navbarstijl voor `Link asChild` aanpassen
+
