@@ -50,6 +50,14 @@
           "photosPermission": "UitX gebruikt je foto's zodat je een profielfoto kan kiezen.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false
+          }
+        }
       ]
     ],
     "experiments": {
