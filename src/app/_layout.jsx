@@ -97,6 +97,7 @@ function Routes() {
 				<Stack.Protected guard={!token}>
 					<Stack.Screen name="login" />
 				</Stack.Protected>
+				<Stack.Screen name="voorwaarden" options={{ animation: "slide_from_right" }} />
 			</Stack>
 
 			{showSplash && (

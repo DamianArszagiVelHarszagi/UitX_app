@@ -1,7 +1,9 @@
 import { Button } from "@/components/ui";
 import { colors, fonts } from "@/styles/colors";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -11,6 +13,7 @@ export default function Login() {
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
+	const [agreed, setAgreed] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 
@@ -19,6 +22,7 @@ export default function Login() {
 		if (!email.includes("@")) return "Vul een geldig e-mailadres in.";
 		if (newAccount && password.length < 8) return "Je wachtwoord moet minstens 8 tekens hebben.";
 		if (password === "") return "Vul je wachtwoord in.";
+		if (newAccount && !agreed) return "Ga akkoord met de voorwaarden om een account te maken.";
 		return "";
 	}
 
@@ -95,6 +99,25 @@ export default function Login() {
 				style={styles.input}
 			/>
 
+			{newAccount && (
+				<View style={styles.agree}>
+					<Pressable
+						onPress={() => setAgreed(!agreed)}
+						accessibilityRole="checkbox"
+						accessibilityState={{ checked: agreed }}
+						accessibilityLabel="Ik ga akkoord met de gebruiksvoorwaarden en de privacyverklaring"
+					>
+						<Ionicons name={agreed ? "checkbox" : "square-outline"} size={28} color={colors.green} />
+					</Pressable>
+					<Text style={[styles.text, styles.agreeText]}>
+						Ik ga akkoord met de{" "}
+						<Text style={styles.link} onPress={() => router.push("/voorwaarden")}>gebruiksvoorwaarden</Text>
+						{" "}en de{" "}
+						<Text style={styles.link} onPress={() => router.push("/voorwaarden")}>privacyverklaring</Text>
+					</Text>
+				</View>
+			)}
+
 			{error !== "" && <Text style={styles.error}>{error}</Text>}
 
 			<Button
@@ -128,6 +151,8 @@ const styles = StyleSheet.create({
 		color: "#1A1A1A",
 	},
 	switch: { alignItems: "center", paddingVertical: 8 },
+	agree: { flexDirection: "row", alignItems: "center", gap: 10 },
+	agreeText: { flex: 1 },
 	text: { fontFamily: fonts.body, fontSize: 16, color: colors.white },
 	link: { fontFamily: fonts.bodyBold, color: colors.green },
 	error: { fontFamily: fonts.body, fontSize: 14, color: colors.rosered },

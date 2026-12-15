@@ -206,6 +206,26 @@ export default function SettingsScreen() {
 		await signOut();
 	}
 
+	async function deleteAccount() {
+		try {
+			await api("/me", { method: "DELETE" });
+			await signOut();
+		} catch {
+			Alert.alert("Niet gelukt", "Je account kon niet worden verwijderd. Probeer het opnieuw.");
+		}
+	}
+
+	function askDeleteAccount() {
+		Alert.alert(
+			"Account verwijderen?",
+			"Je account, je vrienden en je events zijn dan voorgoed weg.",
+			[
+				{ text: "Annuleren", style: "cancel" },
+				{ text: "Verwijderen", style: "destructive", onPress: deleteAccount },
+			],
+		);
+	}
+
 	return (
 		<View style={styles.screen}>
 			<SmallHeader
@@ -217,7 +237,7 @@ export default function SettingsScreen() {
 
 			<ScrollView
 				style={styles.scroll}
-				contentContainerStyle={[styles.content, { paddingBottom: 108 + insets.bottom }]}
+				contentContainerStyle={[styles.content, { paddingBottom: 152 + insets.bottom }]}
 				showsVerticalScrollIndicator={false}
 			>
 				<Text style={styles.sectionTitle}>Notificaties</Text>
@@ -293,6 +313,9 @@ export default function SettingsScreen() {
 			<View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }] }>
 				<TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.85}>
 					<Text style={styles.logoutText}>Uitloggen</Text>
+				</TouchableOpacity>
+				<TouchableOpacity style={styles.deleteButton} onPress={askDeleteAccount} accessibilityRole="button">
+					<Text style={styles.deleteText}>Account verwijderen</Text>
 				</TouchableOpacity>
 			</View>
 		</View>
@@ -445,5 +468,16 @@ const styles = StyleSheet.create({
 		fontWeight: "bold",
 		fontSize: 20,
 		color: "#FFFFFF",
+	},
+	deleteButton: {
+		minHeight: 44,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	deleteText: {
+		fontFamily: "Poppins-Regular",
+		fontSize: 16,
+		color: "#FFFFFF",
+		textDecorationLine: "underline",
 	},
 });
