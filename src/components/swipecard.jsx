@@ -58,6 +58,13 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 		return { opacity: progress, transform: [{ scale: 0.8 + progress * 0.2 }] };
 	});
 
+	// badge zit buiten de kaart anders schuift die mee uit beeld, maar draait wel mee
+	const badgeStyle = useAnimatedStyle(() => {
+		"worklet";
+		const rotate = interpolate(offset.get(), [0, limit], [0, 12], Extrapolation.CLAMP);
+		return { transform: [{ rotate: `${rotate}deg` }] };
+	});
+
 	const boxStyle = useAnimatedStyle(() => {
 		"worklet";
 		return { transform: [{ translateY: hintY.get() }] };
@@ -124,8 +131,8 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 					</Pressable>
 				</Animated.View>
 			</GestureDetector>
-			<View
-				style={styles.badges}
+			<Animated.View
+				style={[styles.badges, badgeStyle]}
 				importantForAccessibility="no-hide-descendants"
 				accessibilityElementsHidden
 			>
@@ -140,7 +147,7 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 						<Text style={styles.badgeText}>Bewaren</Text>
 					</Animated.View>
 				)}
-			</View>
+			</Animated.View>
 		</Animated.View>
 	);
 }
