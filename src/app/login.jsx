@@ -103,6 +103,7 @@ export default function Login() {
 				<View style={styles.agree}>
 					<Pressable
 						onPress={() => setAgreed(!agreed)}
+						hitSlop={8}
 						accessibilityRole="checkbox"
 						accessibilityState={{ checked: agreed }}
 						accessibilityLabel="Ik ga akkoord met de gebruiksvoorwaarden en de privacyverklaring"
