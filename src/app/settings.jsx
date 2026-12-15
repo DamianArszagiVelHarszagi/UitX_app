@@ -237,7 +237,7 @@ export default function SettingsScreen() {
 
 			<ScrollView
 				style={styles.scroll}
-				contentContainerStyle={[styles.content, { paddingBottom: 152 + insets.bottom }]}
+				contentContainerStyle={[styles.content, { paddingBottom: 196 + insets.bottom }]}
 				showsVerticalScrollIndicator={false}
 			>
 				<Text style={styles.sectionTitle}>Notificaties</Text>
@@ -314,8 +314,11 @@ export default function SettingsScreen() {
 				<TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.85}>
 					<Text style={styles.logoutText}>Uitloggen</Text>
 				</TouchableOpacity>
-				<TouchableOpacity style={styles.deleteButton} onPress={askDeleteAccount} accessibilityRole="button">
-					<Text style={styles.deleteText}>Account verwijderen</Text>
+				<TouchableOpacity style={styles.linkButton} onPress={() => router.push("/voorwaarden")} accessibilityRole="link">
+					<Text style={styles.linkText}>Voorwaarden en privacy</Text>
+				</TouchableOpacity>
+				<TouchableOpacity style={styles.linkButton} onPress={askDeleteAccount} accessibilityRole="button">
+					<Text style={styles.linkText}>Account verwijderen</Text>
 				</TouchableOpacity>
 			</View>
 		</View>
@@ -469,12 +472,12 @@ const styles = StyleSheet.create({
 		fontSize: 20,
 		color: "#FFFFFF",
 	},
-	deleteButton: {
+	linkButton: {
 		minHeight: 44,
 		alignItems: "center",
 		justifyContent: "center",
 	},
-	deleteText: {
+	linkText: {
 		fontFamily: "Poppins-Regular",
 		fontSize: 16,
 		color: "#FFFFFF",
