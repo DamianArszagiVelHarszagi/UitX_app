@@ -37,6 +37,9 @@ export default function Voorwaarden() {
 				<Text style={styles.text}>
 					Je locatie blijft op je gsm. Als je een stad kiest, sturen we alleen die stad mee om events in de buurt te zoeken.
 				</Text>
+				<Text style={styles.text}>
+					Je kan je account altijd verwijderen in Instellingen. Dan is alles hierboven voorgoed weg.
+				</Text>
 			</ScrollView>
 		</View>
 	);
