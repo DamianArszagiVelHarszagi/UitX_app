@@ -15,7 +15,10 @@
         "monochromeImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.damianavh.UitxApp"
+      "package": "com.damianavh.UitxApp",
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
       "output": "server",
@@ -51,6 +54,17 @@
     ],
     "experiments": {
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "c8dd8d07-034d-45f7-83f9-1f3dfbe5f890"
+      }
+    },
+    "owner": "damianavhs-team"
   }
 }
