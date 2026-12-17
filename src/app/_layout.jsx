@@ -16,7 +16,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useReducedMotion } from "react-native-reanimated";
 
 SplashScreen.preventAutoHideAsync();
-SystemUI.setBackgroundColorAsync("#3B3B40");
+SystemUI.setBackgroundColorAsync("#40404A");
 
 export default function RootLayout() {
 	const [loaded, error] = useFonts({
@@ -83,7 +83,7 @@ function Routes() {
 			<Stack
 				screenOptions={{
 					headerShown: false,
-					contentStyle: { backgroundColor: "#3B3B40" },
+					contentStyle: { backgroundColor: "#40404A" },
 				}}
 			>
 				<Stack.Protected guard={!!token} redirectTo="/login">

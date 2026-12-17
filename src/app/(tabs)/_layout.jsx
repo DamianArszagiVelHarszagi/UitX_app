@@ -6,7 +6,7 @@ export default function TabsLayout() {
 		<Tabs
 			tabBar={() => <Navbar />}
 			screenOptions={{
-				sceneStyle: { backgroundColor: "#3B3B40" },
+				sceneStyle: { backgroundColor: "#40404A" },
 				headerShown: false,
 			}}
 		>

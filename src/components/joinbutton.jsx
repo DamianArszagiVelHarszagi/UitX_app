@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
 		backgroundColor: green,
 	},
 	joined: {
-		backgroundColor: "#3B3B40",
+		backgroundColor: "#40404A",
 		borderWidth: 2,
 		borderColor: green,
 	},

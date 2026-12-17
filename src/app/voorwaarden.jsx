@@ -46,7 +46,7 @@ export default function Voorwaarden() {
 }
 
 const styles = StyleSheet.create({
-	screen: { flex: 1, backgroundColor: "#3B3B40" },
+	screen: { flex: 1, backgroundColor: "#40404A" },
 	content: { paddingHorizontal: 20, paddingBottom: 40, gap: 10 },
 	note: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.green },
 	title: { fontFamily: fonts.title, fontSize: 20, color: colors.white, marginTop: 14 },
