@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -218,11 +219,15 @@ export default function BrowseScreen() {
 			>
 				<SmallHeader title="Ontdekken" />
 				<View style={styles.search}>
-					<Ionicons name="search" size={20} color="#1EFF00" />
+					<Image
+						source={require("@/assets/icons/search_green.svg")}
+						style={styles.searchIcon}
+						contentFit="contain"
+					/>
 					<TextInput
 						style={styles.searchInput}
 						placeholder="Zoek activiteiten of een stad"
-						placeholderTextColor="#8E8E93"
+						placeholderTextColor="#999999"
 						value={search}
 						onChangeText={setSearch}
 						returnKeyType="search"
@@ -272,21 +277,22 @@ const styles = StyleSheet.create({
 		marginTop: -16,
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 8,
+		gap: 16,
 		marginHorizontal: 16,
-		height: 40,
-		paddingHorizontal: 14,
-		borderRadius: 20,
+		paddingHorizontal: 16,
+		paddingVertical: 8,
+		borderRadius: 39,
 		borderWidth: 1,
 		borderColor: "#1EFF00",
 		backgroundColor: "#FFFFFF",
 	},
+	searchIcon: { width: 14, height: 14 },
 	searchInput: {
 		flex: 1,
-		paddingVertical: 0,
+		padding: 0,
 		fontFamily: "Poppins-Regular",
-		fontSize: 16,
-		color: "#000000",
+		fontSize: 14,
+		color: "#40404A",
 	},
 	loading: { height: 220 },
 	rowTitleRow: {
