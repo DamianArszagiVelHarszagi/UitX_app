@@ -240,43 +240,48 @@ export default function SettingsScreen() {
 				contentContainerStyle={[styles.content, { paddingBottom: 196 + insets.bottom }]}
 				showsVerticalScrollIndicator={false}
 			>
-				<Text style={styles.sectionTitle}>Notificaties</Text>
-				<View style={[styles.card, styles.notificationCard, styles.row]}>
-					<View style={styles.rowText}>
-						<Text style={styles.rowTitle}>Meldingen voor events</Text>
-						<Text style={styles.rowSubtitle}>Krijg een herinnering voor een event</Text>
-					</View>
-					<Switch
-						value={notifications}
-						onChange={handleToggleNotifications}
-						disabled={updatingNotifications}
-					/>
-				</View>
-
-				<Text style={styles.sectionTitle}>Locatie</Text>
-				<View style={styles.card}>
-					<View style={[styles.row, styles.locationRow]}>
+				<View style={styles.section}>
+					<Text style={styles.sectionTitle}>Notificaties</Text>
+					<View style={[styles.card, styles.row]}>
 						<View style={styles.rowText}>
-							<Text style={styles.rowTitle}>Gebruik mijn locatie</Text>
-							<Text style={styles.rowSubtitle}>Om events in de buurt te ontdekken</Text>
+							<Text style={styles.rowTitle}>Meldingen voor events</Text>
+							<Text style={styles.rowSubtitle}>Krijg een herinnering voor een event</Text>
 						</View>
 						<Switch
-							value={useLocation}
-							onChange={handleToggleLocation}
-							disabled={updatingLocation}
+							value={notifications}
+							onChange={handleToggleNotifications}
+							disabled={updatingNotifications}
 						/>
 					</View>
-					<TouchableOpacity
-						style={[styles.row, styles.cityRow]}
-						onPress={() => setCityPanel(true)}
-						accessibilityRole="button"
-					>
-						<Text style={styles.rowTitle}>Standaardstad</Text>
-						<View style={styles.cityValueRow}>
-							<Text style={styles.cityValue}>{city?.name ?? "Kies een stad"}</Text>
-							<Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
+				</View>
+
+				<View style={styles.section}>
+					<Text style={styles.sectionTitle}>Locatie</Text>
+					<View style={styles.card}>
+						<View style={styles.row}>
+							<View style={styles.rowText}>
+								<Text style={styles.rowTitle}>Gebruik mijn locatie</Text>
+								<Text style={styles.rowSubtitle}>Om events in de buurt te ontdekken</Text>
+							</View>
+							<Switch
+								value={useLocation}
+								onChange={handleToggleLocation}
+								disabled={updatingLocation}
+							/>
 						</View>
-					</TouchableOpacity>
+						<TouchableOpacity
+							style={styles.row}
+							onPress={() => setCityPanel(true)}
+							hitSlop={12}
+							accessibilityRole="button"
+						>
+							<Text style={styles.rowTitle}>Standaardstad</Text>
+							<View style={styles.cityValueRow}>
+								<Text style={styles.cityValue}>{city?.name ?? "Kies een stad"}</Text>
+								<Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
+							</View>
+						</TouchableOpacity>
+					</View>
 				</View>
 			</ScrollView>
 
@@ -335,33 +340,30 @@ const styles = StyleSheet.create({
 	},
 	content: {
 		paddingHorizontal: 16,
+		gap: 32,
+	},
+	section: {
+		gap: 16,
 	},
 	sectionTitle: {
 		fontFamily: "Reservation-Wide",
-		fontWeight: "bold",
 		fontSize: 20,
 		color: "#FFFFFF",
-		marginBottom: 13,
 	},
 	card: {
 		backgroundColor: "#340C7F",
-		borderRadius: 17,
-		marginHorizontal: 4,
-		overflow: "hidden",
+		borderRadius: 15,
+		padding: 16,
+		gap: 24,
 	},
 	row: {
-		minHeight: 72,
-		paddingVertical: 14,
-		paddingLeft: 17,
-		paddingRight: 15,
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
-		gap: 12,
+		gap: 16,
 	},
 	rowText: {
 		flex: 1,
-		gap: 4,
 	},
 	rowTitle: {
 		fontFamily: "Poppins-Regular",
@@ -372,9 +374,6 @@ const styles = StyleSheet.create({
 		fontFamily: "Poppins-Regular",
 		fontSize: 14,
 		color: "#FFFFFF",
-	},
-	notificationCard: {
-		marginBottom: 51,
 	},
 	switch: {
 		width: 52,
@@ -396,18 +395,10 @@ const styles = StyleSheet.create({
 	switchThumbOn: {
 		alignSelf: "flex-end",
 	},
-	locationRow: {
-		borderBottomWidth: 1,
-		borderBottomColor: "#FFFFFF",
-	},
-	cityRow: {
-		minHeight: 56,
-		paddingRight: 14,
-	},
 	cityValueRow: {
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 10,
+		gap: 8,
 	},
 	cityValue: {
 		fontFamily: "Poppins-Regular",
