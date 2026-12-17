@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
@@ -270,7 +269,7 @@ export function BottomPanel({ visible, title, onClose, clearLabel, onClear, appl
 						<View style={styles.panelTop}>
 							<Text style={styles.panelTitle} numberOfLines={1}>{shown.title}</Text>
 							<Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Sluiten">
-								<Ionicons name="close" size={28} color={colors.green} />
+								<Image source={require("@/assets/icons/close_green.svg")} style={styles.closeIcon} contentFit="contain" />
 							</Pressable>
 						</View>
 						{shown.children}
@@ -398,8 +397,9 @@ const styles = StyleSheet.create({
 		gap: sizes.padding,
 	},
 	panelTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: sizes.gap },
-	panelTitle: { flexShrink: 1, fontFamily: fonts.bodyBold, fontSize: 32, color: colors.text },
-	panelButtons: { flexDirection: "row", gap: sizes.gap, marginTop: 20 },
+	panelTitle: { flexShrink: 1, fontFamily: fonts.title, fontSize: 24, color: colors.white },
+	closeIcon: { width: 22, height: 22 },
+	panelButtons: { flexDirection: "row", gap: sizes.gap, marginTop: 16 },
 
 	empty: { paddingHorizontal: sizes.padding, paddingTop: sizes.padding, paddingBottom: 32, gap: sizes.padding },
 	emptyTitle: { fontFamily: fonts.title, fontSize: 23, color: colors.text },
