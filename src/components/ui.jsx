@@ -1,4 +1,4 @@
-// Toggle: <Toggle value={aan} onChange={setAan} />
+// Toggle: <Toggle value={aan} onChange={setAan} label="Meldingen" />
 // Slider: <Slider value={prijs} min={0} max={100} step={5} onChange={setPrijs} />
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -300,12 +300,13 @@ export function EmptyState({ title, text, actionLabel, onAction }) {
 	);
 }
 
-export function Toggle({ value, onChange }) {
+export function Toggle({ value, onChange, label }) {
 	return (
 		<Pressable
 			onPress={() => onChange(!value)}
 			hitSlop={8}
 			accessibilityRole="switch"
+			accessibilityLabel={label}
 			accessibilityState={{ checked: value }}
 			style={[styles.toggle, value && styles.toggleOn]}
 		>
