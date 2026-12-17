@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		alignItems: "center",
 		paddingRight: 16,
-		marginTop: 16,
+		marginTop: 8,
 	},
 	friendsScroll: {
 		gap: 16,
