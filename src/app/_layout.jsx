@@ -40,6 +40,13 @@ export default function RootLayout() {
 	);
 }
 
+// check_in en rate zijn de oude types, die opent ook het check-in paneel
+function askFromNotification(type, action) {
+	if (type === "na_event" && action === "ik_was_er") return "was_er";
+	if (type === "na_event" || type === "check_in" || type === "rate") return "check_in";
+	return null;
+}
+
 function Routes() {
 	const { token, loading } = useAuth();
 	const reduceMotion = useReducedMotion();
@@ -67,10 +74,12 @@ function Routes() {
 	useEffect(() => {
 		if (!token) return;
 
-		return listenToNotificationTaps((data) => {
-			if (data.event_id) {
-				router.push({ pathname: "/detail", params: { id: data.event_id, ask: data.type } });
-			}
+		return listenToNotificationTaps((data, action) => {
+			if (!data.event_id) return;
+
+			const ask = askFromNotification(data.type, action);
+			const params = ask ? { id: data.event_id, ask } : { id: data.event_id };
+			router.push({ pathname: "/detail", params });
 		});
 	}, [token]);
 

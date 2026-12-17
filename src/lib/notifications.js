@@ -48,15 +48,22 @@ export function listenToNotificationTaps(onTap) {
 		.then((Notifications) => {
 			if (!Notifications || stopped) return;
 
+			function handleResponse(response) {
+				const action = response.actionIdentifier;
+				// android laat de melding staan als je op een knop tikt, dus zelf wegdoen
+				if (action !== Notifications.DEFAULT_ACTION_IDENTIFIER) {
+					Notifications.dismissNotificationAsync(response.notification.request.identifier).catch(() => null);
+				}
+				onTap(response.notification.request.content.data ?? {}, action);
+			}
+
 			const last = Notifications.getLastNotificationResponse();
 			if (last) {
 				Notifications.clearLastNotificationResponse();
-				onTap(last.notification.request.content.data ?? {});
+				handleResponse(last);
 			}
 
-			subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-				onTap(response.notification.request.content.data ?? {});
-			});
+			subscription = Notifications.addNotificationResponseReceivedListener(handleResponse);
 		})
 		.catch(() => null);
 
@@ -84,6 +91,12 @@ export async function enableEventNotifications() {
 				importance: Notifications.AndroidImportance.DEFAULT,
 			});
 		}
+
+		// moet er al staan voor de melding binnenkomt, anders geen knoppen. naam zonder : of -
+		await Notifications.setNotificationCategoryAsync("na_event", [
+			{ identifier: "ik_was_er", buttonTitle: "Ik was er", options: { opensAppToForeground: true } },
+			{ identifier: "score_geven", buttonTitle: "Score geven", options: { opensAppToForeground: true } },
+		]);
 
 		let { status, canAskAgain } = await Notifications.getPermissionsAsync();
 		if (status !== "granted" && canAskAgain) {
