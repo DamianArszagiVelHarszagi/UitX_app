@@ -65,7 +65,6 @@ export default function MapScreen() {
 	const [events, setEvents] = useState([]);
 	const [friends, setFriends] = useState(null);
 	const [friendEvents, setFriendEvents] = useState([]);
-	const [goingIds, setGoingIds] = useState([]);
 	const [position, setPosition] = useState(brussels);
 	const [friend, setFriend] = useState(null);
 	const [selected, setSelected] = useState(null);
@@ -148,12 +147,6 @@ export default function MapScreen() {
 					setPosition({ latitude: coords.latitude, longitude: coords.longitude });
 				}
 			}
-
-			api("/me/events")
-				.then((rows) => {
-					if (!cancelled) setGoingIds(rows.filter((row) => row.is_going).map((row) => row.event_id));
-				})
-				.catch(() => {});
 
 			getDefaultCity().then((place) => {
 				if (!cancelled) setCity(place);
@@ -247,7 +240,7 @@ export default function MapScreen() {
 								zIndex={selected === event.id ? 1 : 0}
 								onPress={() => pickEvent(event)}
 							>
-								<MapPin friend={friend || friendEventIds.includes(event.id)} grey={selected === event.id || goingIds.includes(event.id)} />
+								<MapPin friend={friend || friendEventIds.includes(event.id)} selected={selected === event.id} />
 							</Marker>
 						))}
 					</MapView>
