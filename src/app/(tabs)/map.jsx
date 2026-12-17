@@ -5,7 +5,6 @@ import { Avatar, Button } from "@/components/ui";
 import { api } from "@/lib/api";
 import { photoUrl, toEvent } from "@/lib/events";
 import { getDefaultCity, getUseMyLocation, setUseMyLocationPref } from "@/lib/location-pref";
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import * as Location from "expo-location";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -34,29 +33,6 @@ function hasPlace(event) {
 	return Number.isFinite(event.latitude) && Number.isFinite(event.longitude);
 }
 
-function distanceText(a, b) {
-	const rad = Math.PI / 180;
-	const dLat = (b.latitude - a.latitude) * rad;
-	const dLon = (b.longitude - a.longitude) * rad;
-	const h =
-		Math.sin(dLat / 2) ** 2 +
-		Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dLon / 2) ** 2;
-	const km = 12742 * Math.asin(Math.sqrt(h));
-	return km < 1 ? "< 1km" : `${Math.round(km)}km`;
-}
-
-function hourText(time, last) {
-	const [hour, minutes] = time.split(":");
-	if (minutes !== "00") return `${Number(hour)}u${minutes}`;
-	return last ? `${Number(hour)}u` : String(Number(hour));
-}
-
-function timeText(event) {
-	if (!event.startTime) return null;
-	if (!event.endTime || event.endTime === event.startTime) return hourText(event.startTime, true);
-	return `${hourText(event.startTime, false)} - ${hourText(event.endTime, true)}`;
-}
-
 export default function MapScreen() {
 	const router = useRouter();
 	const mapRef = useRef(null);
@@ -65,7 +41,6 @@ export default function MapScreen() {
 	const [events, setEvents] = useState([]);
 	const [friends, setFriends] = useState(null);
 	const [friendEvents, setFriendEvents] = useState([]);
-	const [goingIds, setGoingIds] = useState([]);
 	const [position, setPosition] = useState(brussels);
 	const [friend, setFriend] = useState(null);
 	const [selected, setSelected] = useState(null);
@@ -148,12 +123,6 @@ export default function MapScreen() {
 					setPosition({ latitude: coords.latitude, longitude: coords.longitude });
 				}
 			}
-
-			api("/me/events")
-				.then((rows) => {
-					if (!cancelled) setGoingIds(rows.filter((row) => row.is_going).map((row) => row.event_id));
-				})
-				.catch(() => {});
 
 			getDefaultCity().then((place) => {
 				if (!cancelled) setCity(place);
@@ -247,7 +216,7 @@ export default function MapScreen() {
 								zIndex={selected === event.id ? 1 : 0}
 								onPress={() => pickEvent(event)}
 							>
-								<MapPin friend={friend || friendEventIds.includes(event.id)} grey={selected === event.id || goingIds.includes(event.id)} />
+								<MapPin friend={friend || friendEventIds.includes(event.id)} selected={selected === event.id} />
 							</Marker>
 						))}
 					</MapView>
@@ -277,11 +246,11 @@ export default function MapScreen() {
 					</Animated.View>
 				)}
 
-				<View style={[styles.bottom, { bottom: navSpace + 20 }]}>
+				<View style={[styles.bottom, { bottom: navSpace + 16 }]}>
 					{selectedEvent && (
 						<Animated.View entering={FadeInDown.duration(250)} exiting={FadeOutDown.duration(200)}>
 							<Pressable style={styles.card} onPress={() => pickEvent(selectedEvent)}>
-								<View style={styles.cardRow}>
+								<View style={styles.cardTop}>
 									<Image
 										source={photoUrl(selectedEvent.photo, 160, 160)}
 										style={styles.photo}
@@ -297,13 +266,12 @@ export default function MapScreen() {
 										style={styles.close}
 										accessibilityLabel="Sluiten"
 									>
-										<Ionicons name="close" size={22} color="#1EFF00" />
+										<Image source={require("@/assets/icons/close_green.svg")} style={styles.closeIcon} />
 									</Pressable>
 								</View>
-								<View style={styles.cardRow}>
-									<Text style={styles.info}>{selectedEvent.dateText?.slice(0, 5)}</Text>
-									<Text style={styles.info}>{timeText(selectedEvent)}</Text>
-									<Text style={[styles.info, styles.grow]}>{located ? distanceText(position, selectedEvent) : null}</Text>
+								<View style={styles.cardBottom}>
+									<Text style={styles.when}>{selectedEvent.dateText}</Text>
+									<Text style={[styles.when, styles.grow]}>{selectedEvent.startTime}</Text>
 									<Button
 										label="Info"
 										onPress={() => router.push({ pathname: "/detail", params: { id: selectedEvent.id } })}
@@ -315,33 +283,38 @@ export default function MapScreen() {
 					)}
 
 					{friends && (
-						<ScrollView
-							horizontal
-							showsHorizontalScrollIndicator={false}
-							style={styles.friendsBox}
-							contentContainerStyle={styles.friends}
-						>
-							{friends.map((person) => (
-								<Pressable key={person.id} onPress={() => pickFriend(person)}>
-									{({ pressed }) => (
-										<Animated.View style={[styles.pop, { transform: [{ scale: pressed ? 0.9 : 1 }] }]}>
-											<Avatar
-												uri={person.avatar_url}
-												size={52}
-												name={person.name}
-												selected={friend?.id === person.id}
-											/>
-										</Animated.View>
-									)}
-								</Pressable>
-							))}
-							{friends.length === 0 && (
-								<Pressable onPress={() => router.push("/add-friend")} style={styles.noFriends}>
-									<Text style={styles.info}>Nog geen vrienden.</Text>
-									<Text style={[styles.info, styles.green]}>Vriend toevoegen</Text>
-								</Pressable>
+						<View style={styles.friendsBox}>
+							<Text style={styles.friendsTitle}>Vrienden</Text>
+							{friends.length > 0 ? (
+								<ScrollView
+									horizontal
+									showsHorizontalScrollIndicator={false}
+									contentContainerStyle={styles.friends}
+								>
+									{friends.map((person) => (
+										<Pressable key={person.id} onPress={() => pickFriend(person)}>
+											{({ pressed }) => (
+												<Animated.View style={[styles.pop, { transform: [{ scale: pressed ? 0.9 : 1 }] }]}>
+													<Avatar
+														uri={person.avatar_url}
+														size={66}
+														name={person.name}
+														selected={friend?.id === person.id}
+													/>
+												</Animated.View>
+											)}
+										</Pressable>
+									))}
+								</ScrollView>
+							) : (
+								<View style={styles.noFriends}>
+									<Text style={styles.noFriendsText}>Nog geen vrienden?</Text>
+									<Pressable onPress={() => router.push("/add-friend")} hitSlop={8} accessibilityRole="link">
+										<Text style={styles.addLink}>Voeg een vriend toe!</Text>
+									</Pressable>
+								</View>
 							)}
-						</ScrollView>
+						</View>
 					)}
 				</View>
 			</View>
@@ -366,7 +339,7 @@ const styles = StyleSheet.create({
 	},
 	top: {
 		position: "absolute",
-		top: 20,
+		top: 16,
 		left: 16,
 		right: 16,
 		alignItems: "flex-start",
@@ -375,7 +348,7 @@ const styles = StyleSheet.create({
 		backgroundColor: "#340C7F",
 		color: "#FFFFFF",
 		fontFamily: "Poppins-Regular",
-		fontSize: 16,
+		fontSize: 14,
 		paddingVertical: 8,
 		paddingHorizontal: 16,
 		borderRadius: 20,
@@ -392,52 +365,71 @@ const styles = StyleSheet.create({
 	},
 	card: {
 		backgroundColor: "#340C7F",
-		borderRadius: 12,
-		padding: 12,
-		gap: 12,
+		borderRadius: 15,
+		padding: 16,
+		gap: 8,
 	},
-	cardRow: {
+	cardTop: {
 		flexDirection: "row",
 		alignItems: "center",
 		gap: 16,
 	},
+	cardBottom: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 32,
+	},
 	photo: {
 		width: 77,
-		height: 77,
-		borderRadius: 12,
+		height: 80,
+		borderRadius: 15,
 		backgroundColor: "#40404A",
 	},
 	title: {
 		flex: 1,
 		color: "#FFFFFF",
 		fontFamily: "Reservation-Wide",
-		fontSize: 16,
-		lineHeight: 30,
+		fontSize: 20,
+		lineHeight: 26,
 	},
 	close: {
 		alignSelf: "flex-start",
 	},
-	info: {
+	closeIcon: {
+		width: 14,
+		height: 14,
+	},
+	when: {
 		color: "#FFFFFF",
-		fontFamily: "Poppins-Regular",
-		fontSize: 16,
+		fontFamily: "Reservation-Wide-Regular",
+		fontSize: 14,
 	},
 	grow: {
 		flex: 1,
 	},
 	infoButton: {
-		height: 34,
-		paddingHorizontal: 22,
+		minHeight: 0,
+		paddingHorizontal: 24,
+		paddingVertical: 8,
+		borderRadius: 22,
 	},
 	friendsBox: {
-		flexGrow: 0,
 		backgroundColor: "#340C7F",
-		borderRadius: 12,
+		borderRadius: 15,
+		paddingVertical: 16,
+		gap: 16,
+	},
+	friendsTitle: {
+		color: "#FFFFFF",
+		fontFamily: "Reservation-Wide",
+		fontSize: 20,
+		paddingHorizontal: 16,
 	},
 	friends: {
+		flexGrow: 1,
+		justifyContent: "center",
 		paddingHorizontal: 16,
-		paddingVertical: 14,
-		gap: 24,
+		gap: 16,
 	},
 	pop: {
 		transitionProperty: "transform",
@@ -445,7 +437,20 @@ const styles = StyleSheet.create({
 	},
 	noFriends: {
 		flexDirection: "row",
+		flexWrap: "wrap",
+		alignItems: "center",
 		gap: 8,
-		paddingVertical: 12,
+		paddingHorizontal: 16,
+	},
+	noFriendsText: {
+		color: "#FFFFFF",
+		fontFamily: "Poppins-Regular",
+		fontSize: 14,
+	},
+	addLink: {
+		color: "#1EFF00",
+		fontFamily: "Reservation-Wide",
+		fontSize: 14,
+		textDecorationLine: "underline",
 	},
 });
