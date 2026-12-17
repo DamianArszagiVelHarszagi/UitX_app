@@ -1,4 +1,4 @@
-// Toggle: <Toggle value={aan} onChange={setAan} />
+// Toggle: <Toggle value={aan} onChange={setAan} label="Meldingen" />
 // Slider: <Slider value={prijs} min={0} max={100} step={5} onChange={setPrijs} />
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -12,7 +12,13 @@ import {
 	View,
 	useWindowDimensions,
 } from "react-native";
-import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-native-gesture-handler";
+import {
+	GestureDetector,
+	GestureHandlerRootView,
+	useCompetingGestures,
+	usePanGesture,
+	useTapGesture,
+} from "react-native-gesture-handler";
 import Animated, {
 	Easing,
 	FadeIn,
@@ -40,8 +46,8 @@ function usePressScale(pressedScale) {
 
 export function Button({ label, onPress, variant = "primary", icon, style }) {
 	const press = usePressScale(0.96);
-	// secondary is de oude naam, schermen gebruiken die nog
-	const look = variant === "secondary" ? "outline" : variant;
+	// secondary = wit zoals clear, groene rand is "geselecteerd" in de stijlgids
+	const look = variant === "secondary" ? "clear" : variant;
 	return (
 		<AnimatedPressable
 			onPress={onPress}
@@ -292,7 +298,7 @@ export function EmptyState({ title, text, actionLabel, onAction }) {
 			<Text style={styles.emptyTitle}>{title}</Text>
 			{text ? <Text style={styles.text}>{text}</Text> : null}
 			{actionLabel ? (
-				<Pressable onPress={onAction} hitSlop={8} accessibilityRole="button">
+				<Pressable onPress={onAction} hitSlop={12} accessibilityRole="button">
 					<Text style={styles.emptyAction}>{actionLabel}</Text>
 				</Pressable>
 			) : null}
@@ -300,12 +306,13 @@ export function EmptyState({ title, text, actionLabel, onAction }) {
 	);
 }
 
-export function Toggle({ value, onChange }) {
+export function Toggle({ value, onChange, label }) {
 	return (
 		<Pressable
 			onPress={() => onChange(!value)}
 			hitSlop={8}
 			accessibilityRole="switch"
+			accessibilityLabel={label}
 			accessibilityState={{ checked: value }}
 			style={[styles.toggle, value && styles.toggleOn]}
 		>
@@ -322,23 +329,37 @@ export function Slider({ value, min, max, step = 1, onChange }) {
 	const ratio = max > min ? Math.min(Math.max((value - min) / (max - min), 0), 1) : 0;
 	const left = ratio * room;
 
+	function moveTo(x) {
+		const touchRatio = Math.min(Math.max((x - 20) / room, 0), 1);
+		const next = Math.min(max, min + Math.round((touchRatio * (max - min)) / step) * step);
+		if (next !== value) onChange(next);
+	}
+
 	const pan = usePanGesture({
 		runOnJS: true,
 		activeOffsetX: [-8, 8],
 		failOffsetY: [-10, 10],
-		onUpdate: (event) => {
-			const dragRatio = Math.min(Math.max((event.x - 20) / room, 0), 1);
-			const next = Math.min(max, min + Math.round((dragRatio * (max - min)) / step) * step);
-			if (next !== value) onChange(next);
-		},
+		onUpdate: (event) => moveTo(event.x),
 	});
+	const tap = useTapGesture({
+		runOnJS: true,
+		onActivate: (event) => moveTo(event.x),
+	});
+	// wie eerst actief wordt wint: stil tikken = tap, slepen = pan
+	const gesture = useCompetingGestures(pan, tap);
 
 	return (
-		<GestureDetector gesture={pan}>
+		<GestureDetector gesture={gesture}>
 			<View
 				onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
 				accessibilityRole="adjustable"
 				accessibilityValue={{ min, max, now: value }}
+				accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+				onAccessibilityAction={(event) => {
+					const change = event.nativeEvent.actionName === "increment" ? step : -step;
+					const next = Math.min(Math.max(value + change, min), max);
+					if (next !== value) onChange(next);
+				}}
 				style={styles.slider}
 			>
 				<View style={styles.sliderTrack}>
@@ -432,7 +453,7 @@ const styles = StyleSheet.create({
 	grid: { width: 147, gap: 8 },
 	gridPhotoBox: { height: 195, borderRadius: sizes.radiusLarge, overflow: "hidden", backgroundColor: colors.purple },
 	gridHeart: { position: "absolute", top: 8, right: 8 },
-	gridTitle: { fontFamily: fonts.title, fontSize: 15, color: colors.green },
+	gridTitle: { fontFamily: fonts.title, fontSize: 14, color: colors.green },
 	price: {
 		position: "absolute",
 		right: 0,
@@ -441,7 +462,7 @@ const styles = StyleSheet.create({
 		backgroundColor: colors.purple,
 		borderTopLeftRadius: sizes.radiusLarge,
 		paddingHorizontal: 16,
-		paddingVertical: 1,
+		paddingVertical: 4,
 	},
 	priceText: { fontFamily: fonts.bodyBold, fontSize: sizes.textSmall, color: colors.text, includeFontPadding: false },
 
