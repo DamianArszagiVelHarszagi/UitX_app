@@ -14,7 +14,7 @@ export default function Header() {
 				<Link href="/profile" asChild>
 					<TouchableOpacity style={styles.profile} accessibilityLabel="Profiel">
 						<Image
-							source={require("@/assets/icons/profile_white.svg")}
+							source={require("@/assets/icons/profile_grey.svg")}
 							style={styles.profileIcon}
 							contentFit="contain"
 						/>
@@ -40,21 +40,24 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		paddingHorizontal: sizes.padding,
 	},
+	// geen lineHeight: op android wordt het logo anders afgeknipt
 	logo: {
-		fontFamily: fonts.title,
+		fontFamily: fonts.logo,
+		fontWeight: "bold",
 		fontSize: sizes.logo,
 		color: colors.green,
+		includeFontPadding: false,
 	},
 	profile: {
-		width: 44,
-		height: 44,
-		borderRadius: 22,
+		width: 45,
+		height: 45,
+		borderRadius: 22.5,
 		backgroundColor: colors.green,
 		alignItems: "center",
 		justifyContent: "center",
 	},
 	profileIcon: {
-		width: 20,
+		width: 16,
 		height: 20,
 	},
 });
