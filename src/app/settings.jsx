@@ -17,7 +17,7 @@ import {
 	hasNotificationPermission,
 	setEventNotificationsPref,
 } from "@/lib/notifications";
-import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -183,7 +183,6 @@ export default function SettingsScreen() {
 				accessibilityState={{ checked: chosen }}
 			>
 				<Text style={[styles.rowTitle, chosen && styles.cityChosen]}>{place.name}</Text>
-				{chosen && <Ionicons name="checkmark" size={22} color="#1EFF00" />}
 			</TouchableOpacity>
 		);
 	}
@@ -263,10 +262,7 @@ export default function SettingsScreen() {
 							accessibilityRole="button"
 						>
 							<Text style={styles.rowTitle}>Standaardstad</Text>
-							<View style={styles.cityValueRow}>
-								<Text style={styles.cityValue}>{city?.name ?? "Kies een stad"}</Text>
-								<Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
-							</View>
+							<Text style={styles.cityValue}>{city?.name ?? "Kies een stad"}</Text>
 						</TouchableOpacity>
 					</View>
 				</View>
@@ -282,12 +278,16 @@ export default function SettingsScreen() {
 				onApply={() => setCityPanel(false)}
 			>
 				<View style={styles.search}>
-					<Ionicons name="search" size={18} color="#1EFF00" />
+					<Image
+						source={require("@/assets/icons/search_green.svg")}
+						style={styles.searchIcon}
+						contentFit="contain"
+					/>
 					<TextInput
 						value={search}
 						onChangeText={setSearch}
 						placeholder="Zoek een stad of gemeente"
-						placeholderTextColor="#8E8E93"
+						placeholderTextColor="#40404A"
 						style={styles.searchInput}
 					/>
 				</View>
@@ -362,11 +362,6 @@ const styles = StyleSheet.create({
 		fontSize: 14,
 		color: "#FFFFFF",
 	},
-	cityValueRow: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 8,
-	},
 	cityValue: {
 		fontFamily: "Poppins-Regular",
 		fontSize: 14,
@@ -377,11 +372,15 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		gap: 8,
 		height: 44,
-		paddingHorizontal: 14,
+		paddingHorizontal: 16,
 		borderRadius: 22,
 		borderWidth: 1,
 		borderColor: "#1EFF00",
 		backgroundColor: "#FFFFFF",
+	},
+	searchIcon: {
+		width: 16,
+		height: 16,
 	},
 	searchInput: {
 		flex: 1,
@@ -389,14 +388,14 @@ const styles = StyleSheet.create({
 		padding: 0,
 		fontFamily: "Poppins-Regular",
 		fontSize: 16,
-		color: "#1A1A1A",
+		color: "#40404A",
 	},
 	cityGroup: {
 		fontFamily: "Reservation-Wide",
 		fontSize: 16,
 		color: "#FFFFFF",
-		marginTop: 12,
-		marginBottom: 4,
+		marginTop: 16,
+		marginBottom: 8,
 	},
 	cityOption: {
 		flexDirection: "row",
