@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
 		flexShrink: 1,
 	},
 	errorText: {
-		paddingHorizontal: 20,
+		paddingHorizontal: 16,
 		textAlign: "center",
 	},
 	flex: {
