@@ -338,14 +338,14 @@ const styles = StyleSheet.create({
 	},
 	chipLabel: { fontFamily: fonts.titleRegular, fontSize: sizes.textSmall, color: colors.purple },
 
-	avatarBox: { alignItems: "center", gap: 4 },
+	avatarBox: { alignItems: "center", gap: 0 },
 	avatar: { backgroundColor: colors.purple, borderWidth: 1, borderColor: colors.white },
 	avatarSelected: { borderWidth: 2, borderColor: colors.green },
 	avatarEmpty: { alignItems: "center", justifyContent: "center" },
 	avatarLetter: { fontFamily: fonts.bodyBold, color: colors.white, includeFontPadding: false },
-	avatarName: { fontFamily: fonts.bodyBold, fontSize: sizes.textSmall, color: colors.text },
+	avatarName: { fontFamily: fonts.body, fontSize: sizes.textSmall, color: colors.text },
 	stack: { flexDirection: "row", alignItems: "center" },
-	stackLabel: { flexShrink: 1, fontFamily: fonts.title, fontSize: sizes.textSmall, color: colors.text },
+	stackLabel: { flexShrink: 1, fontFamily: fonts.body, fontSize: sizes.textSmall, color: colors.white },
 
 	heart: {
 		backgroundColor: colors.background,
