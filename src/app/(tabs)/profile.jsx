@@ -279,7 +279,7 @@ export default function ProfileScreen() {
 															: styles.goingButtonTextInactive,
 													]}
 												>
-													{event.is_going ? "✓ Going" : "Ik ga"}
+													{event.is_going ? "✓ Ik ga" : "Ik ga"}
 												</Text>
 											</TouchableOpacity>
 										</View>
@@ -429,16 +429,16 @@ const styles = StyleSheet.create({
 		color: "#FFFFFF",
 	},
 	goingButton: {
-		width: 96,
-		paddingVertical: 7,
+		minWidth: 93,
+		height: 30,
+		paddingHorizontal: 16,
 		borderRadius: 999,
 		alignItems: "center",
 		justifyContent: "center",
 	},
 	goingButtonActive: {
-		borderWidth: 1.5,
+		borderWidth: 1,
 		borderColor: "#1EFF00",
-		backgroundColor: "transparent",
 	},
 	goingButtonInactive: {
 		backgroundColor: "#1EFF00",
@@ -451,6 +451,6 @@ const styles = StyleSheet.create({
 		color: "#1EFF00",
 	},
 	goingButtonTextInactive: {
-		color: "#FFFFFF",
+		color: "#40404A",
 	},
 });
