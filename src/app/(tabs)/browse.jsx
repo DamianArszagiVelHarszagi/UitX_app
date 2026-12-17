@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -51,14 +51,23 @@ function EventRow({ title, events, href, isSaved, onSave }) {
 				onPress={() => router.push(href)}
 				disabled={!href}
 			>
-				<Text style={styles.rowTitle}>{title}</Text>
-				{href ? <Ionicons name="chevron-forward" size={24} color="#1EFF00" /> : null}
+				<Text style={styles.rowTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+					{title}
+				</Text>
+				{href ? (
+					<Image
+						source={require("@/assets/icons/chevron_right_green.svg")}
+						style={styles.chevron}
+						contentFit="contain"
+					/>
+				) : null}
 			</Pressable>
 			<FlatList
 				horizontal
 				data={events}
 				keyExtractor={(event) => String(event.id)}
 				showsHorizontalScrollIndicator={false}
+				style={styles.rowList}
 				contentContainerStyle={styles.row}
 				renderItem={({ item, index }) => (
 					<Animated.View entering={FadeInDown.delay(Math.min(index, 4) * 60).duration(250)}>
@@ -218,11 +227,15 @@ export default function BrowseScreen() {
 			>
 				<SmallHeader title="Ontdekken" />
 				<View style={styles.search}>
-					<Ionicons name="search" size={20} color="#1EFF00" />
+					<Image
+						source={require("@/assets/icons/search_green.svg")}
+						style={styles.searchIcon}
+						contentFit="contain"
+					/>
 					<TextInput
 						style={styles.searchInput}
 						placeholder="Zoek activiteiten of een stad"
-						placeholderTextColor="#8E8E93"
+						placeholderTextColor="#999999"
 						value={search}
 						onChangeText={setSearch}
 						returnKeyType="search"
@@ -230,7 +243,7 @@ export default function BrowseScreen() {
 					/>
 				</View>
 				<Filters value={filters} onChange={setFilters} />
-				{main}
+				<View style={styles.main}>{main}</View>
 				{isFiltering ? (
 					<EventRow
 						title="Meer resultaten"
@@ -266,37 +279,44 @@ export default function BrowseScreen() {
 
 const styles = StyleSheet.create({
 	container: { flex: 1, backgroundColor: "#40404A" },
-	content: { paddingBottom: navHeight + 40, gap: 16 },
+	content: { paddingBottom: navHeight + 32 },
 	padded: { marginHorizontal: 16 },
+	// filters hebben zelf 8 padding boven en onder, daarom 24 en 16
 	search: {
-		marginTop: -16,
+		marginTop: -8,
+		marginBottom: 24,
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 8,
+		gap: 16,
 		marginHorizontal: 16,
-		height: 40,
-		paddingHorizontal: 14,
-		borderRadius: 20,
+		paddingHorizontal: 16,
+		paddingVertical: 8,
+		borderRadius: 39,
 		borderWidth: 1,
 		borderColor: "#1EFF00",
 		backgroundColor: "#FFFFFF",
 	},
+	searchIcon: { width: 14, height: 14 },
 	searchInput: {
 		flex: 1,
-		paddingVertical: 0,
+		padding: 0,
 		fontFamily: "Poppins-Regular",
-		fontSize: 16,
-		color: "#000000",
+		fontSize: 14,
+		color: "#40404A",
 	},
-	loading: { height: 220 },
+	main: { marginTop: 16 },
+	loading: { height: 219 },
 	rowTitleRow: {
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "center",
-		gap: 8,
-		marginTop: 16,
+		gap: 16,
+		minHeight: 44,
+		marginTop: 32,
 	},
-	rowTitle: { flex: 1, fontFamily: "Reservation-Wide", fontSize: 18, color: "#FFFFFF" },
-	row: { paddingHorizontal: 16, gap: 12 },
-	rowCard: { width: 148 },
+	rowTitle: { flex: 1, fontFamily: "Reservation-Wide", fontSize: 20, color: "#FFFFFF" },
+	chevron: { width: 10, height: 17 },
+	rowList: { marginTop: 16 },
+	row: { paddingHorizontal: 16, gap: 16 },
+	rowCard: { width: 147 },
 });
