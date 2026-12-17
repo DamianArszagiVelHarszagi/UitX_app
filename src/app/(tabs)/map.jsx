@@ -283,33 +283,38 @@ export default function MapScreen() {
 					)}
 
 					{friends && (
-						<ScrollView
-							horizontal
-							showsHorizontalScrollIndicator={false}
-							style={styles.friendsBox}
-							contentContainerStyle={styles.friends}
-						>
-							{friends.map((person) => (
-								<Pressable key={person.id} onPress={() => pickFriend(person)}>
-									{({ pressed }) => (
-										<Animated.View style={[styles.pop, { transform: [{ scale: pressed ? 0.9 : 1 }] }]}>
-											<Avatar
-												uri={person.avatar_url}
-												size={52}
-												name={person.name}
-												selected={friend?.id === person.id}
-											/>
-										</Animated.View>
-									)}
-								</Pressable>
-							))}
-							{friends.length === 0 && (
-								<Pressable onPress={() => router.push("/add-friend")} style={styles.noFriends}>
-									<Text style={styles.info}>Nog geen vrienden.</Text>
-									<Text style={[styles.info, styles.green]}>Vriend toevoegen</Text>
-								</Pressable>
+						<View style={styles.friendsBox}>
+							<Text style={styles.friendsTitle}>Vrienden</Text>
+							{friends.length > 0 ? (
+								<ScrollView
+									horizontal
+									showsHorizontalScrollIndicator={false}
+									contentContainerStyle={styles.friends}
+								>
+									{friends.map((person) => (
+										<Pressable key={person.id} onPress={() => pickFriend(person)}>
+											{({ pressed }) => (
+												<Animated.View style={[styles.pop, { transform: [{ scale: pressed ? 0.9 : 1 }] }]}>
+													<Avatar
+														uri={person.avatar_url}
+														size={66}
+														name={person.name}
+														selected={friend?.id === person.id}
+													/>
+												</Animated.View>
+											)}
+										</Pressable>
+									))}
+								</ScrollView>
+							) : (
+								<View style={styles.noFriends}>
+									<Text style={styles.noFriendsText}>Nog geen vrienden?</Text>
+									<Pressable onPress={() => router.push("/add-friend")} hitSlop={8} accessibilityRole="link">
+										<Text style={styles.addLink}>Voeg een vriend toe!</Text>
+									</Pressable>
+								</View>
 							)}
-						</ScrollView>
+						</View>
 					)}
 				</View>
 			</View>
@@ -399,11 +404,6 @@ const styles = StyleSheet.create({
 		fontFamily: "Reservation-Wide-Regular",
 		fontSize: 14,
 	},
-	info: {
-		color: "#FFFFFF",
-		fontFamily: "Poppins-Regular",
-		fontSize: 16,
-	},
 	grow: {
 		flex: 1,
 	},
@@ -414,14 +414,22 @@ const styles = StyleSheet.create({
 		borderRadius: 22,
 	},
 	friendsBox: {
-		flexGrow: 0,
 		backgroundColor: "#340C7F",
-		borderRadius: 12,
+		borderRadius: 15,
+		paddingVertical: 16,
+		gap: 16,
+	},
+	friendsTitle: {
+		color: "#FFFFFF",
+		fontFamily: "Reservation-Wide",
+		fontSize: 20,
+		paddingHorizontal: 16,
 	},
 	friends: {
+		flexGrow: 1,
+		justifyContent: "center",
 		paddingHorizontal: 16,
-		paddingVertical: 14,
-		gap: 24,
+		gap: 16,
 	},
 	pop: {
 		transitionProperty: "transform",
@@ -429,7 +437,20 @@ const styles = StyleSheet.create({
 	},
 	noFriends: {
 		flexDirection: "row",
+		flexWrap: "wrap",
+		alignItems: "center",
 		gap: 8,
-		paddingVertical: 12,
+		paddingHorizontal: 16,
+	},
+	noFriendsText: {
+		color: "#FFFFFF",
+		fontFamily: "Poppins-Regular",
+		fontSize: 14,
+	},
+	addLink: {
+		color: "#1EFF00",
+		fontFamily: "Reservation-Wide",
+		fontSize: 14,
+		textDecorationLine: "underline",
 	},
 });
