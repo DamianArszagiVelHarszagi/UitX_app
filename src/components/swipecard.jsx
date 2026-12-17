@@ -1,7 +1,6 @@
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
@@ -16,6 +15,9 @@ import { scheduleOnRN } from "react-native-worklets";
 import { AvatarCircle, Chip, Tag } from "@/components/ui";
 import { photoUrl } from "@/lib/events";
 import { colors, fonts } from "@/styles/colors";
+
+// geen grijs hart in assets, dus het witte gekleurd
+const heartIcon = require("@/assets/icons/heart_white.svg");
 
 export default function SwipeCard({ event, onSave, hintX, hintY }) {
 	const router = useRouter();
@@ -155,12 +157,12 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 			>
 				{saved ? (
 					<View style={[styles.badge, styles.saved]}>
-						<Ionicons name="heart" size={18} color={colors.white} />
+						<Image source={heartIcon} tintColor={colors.textOnGreen} style={styles.heart} />
 						<Text style={[styles.badgeText, styles.savedText]}>Bewaard</Text>
 					</View>
 				) : (
 					<Animated.View style={[styles.badge, saveStyle]}>
-						<Ionicons name="heart" size={20} color={colors.white} />
+						<Image source={heartIcon} tintColor={colors.textOnGreen} style={styles.heart} />
 						<Text style={styles.badgeText}>Bewaren</Text>
 					</Animated.View>
 				)}
@@ -209,18 +211,22 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		gap: 8,
 		height: 46,
-		paddingHorizontal: 20,
-		borderRadius: 12,
+		paddingHorizontal: 24,
+		borderRadius: 15,
 		backgroundColor: colors.green,
+	},
+	heart: {
+		width: 19,
+		height: 16.5,
 	},
 	badgeText: {
 		fontFamily: fonts.title,
 		fontSize: 18,
-		color: colors.white,
+		color: colors.textOnGreen,
 	},
 	saved: {
 		height: 38,
-		paddingHorizontal: 14,
+		paddingHorizontal: 16,
 	},
 	savedText: {
 		fontSize: 16,
