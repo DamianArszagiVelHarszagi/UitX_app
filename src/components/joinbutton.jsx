@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -21,7 +22,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 const green = "#1EFF00";
 const purple = "#340C7F";
-const rose = "#F82E58";
+const grey = "#40404A";
 const white = "#FFFFFF";
 
 function random(min, max) {
@@ -37,7 +38,7 @@ const shapes = {
 const confetti = Array.from({ length: 14 }, (_, i) => {
 	const angle = ((-160 + (140 * i) / 13 + random(-8, 8)) * Math.PI) / 180;
 	const distance = random(50, 110);
-	const color = [green, rose, white, purple][i % 4];
+	const color = [green, white, green, purple][i % 4];
 	return {
 		look: {
 			...shapes[["strip", "dot", "square"][i % 3]],
@@ -60,7 +61,7 @@ const sparkles = Array.from({ length: 8 }, (_, i) => {
 	const angle = ((-160 + (140 * i) / 7) * Math.PI) / 180;
 	return {
 		icon: ["sparkles", "star", "triangle-outline", "ellipse-outline"][i % 4],
-		color: [green, white, rose][i % 3],
+		color: [green, white][i % 2],
 		size: random(14, 20),
 		startX: Math.cos(angle) * 120,
 		startY: Math.sin(angle) * 90 - 30,
@@ -179,17 +180,23 @@ export default function JoinButton({ going, onPress, disabled, style }) {
 				onPress={press}
 				disabled={disabled || waiting || party}
 				accessibilityRole="button"
-				accessibilityLabel="Ik ga!"
 				accessibilityState={{ selected: going }}
 				style={[styles.button, going ? styles.joined : styles.join, scaleStyle]}
 			>
-				<Text style={[styles.label, going && styles.greenLabel]}>{going ? "✓ Ik ga!" : "Ik ga!"}</Text>
+				{going ? (
+					<>
+						<Text style={styles.label}>In mijn planning</Text>
+						<Image source={require("@/assets/icons/check_grey.svg")} style={styles.checkIcon} contentFit="contain" />
+					</>
+				) : (
+					<Text style={[styles.label, styles.greenLabel]}>Ik wil gaan</Text>
+				)}
 
 				{party && !reduceMotion ? (
 					<Animated.View style={[styles.cover, coverStyle]}>
-						<Animated.Text style={[styles.label, labelStyle]}>Ik ga!</Animated.Text>
+						<Animated.Text style={[styles.label, labelStyle]}>Ik wil gaan</Animated.Text>
 						<Animated.View style={[styles.check, checkStyle]}>
-							<Ionicons name="checkmark-circle" size={34} color={white} />
+							<Image source={require("@/assets/icons/check_grey.svg")} style={styles.bigCheck} contentFit="contain" />
 						</Animated.View>
 					</Animated.View>
 				) : null}
@@ -208,36 +215,46 @@ export default function JoinButton({ going, onPress, disabled, style }) {
 
 const styles = StyleSheet.create({
 	button: {
-		height: 54,
-		borderRadius: 999,
+		height: 42,
+		borderRadius: 15,
+		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "center",
+		gap: 8,
 	},
 	join: {
-		backgroundColor: green,
+		backgroundColor: grey,
+		borderWidth: 1,
+		borderColor: green,
 	},
 	joined: {
-		backgroundColor: "#40404A",
-		borderWidth: 2,
-		borderColor: green,
+		backgroundColor: green,
 	},
 	label: {
 		fontFamily: "Reservation-Wide",
-		fontSize: 20,
-		color: white,
+		fontSize: 18,
+		color: grey,
 	},
 	greenLabel: {
 		color: green,
 	},
+	checkIcon: {
+		width: 14,
+		height: 10,
+	},
 	cover: {
 		...StyleSheet.absoluteFill,
-		borderRadius: 999,
+		borderRadius: 15,
 		backgroundColor: green,
 		alignItems: "center",
 		justifyContent: "center",
 	},
 	check: {
 		position: "absolute",
+	},
+	bigCheck: {
+		width: 28,
+		height: 20,
 	},
 	burst: {
 		...StyleSheet.absoluteFill,
@@ -252,15 +269,15 @@ const styles = StyleSheet.create({
 		left: 0,
 		right: 0,
 		bottom: "100%",
-		marginBottom: 14,
+		marginBottom: 16,
 		alignItems: "center",
 	},
 	bubble: {
 		backgroundColor: purple,
-		borderWidth: 2,
+		borderWidth: 1,
 		borderColor: green,
-		borderRadius: 999,
-		paddingHorizontal: 18,
+		borderRadius: 15,
+		paddingHorizontal: 16,
 		paddingVertical: 8,
 	},
 	bubbleText: {

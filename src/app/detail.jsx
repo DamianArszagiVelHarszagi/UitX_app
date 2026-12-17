@@ -1,5 +1,5 @@
 import JoinButton from "@/components/joinbutton";
-import { AvatarStack, Button } from "@/components/ui";
+import { AvatarCircle, Button, Chip, Heart, Tag } from "@/components/ui";
 import { api } from "@/lib/api";
 import { photoUrl, toEvent } from "@/lib/events";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,7 +15,6 @@ import {
 	ScrollView,
 	StyleSheet,
 	Text,
-	TouchableOpacity,
 	View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -108,13 +107,15 @@ export default function DetailScreen() {
 	}
 
 	const backButton = (
-		<TouchableOpacity
-			style={[styles.backButton, { top: Math.max(insets.top, 16) + 8 }]}
+		<Pressable
+			style={[styles.backButton, { top: Math.max(insets.top, 16) + 16 }]}
 			onPress={() => router.back()}
+			hitSlop={8}
+			accessibilityRole="button"
 			accessibilityLabel="Terug"
 		>
-			<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-		</TouchableOpacity>
+			<Image source={require("@/assets/icons/back_grey.svg")} style={styles.backIcon} contentFit="contain" />
+		</Pressable>
 	);
 
 	if (!event) {
@@ -134,6 +135,11 @@ export default function DetailScreen() {
 	const age = ageLabel(event.age);
 	const location = [event.place, event.city].filter(Boolean).join(", ");
 	const paragraphs = paragraphsOf(event.description);
+	const chipRows = [[event.dateText, event.startTime], [location], [age, event.priceText]]
+		.map((row) => row.filter(Boolean))
+		.filter((row) => row.length > 0);
+	// onderbalk is 24 + 42 + bottomSpace hoog, scroll krijgt daar nog 32 bij
+	const bottomSpace = Math.max(insets.bottom, 24);
 
 	return (
 		<View style={styles.screen}>
@@ -141,93 +147,41 @@ export default function DetailScreen() {
 				style={styles.scroll}
 				contentContainerStyle={[
 					styles.scrollContent,
-					{ paddingBottom: 110 + insets.bottom },
+					{ paddingBottom: 98 + bottomSpace },
 				]}
 				showsVerticalScrollIndicator={false}
 			>
 				<View style={styles.heroContainer}>
 					<Image
-						source={photoUrl(event.photo, 1080, 660)}
+						source={photoUrl(event.photo, 1080, 930)}
 						style={StyleSheet.absoluteFill}
 						contentFit="cover"
 						transition={200}
 					/>
 
 					<LinearGradient
-						colors={[
-							"rgba(52, 12, 127, 0)",
-							"rgba(52, 12, 127, 0)",
-							"rgba(52, 12, 127, 0.72)",
-							"#340C7F",
-						]}
-						locations={[0, 0.28, 0.78, 1]}
-						style={[StyleSheet.absoluteFill, { zIndex: 1 }]}
+						colors={["rgba(52, 12, 127, 0)", "#340C7F"]}
+						locations={[0.4, 1]}
+						style={StyleSheet.absoluteFill}
 						pointerEvents="none"
 					/>
 
 					{backButton}
 
-					<View style={styles.heroPillsRow}>
-						{category ? (
-							<View style={styles.heroPill}>
-								<Text style={styles.pillText}>{category}</Text>
-							</View>
-						) : null}
-
-						{event.startTime ? (
-							<View style={styles.heroPill}>
-								<Image
-									source={require("@/assets/icons/clock_white.svg")}
-									style={styles.pillIcon}
-									contentFit="contain"
-								/>
-								<Text style={styles.pillText}>{event.startTime}</Text>
-							</View>
-						) : null}
-					</View>
+					{category ? <Tag label={category} style={styles.heroTag} /> : null}
 				</View>
 
 				<View style={styles.bodyContainer}>
 					<Text style={styles.title}>{event.title}</Text>
 
-					<View style={styles.metaGrid}>
-						<View style={styles.metaRow}>
-							{event.dateText ? (
-								<View style={styles.metaPill}>
-									<Image
-										source={require("@/assets/icons/calendar_white.svg")}
-										style={styles.pillIcon}
-										contentFit="contain"
-									/>
-									<Text style={styles.pillText}>{event.dateText}</Text>
-								</View>
-							) : null}
-
-							{age ? (
-								<View style={styles.metaPill}>
-									<Text style={styles.pillText}>{age}</Text>
-								</View>
-							) : null}
-						</View>
-
-						<View style={styles.metaRow}>
-							{location ? (
-								<View style={[styles.metaPill, styles.shrink]}>
-									<Image
-										source={require("@/assets/icons/pin_white.png")}
-										style={styles.pillIcon}
-										contentFit="contain"
-									/>
-									<Text style={[styles.pillText, styles.shrink]} numberOfLines={1}>{location}</Text>
-								</View>
-							) : null}
-
-							{event.priceText ? (
-								<View style={styles.metaPill}>
-									<Text style={styles.pillText}>{event.priceText}</Text>
-								</View>
-							) : null}
-						</View>
+					<View style={styles.chips}>
+						{chipRows.map((row, index) => (
+							<View key={index} style={styles.chipRow}>
+								{row.map((label) => (
+									<Chip key={label} label={label} style={styles.shrink} />
+								))}
+							</View>
+						))}
 					</View>
 
 					<Text style={styles.sectionHeading}>Over deze activiteit</Text>
@@ -244,14 +198,14 @@ export default function DetailScreen() {
 					</View>
 
 					{event.ticketUrl ? (
-						<TouchableOpacity
-							style={styles.ticketRow}
+						<Pressable
+							style={styles.ticket}
 							onPress={() => Linking.openURL(event.ticketUrl)}
-							activeOpacity={0.8}
+							hitSlop={8}
+							accessibilityRole="link"
 						>
-							<Text style={styles.ticketPrefix}>{event.ticketLabel ?? "Koop tickets"} </Text>
-							<Text style={styles.ticketLink}>{event.ticketUrl.replace(/^https?:\/\/(www\.)?/, "")}</Text>
-						</TouchableOpacity>
+							<Text style={styles.ticketText}>{event.ticketLabel ?? "Koop tickets"} 👉</Text>
+						</Pressable>
 					) : null}
 
 					<Text style={styles.sectionHeading}>Vrienden die al gaan</Text>
@@ -260,8 +214,8 @@ export default function DetailScreen() {
 						<View style={styles.friendsRow}>
 							{event.friendsGoing.map((friend) => (
 								<View key={friend.id} style={styles.friendItem}>
-									<AvatarStack uris={[friend.avatar]} names={[friend.name]} size={64} />
-									<Text style={styles.friendName}>{friend.name}</Text>
+									<AvatarCircle uri={friend.avatar} name={friend.name} size={66} />
+									<Text style={styles.friendName} numberOfLines={1}>{friend.name}</Text>
 								</View>
 							))}
 						</View>
@@ -271,29 +225,13 @@ export default function DetailScreen() {
 				</View>
 			</ScrollView>
 
-			<View
-				style={[
-					styles.bottomBar,
-					{ paddingBottom: Math.max(insets.bottom, 16) },
-				]}
-			>
-				<TouchableOpacity
-					style={[styles.saveButton, isSaved && styles.saveButtonActive]}
-					onPress={() => toggle("save", isSaved, setIsSaved)}
-					accessibilityLabel={isSaved ? "Verwijder uit opgeslagen" : "Opslaan"}
-				>
-					<Ionicons
-						name={isSaved ? "heart" : "heart-outline"}
-						size={26}
-						color={isSaved ? "#1EFF00" : "#FFFFFF"}
-					/>
-				</TouchableOpacity>
-
+			<View style={[styles.bottomBar, { paddingBottom: bottomSpace }]}>
+				<Heart saved={isSaved} onPress={() => toggle("save", isSaved, setIsSaved)} />
 				<JoinButton going={isGoing} onPress={() => toggle("going", isGoing, setIsGoing)} style={styles.flex} />
 			</View>
 
 			{question === "check_in" ? (
-				<View style={[styles.askCard, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+				<View style={[styles.askCard, { paddingBottom: bottomSpace }]}>
 					<Text style={styles.askTitle}>Ben je er?</Text>
 					<Text style={styles.descriptionText}>Check in zodat je vrienden zien dat je er bent.</Text>
 					<View style={styles.askButtons}>
@@ -304,7 +242,7 @@ export default function DetailScreen() {
 			) : null}
 
 			{question === "rate" ? (
-				<View style={[styles.askCard, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+				<View style={[styles.askCard, { paddingBottom: bottomSpace }]}>
 					<Text style={styles.askTitle}>Hoe was het?</Text>
 					<View
 						style={styles.stars}
@@ -318,7 +256,7 @@ export default function DetailScreen() {
 						}
 					>
 						{[1, 2, 3, 4, 5].map((number) => (
-							<Pressable key={number} onPress={() => setStars(stars === number ? 0 : number)} hitSlop={4}>
+							<Pressable key={number} onPress={() => setStars(stars === number ? 0 : number)} hitSlop={8}>
 								<Ionicons name={number <= stars ? "star" : "star-outline"} size={40} color="#1EFF00" />
 							</Pressable>
 						))}
@@ -347,7 +285,7 @@ const styles = StyleSheet.create({
 		flexShrink: 1,
 	},
 	errorText: {
-		paddingHorizontal: 20,
+		paddingHorizontal: 16,
 		textAlign: "center",
 	},
 	flex: {
@@ -360,9 +298,7 @@ const styles = StyleSheet.create({
 		flexGrow: 1,
 	},
 	heroContainer: {
-		width: "100%",
-		height: 330,
-		position: "relative",
+		height: 346,
 		overflow: "hidden",
 		borderBottomLeftRadius: 30,
 		borderBottomRightRadius: 30,
@@ -370,118 +306,83 @@ const styles = StyleSheet.create({
 	},
 	backButton: {
 		position: "absolute",
-		zIndex: 2,
-		left: 20,
-		width: 42,
-		height: 42,
-		borderRadius: 21,
+		left: 16,
+		width: 38,
+		height: 38,
+		borderRadius: 19,
 		backgroundColor: "#1EFF00",
 		alignItems: "center",
 		justifyContent: "center",
 	},
-	heroPillsRow: {
+	backIcon: {
+		width: 11,
+		height: 14,
+	},
+	heroTag: {
 		position: "absolute",
-		zIndex: 2,
+		left: 16,
 		bottom: 16,
-		left: 20,
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 10,
-	},
-	heroPill: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 5,
-		backgroundColor: "#340C7F",
-		paddingHorizontal: 14,
-		paddingVertical: 7,
-		borderRadius: 5,
-	},
-	metaPill: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 7,
-		alignSelf: "flex-start",
-		backgroundColor: "#340C7F",
-		paddingHorizontal: 16,
-		paddingVertical: 9,
-		borderRadius: 5,
-	},
-	pillIcon: {
-		width: 18,
-		height: 18,
-	},
-	pillText: {
-		fontFamily: "Reservation-Wide",
-		fontSize: 14,
-		color: "#FFFFFF",
 	},
 	bodyContainer: {
-		paddingHorizontal: 20,
+		paddingHorizontal: 16,
+		paddingTop: 32,
 	},
 	title: {
-		paddingTop: 26,
 		fontFamily: "Reservation-Wide",
 		fontSize: 24,
-		color: "#FFFFFF",
 		lineHeight: 30,
-		marginBottom: 26,
+		color: "#FFFFFF",
+		marginBottom: 16,
 	},
-	metaGrid: {
-		gap: 12,
+	chips: {
+		gap: 8,
 	},
-	metaRow: {
+	chipRow: {
 		flexDirection: "row",
-		alignItems: "center",
 		gap: 8,
 	},
 	sectionHeading: {
 		fontFamily: "Reservation-Wide",
-		fontSize: 16,
+		fontSize: 20,
+		lineHeight: 30,
 		color: "#FFFFFF",
-		marginTop: 26,
-		marginBottom: 5,
+		marginTop: 32,
+		marginBottom: 8,
 	},
 	descriptionBlock: {
-		gap: 12,
+		gap: 16,
 	},
 	descriptionText: {
 		fontFamily: "Poppins-Regular",
-		fontSize: 14,
-		lineHeight: 21,
-		color: "#E5E5EA",
+		fontSize: 16,
+		lineHeight: 24,
+		color: "#FFFFFF",
 	},
-	ticketRow: {
-		flexDirection: "row",
-		flexWrap: "wrap",
-		alignItems: "center",
-		marginTop: 12,
+	ticket: {
+		alignSelf: "flex-start",
+		marginTop: 16,
 	},
-	ticketPrefix: {
+	ticketText: {
 		fontFamily: "Poppins-Regular",
-		fontSize: 14,
-		color: "#E5E5EA",
-	},
-	ticketLink: {
-		fontFamily: "Poppins-Bold",
-		fontSize: 14,
+		fontSize: 16,
+		lineHeight: 24,
 		color: "#1EFF00",
+		textDecorationLine: "underline",
 	},
 	friendsRow: {
 		flexDirection: "row",
 		flexWrap: "wrap",
-		alignItems: "center",
-		gap: 18,
-		marginTop: 4,
+		gap: 16,
+		// kop heeft al 8 onder, samen 16
+		marginTop: 8,
 	},
 	friendItem: {
 		alignItems: "center",
-		gap: 6,
+		gap: 8,
 	},
 	friendName: {
-		fontFamily: "Poppins-Bold",
+		maxWidth: 82,
+		fontFamily: "Poppins-Regular",
 		fontSize: 14,
 		color: "#FFFFFF",
 	},
@@ -492,48 +393,37 @@ const styles = StyleSheet.create({
 		right: 0,
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 14,
-		paddingHorizontal: 20,
-		paddingTop: 12,
+		gap: 16,
+		paddingHorizontal: 16,
+		paddingTop: 24,
+		borderTopLeftRadius: 20,
+		borderTopRightRadius: 20,
 		backgroundColor: "#40404A",
-	},
-	saveButton: {
-		width: 54,
-		height: 54,
-		borderRadius: 27,
-		backgroundColor: "#1EFF00",
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	saveButtonActive: {
-		backgroundColor: "#40404A",
-		borderWidth: 2,
-		borderColor: "#1EFF00",
 	},
 	askCard: {
 		position: "absolute",
 		bottom: 0,
 		left: 0,
 		right: 0,
-		gap: 14,
-		paddingHorizontal: 20,
+		gap: 16,
+		paddingHorizontal: 16,
 		paddingTop: 24,
-		borderTopLeftRadius: 30,
-		borderTopRightRadius: 30,
+		borderTopLeftRadius: 20,
+		borderTopRightRadius: 20,
 		backgroundColor: "#340C7F",
 	},
 	askTitle: {
 		fontFamily: "Reservation-Wide",
 		fontSize: 24,
+		lineHeight: 30,
 		color: "#FFFFFF",
 	},
 	askButtons: {
 		flexDirection: "row",
-		gap: 12,
-		marginTop: 6,
+		gap: 16,
 	},
 	stars: {
 		flexDirection: "row",
-		gap: 12,
+		gap: 16,
 	},
 });
