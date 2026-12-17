@@ -49,6 +49,8 @@ export function listenToNotificationTaps(onTap) {
 			if (!Notifications || stopped) return;
 
 			function handleResponse(response) {
+				// anders komt dezelfde melding terug na opnieuw inloggen
+				Notifications.clearLastNotificationResponse();
 				const action = response.actionIdentifier;
 				// android laat de melding staan als je op een knop tikt, dus zelf wegdoen
 				if (action !== Notifications.DEFAULT_ACTION_IDENTIFIER) {
@@ -59,7 +61,6 @@ export function listenToNotificationTaps(onTap) {
 
 			const last = Notifications.getLastNotificationResponse();
 			if (last) {
-				Notifications.clearLastNotificationResponse();
 				handleResponse(last);
 			}
 
