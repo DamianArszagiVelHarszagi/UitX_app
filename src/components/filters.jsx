@@ -1,4 +1,3 @@
-import Slider from "@react-native-community/slider";
 import { Image } from "expo-image";
 import * as Location from "expo-location";
 import { useRef, useState } from "react";
@@ -14,7 +13,7 @@ import {
 } from "react-native";
 import { Calendar, LocaleConfig } from "react-native-calendars";
 import Animated from "react-native-reanimated";
-import { BottomPanel, Toggle } from "@/components/ui";
+import { BottomPanel, Slider, Toggle } from "@/components/ui";
 
 LocaleConfig.locales["nl"] = {
 	monthNames: [
@@ -417,20 +416,10 @@ export default function Filters({ value, onChange }) {
 				)}
 
 				{panel === "price" && (
-					<View>
+					<View style={styles.block}>
 						<Text style={styles.optionText}>Maximaal per persoon</Text>
 						<Text style={styles.amount}>{price >= 50 ? "€ 50+" : `€ ${price}`}</Text>
-						<Slider
-							minimumValue={0}
-							maximumValue={50}
-							step={1}
-							value={price}
-							onValueChange={changePrice}
-							minimumTrackTintColor="#1EFF00"
-							maximumTrackTintColor="#2A2A30"
-							thumbTintColor="#FFFFFF"
-							style={styles.slider}
-						/>
+						<Slider value={price} min={0} max={50} step={1} onChange={changePrice} />
 						<View style={styles.limits}>
 							<Text style={styles.optionText}>€ 0</Text>
 							<Text style={styles.optionText}>€ 50+</Text>
@@ -580,9 +569,8 @@ const styles = StyleSheet.create({
 		animationDuration: 250,
 	},
 
-	amount: { fontFamily: "Poppins-Bold", fontSize: 52, color: "#FFFFFF", marginTop: 4 },
-	slider: { height: 40, marginTop: 8 },
-	limits: { flexDirection: "row", justifyContent: "space-between", marginTop: 4, marginBottom: 12 },
+	amount: { fontFamily: "Reservation-Wide", fontSize: 52, color: "#FFFFFF" },
+	limits: { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
 	freeRow: {
 		flexDirection: "row",
 		alignItems: "center",
