@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
 import { AvatarCircle, Button, EmptyState, Heart, Tag } from "@/components/ui";
+import { colors, fonts } from "@/styles/colors";
 
 function capitalize(text) {
 	return text ? text.charAt(0).toUpperCase() + text.slice(1) : null;
@@ -82,19 +83,17 @@ export default function FriendProfileScreen() {
 	return (
 		<SafeAreaView style={styles.container}>
 			<ScrollView contentContainerStyle={styles.content}>
-				<View style={styles.top}>
-					<Pressable
-						style={styles.round}
-						hitSlop={4}
-						onPress={() => router.back()}
-						accessibilityRole="button"
-						accessibilityLabel="Terug"
-					>
-						<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-					</Pressable>
-				</View>
+				<Pressable
+					style={styles.backButton}
+					hitSlop={8}
+					onPress={() => router.back()}
+					accessibilityRole="button"
+					accessibilityLabel="Terug"
+				>
+					<Image source={require("@/assets/icons/back_grey.svg")} style={styles.backIcon} contentFit="contain" />
+				</Pressable>
 
-				{!loaded && <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />}
+				{!loaded && <ActivityIndicator size="large" color={colors.green} />}
 				{failed && <EmptyState title="Kan je vriend niet laden" text="Controleer je verbinding." />}
 
 				{user && (
@@ -105,39 +104,36 @@ export default function FriendProfileScreen() {
 				)}
 
 				{user && events === null && (
-					<EmptyState
-						title="Nog geen vrienden"
-						text="Je ziet iemands plannen pas als jullie vrienden zijn."
-					/>
+					<EmptyState title="Nog geen vrienden" text="Je ziet iemands plannen pas als jullie vrienden zijn." />
 				)}
 
 				{user && events !== null && (
-					<>
+					<View style={styles.plans}>
 						<Text style={styles.sectionTitle}>Gaat naar</Text>
 						{events.length === 0 && (
 							<EmptyState title="Nog geen plannen" text="Hier zie je de events waar je vriend naartoe gaat." />
 						)}
 						{events.map((event, index) => (
 							<Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(300)}>
-								{index > 0 && <View style={styles.line} />}
-								<View style={styles.plan}>
-									<Pressable
-										onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
-										accessibilityRole="button"
-										accessibilityLabel={event.title}
-									>
-										<View style={styles.planTop}>{event.category ? <Tag label={capitalize(event.category)} /> : <View />}</View>
-										<Text style={styles.planTitle}>{event.title}</Text>
-										<Text style={styles.sub}>{[event.city, event.dateText].filter(Boolean).join(", ")}</Text>
-									</Pressable>
-									<View style={styles.heart}>
+								<Pressable
+									style={styles.plan}
+									onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
+									accessibilityRole="button"
+									accessibilityLabel={event.title}
+								>
+									<View style={styles.planTop}>
+										{event.category ? <Tag label={capitalize(event.category)} /> : <View />}
 										<Heart saved={isSaved(event)} onPress={() => toggleSave(event)} size={42} />
 									</View>
-								</View>
+									<View>
+										<Text style={styles.planTitle}>{event.title}</Text>
+										<Text style={styles.planMeta}>{[event.dateText, event.city].filter(Boolean).join(", ")}</Text>
+									</View>
+								</Pressable>
 							</Animated.View>
 						))}
-						<Button label="Vriend verwijderen" variant="secondary" onPress={askRemove} style={styles.removeButton} />
-					</>
+						<Button label="Vriend verwijderen" variant="secondary" onPress={askRemove} />
+					</View>
 				)}
 			</ScrollView>
 		</SafeAreaView>
@@ -150,73 +146,58 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 	},
 	content: {
-		paddingBottom: 40,
+		gap: 32,
+		paddingTop: 16,
+		paddingBottom: 32,
 	},
-	top: {
-		flexDirection: "row",
-		marginTop: 16,
-		paddingLeft: 10,
-	},
-	round: {
-		width: 40,
-		height: 40,
-		borderRadius: 20,
-		backgroundColor: "#1EFF00",
+	backButton: {
+		width: 38,
+		height: 38,
+		borderRadius: 19,
+		backgroundColor: colors.green,
 		alignItems: "center",
 		justifyContent: "center",
 	},
-	loading: {
-		marginTop: 40,
+	backIcon: {
+		width: 11,
+		height: 14,
 	},
 	person: {
 		alignItems: "center",
-		marginTop: 24,
+		gap: 16,
 	},
 	name: {
-		color: "#FFFFFF",
-		fontFamily: "Reservation-Wide",
-		fontSize: 28,
+		color: colors.white,
+		fontFamily: fonts.title,
+		fontSize: 24,
 		textAlign: "center",
-		marginTop: 16,
+	},
+	plans: {
+		gap: 32,
 	},
 	sectionTitle: {
-		color: "#FFFFFF",
-		fontFamily: "Reservation-Wide",
-		fontSize: 18,
-		marginTop: 36,
-		marginBottom: 8,
+		color: colors.white,
+		fontFamily: fonts.title,
+		fontSize: 20,
+		lineHeight: 30,
 	},
 	plan: {
-		paddingVertical: 24,
+		gap: 8,
 	},
 	planTop: {
-		minHeight: 42,
-		alignItems: "flex-start",
-	},
-	heart: {
-		position: "absolute",
-		top: 24,
-		right: 0,
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "center",
 	},
 	planTitle: {
-		color: "#FFFFFF",
-		fontFamily: "Reservation-Wide",
-		fontSize: 18,
-		marginTop: 6,
-		marginRight: 50,
-		marginBottom: 10,
+		color: colors.white,
+		fontFamily: fonts.title,
+		fontSize: 20,
+		lineHeight: 30,
 	},
-	sub: {
-		color: "#FFFFFF",
-		fontFamily: "Poppins-Regular",
+	planMeta: {
+		color: colors.white,
+		fontFamily: fonts.titleRegular,
 		fontSize: 14,
-	},
-	line: {
-		height: 1,
-		backgroundColor: "#FFFFFF",
-		marginHorizontal: 32,
-	},
-	removeButton: {
-		marginTop: 40,
 	},
 });
