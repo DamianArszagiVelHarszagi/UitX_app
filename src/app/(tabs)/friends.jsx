@@ -103,7 +103,7 @@ export default function FriendsScreen() {
 
 	return (
 		<View style={styles.container}>
-			<ScrollView contentContainerStyle={{ paddingBottom: navHeight + 40 }}>
+			<ScrollView contentContainerStyle={{ paddingBottom: navHeight + 32 }}>
 				<SmallHeader title="Vrienden" />
 				<Link href="/friends-list" asChild>
 					<Pressable hitSlop={12} style={styles.checkAll} accessibilityRole="link">
@@ -194,7 +194,7 @@ export default function FriendsScreen() {
 							>
 								<View style={styles.planTop}>
 									{event.category ? <Tag label={capitalize(event.category)} /> : <View />}
-									<Heart saved={isSaved(event)} onPress={() => toggleSave(event)} size={42} />
+									<View style={styles.heartSpace} />
 								</View>
 								<View>
 									<Text style={styles.planTitle}>{event.title}</Text>
@@ -207,6 +207,10 @@ export default function FriendsScreen() {
 									size={26}
 								/>
 							</Pressable>
+							{/* hart buiten de kaart, anders vindt een schermlezer het niet */}
+							<View style={styles.heart}>
+								<Heart saved={isSaved(event)} onPress={() => toggleSave(event)} size={42} />
+							</View>
 						</Animated.View>
 					))}
 				</View>
@@ -305,6 +309,15 @@ const styles = StyleSheet.create({
 	},
 	plan: {
 		gap: 8,
+	},
+	heartSpace: {
+		width: 42,
+		height: 42,
+	},
+	heart: {
+		position: "absolute",
+		top: 0,
+		right: 0,
 	},
 	planTop: {
 		flexDirection: "row",
