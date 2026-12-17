@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
-import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
@@ -12,9 +12,12 @@ import Animated, {
 	withSpring,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { AvatarStack, Chip, Tag } from "@/components/ui";
+import { AvatarCircle, Chip, Tag } from "@/components/ui";
 import { photoUrl } from "@/lib/events";
 import { colors, fonts } from "@/styles/colors";
+
+// geen grijs hart in assets, dus het witte gekleurd
+const heartIcon = require("@/assets/icons/heart_white.svg");
 
 export default function SwipeCard({ event, onSave, hintX, hintY }) {
 	const router = useRouter();
@@ -71,7 +74,7 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 	});
 
 	const place = [event.place, event.city].filter(Boolean).join(", ");
-	const friends = event.friendsGoing.slice(0, 3);
+	const friends = event.friendsGoing.slice(0, 2);
 	const category = event.category
 		? event.category[0].toUpperCase() + event.category.slice(1)
 		: null;
@@ -106,6 +109,12 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 								contentFit="cover"
 								transition={300}
 							/>
+							{/* loopt uit in hetzelfde paars als de info eronder, zo zie je geen rand */}
+							<LinearGradient
+								colors={["rgba(52, 12, 127, 0)", colors.purple]}
+								locations={[0.6, 1]}
+								style={styles.gradient}
+							/>
 							{category ? <Tag label={category} style={styles.tag} /> : null}
 						</View>
 						<View style={styles.info}>
@@ -117,15 +126,25 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 									{place ? <Chip label={place} style={styles.chip} /> : null}
 								</View>
 								{friends.length > 0 ? (
-									<AvatarStack
-										uris={friends.map((friend) => friend.avatar)}
-										names={friends.map((friend) => friend.name)}
-										size={56}
-									/>
+									<View style={styles.avatars}>
+										{friends.map((friend, index) => (
+											<AvatarCircle
+												key={index}
+												uri={friend.avatar}
+												name={friend.name}
+												size={66}
+												style={[styles.avatar, index > 0 && styles.avatarOverlap]}
+											/>
+										))}
+									</View>
 								) : null}
 							</View>
 							<Text style={styles.organizer} numberOfLines={1}>
-								{event.organizer ? `Door ${event.organizer}` : ""}
+								{event.organizer ? (
+									<>
+										Door <Text style={styles.organizerName}>{event.organizer}</Text>
+									</>
+								) : null}
 							</Text>
 						</View>
 					</Pressable>
@@ -138,12 +157,12 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 			>
 				{saved ? (
 					<View style={[styles.badge, styles.saved]}>
-						<Ionicons name="heart" size={18} color={colors.white} />
+						<Image source={heartIcon} tintColor={colors.textOnGreen} style={styles.heart} />
 						<Text style={[styles.badgeText, styles.savedText]}>Bewaard</Text>
 					</View>
 				) : (
 					<Animated.View style={[styles.badge, saveStyle]}>
-						<Ionicons name="heart" size={20} color={colors.white} />
+						<Image source={heartIcon} tintColor={colors.textOnGreen} style={styles.heart} />
 						<Text style={styles.badgeText}>Bewaren</Text>
 					</Animated.View>
 				)}
@@ -161,7 +180,7 @@ const styles = StyleSheet.create({
 	card: {
 		flex: 1,
 		backgroundColor: colors.purple,
-		borderRadius: 12,
+		borderRadius: 15,
 		overflow: "hidden",
 	},
 	fill: {
@@ -174,10 +193,11 @@ const styles = StyleSheet.create({
 		flex: 1,
 		backgroundColor: colors.purple,
 	},
+	gradient: StyleSheet.absoluteFill,
 	tag: {
 		position: "absolute",
-		left: 24,
-		bottom: 22,
+		left: 16,
+		bottom: 16,
 	},
 	badges: {
 		position: "absolute",
@@ -191,55 +211,68 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		gap: 8,
 		height: 46,
-		paddingHorizontal: 20,
-		borderRadius: 12,
+		paddingHorizontal: 24,
+		borderRadius: 15,
 		backgroundColor: colors.green,
+	},
+	heart: {
+		width: 19,
+		height: 16.5,
 	},
 	badgeText: {
 		fontFamily: fonts.title,
 		fontSize: 18,
-		color: colors.white,
+		color: colors.textOnGreen,
 	},
 	saved: {
 		height: 38,
-		paddingHorizontal: 14,
+		paddingHorizontal: 16,
 	},
 	savedText: {
 		fontSize: 16,
 	},
 	info: {
-		paddingTop: 20,
-		paddingHorizontal: 24,
-		paddingBottom: 16,
-		gap: 10,
+		padding: 16,
+		gap: 16,
 	},
 	title: {
 		fontFamily: fonts.title,
 		fontSize: 24,
-		lineHeight: 40,
+		lineHeight: 30,
 		color: colors.white,
-		marginBottom: 12,
 	},
 	row: {
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
-		gap: 12,
+		gap: 16,
 	},
 	chips: {
 		flex: 1,
 		flexDirection: "row",
 		flexWrap: "wrap",
-		gap: 10,
+		gap: 8,
 	},
 	chip: {
 		maxWidth: "100%",
 	},
+	avatars: {
+		flexDirection: "row",
+	},
+	avatar: {
+		borderColor: colors.purple,
+	},
+	avatarOverlap: {
+		marginLeft: -25,
+	},
 	organizer: {
-		height: 21,
-		fontFamily: fonts.bodyBold,
-		fontSize: 14,
-		lineHeight: 21,
+		height: 24,
+		fontFamily: fonts.body,
+		fontSize: 16,
+		lineHeight: 24,
 		color: colors.white,
+	},
+	organizerName: {
+		fontFamily: fonts.bodyBold,
 	},
 });
