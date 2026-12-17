@@ -1,5 +1,5 @@
 import SmallHeader from "@/components/smallheader";
-import { BottomPanel } from "@/components/ui";
+import { BottomPanel, Button, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
@@ -17,7 +17,7 @@ import {
 	hasNotificationPermission,
 	setEventNotificationsPref,
 } from "@/lib/notifications";
-import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -38,21 +38,6 @@ const openSettingsButtons = [
 	{ text: "Annuleren", style: "cancel" },
 	{ text: "Open instellingen", onPress: () => Linking.openSettings() },
 ];
-
-function Switch({ value, onChange, disabled = false }) {
-	return (
-		<TouchableOpacity
-			style={[styles.switch, value && styles.switchOn]}
-			onPress={() => onChange(!value)}
-			activeOpacity={0.8}
-			disabled={disabled}
-			accessibilityRole="switch"
-			accessibilityState={{ checked: value }}
-		>
-			<View style={[styles.switchThumb, value && styles.switchThumbOn]} />
-		</TouchableOpacity>
-	);
-}
 
 export default function SettingsScreen() {
 	const router = useRouter();
@@ -108,6 +93,7 @@ export default function SettingsScreen() {
 	}, []);
 
 	async function handleToggleNotifications(nextValue) {
+		if (updatingNotifications) return;
 		const previous = notifications;
 		setUpdatingNotifications(true);
 
@@ -141,6 +127,7 @@ export default function SettingsScreen() {
 	}
 
 	async function handleToggleLocation(nextValue) {
+		if (updatingLocation) return;
 		if (!nextValue) {
 			setUseLocation(false);
 			await setUseMyLocationPref(false);
@@ -196,7 +183,6 @@ export default function SettingsScreen() {
 				accessibilityState={{ checked: chosen }}
 			>
 				<Text style={[styles.rowTitle, chosen && styles.cityChosen]}>{place.name}</Text>
-				{chosen && <Ionicons name="checkmark" size={22} color="#1EFF00" />}
 			</TouchableOpacity>
 		);
 	}
@@ -240,43 +226,45 @@ export default function SettingsScreen() {
 				contentContainerStyle={[styles.content, { paddingBottom: 196 + insets.bottom }]}
 				showsVerticalScrollIndicator={false}
 			>
-				<Text style={styles.sectionTitle}>Notificaties</Text>
-				<View style={[styles.card, styles.notificationCard, styles.row]}>
-					<View style={styles.rowText}>
-						<Text style={styles.rowTitle}>Meldingen voor events</Text>
-						<Text style={styles.rowSubtitle}>Krijg een herinnering voor een event</Text>
-					</View>
-					<Switch
-						value={notifications}
-						onChange={handleToggleNotifications}
-						disabled={updatingNotifications}
-					/>
-				</View>
-
-				<Text style={styles.sectionTitle}>Locatie</Text>
-				<View style={styles.card}>
-					<View style={[styles.row, styles.locationRow]}>
+				<View style={styles.section}>
+					<Text style={styles.sectionTitle}>Notificaties</Text>
+					<View style={[styles.card, styles.row]}>
 						<View style={styles.rowText}>
-							<Text style={styles.rowTitle}>Gebruik mijn locatie</Text>
-							<Text style={styles.rowSubtitle}>Om events in de buurt te ontdekken</Text>
+							<Text style={styles.rowTitle}>Meldingen voor events</Text>
+							<Text style={styles.rowSubtitle}>Krijg een herinnering voor een event</Text>
 						</View>
-						<Switch
-							value={useLocation}
-							onChange={handleToggleLocation}
-							disabled={updatingLocation}
+						<Toggle
+							value={notifications}
+							onChange={handleToggleNotifications}
+							label="Meldingen voor events"
 						/>
 					</View>
-					<TouchableOpacity
-						style={[styles.row, styles.cityRow]}
-						onPress={() => setCityPanel(true)}
-						accessibilityRole="button"
-					>
-						<Text style={styles.rowTitle}>Standaardstad</Text>
-						<View style={styles.cityValueRow}>
-							<Text style={styles.cityValue}>{city?.name ?? "Kies een stad"}</Text>
-							<Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
+				</View>
+
+				<View style={styles.section}>
+					<Text style={styles.sectionTitle}>Locatie</Text>
+					<View style={styles.card}>
+						<View style={styles.row}>
+							<View style={styles.rowText}>
+								<Text style={styles.rowTitle}>Gebruik mijn locatie</Text>
+								<Text style={styles.rowSubtitle}>Om events in de buurt te ontdekken</Text>
+							</View>
+							<Toggle
+								value={useLocation}
+								onChange={handleToggleLocation}
+								label="Gebruik mijn locatie"
+							/>
 						</View>
-					</TouchableOpacity>
+						<TouchableOpacity
+							style={styles.row}
+							onPress={() => setCityPanel(true)}
+							hitSlop={12}
+							accessibilityRole="button"
+						>
+							<Text style={styles.rowTitle}>Standaardstad</Text>
+							<Text style={styles.cityValue}>{city?.name ?? "Kies een stad"}</Text>
+						</TouchableOpacity>
+					</View>
 				</View>
 			</ScrollView>
 
@@ -290,12 +278,16 @@ export default function SettingsScreen() {
 				onApply={() => setCityPanel(false)}
 			>
 				<View style={styles.search}>
-					<Ionicons name="search" size={18} color="#1EFF00" />
+					<Image
+						source={require("@/assets/icons/search_green.svg")}
+						style={styles.searchIcon}
+						contentFit="contain"
+					/>
 					<TextInput
 						value={search}
 						onChangeText={setSearch}
 						placeholder="Zoek een stad of gemeente"
-						placeholderTextColor="#8E8E93"
+						placeholderTextColor="#40404A"
 						style={styles.searchInput}
 					/>
 				</View>
@@ -310,10 +302,8 @@ export default function SettingsScreen() {
 				</ScrollView>
 			</BottomPanel>
 
-			<View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }] }>
-				<TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.85}>
-					<Text style={styles.logoutText}>Uitloggen</Text>
-				</TouchableOpacity>
+			<View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+				<Button label="Uitloggen" variant="clear" onPress={handleLogout} />
 				<TouchableOpacity style={styles.linkButton} onPress={() => router.push("/voorwaarden")} accessibilityRole="link">
 					<Text style={styles.linkText}>Voorwaarden en privacy</Text>
 				</TouchableOpacity>
@@ -335,33 +325,30 @@ const styles = StyleSheet.create({
 	},
 	content: {
 		paddingHorizontal: 16,
+		gap: 32,
+	},
+	section: {
+		gap: 16,
 	},
 	sectionTitle: {
 		fontFamily: "Reservation-Wide",
-		fontWeight: "bold",
 		fontSize: 20,
 		color: "#FFFFFF",
-		marginBottom: 13,
 	},
 	card: {
 		backgroundColor: "#340C7F",
-		borderRadius: 17,
-		marginHorizontal: 4,
-		overflow: "hidden",
+		borderRadius: 15,
+		padding: 16,
+		gap: 24,
 	},
 	row: {
-		minHeight: 72,
-		paddingVertical: 14,
-		paddingLeft: 17,
-		paddingRight: 15,
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
-		gap: 12,
+		gap: 16,
 	},
 	rowText: {
 		flex: 1,
-		gap: 4,
 	},
 	rowTitle: {
 		fontFamily: "Poppins-Regular",
@@ -373,42 +360,6 @@ const styles = StyleSheet.create({
 		fontSize: 14,
 		color: "#FFFFFF",
 	},
-	notificationCard: {
-		marginBottom: 51,
-	},
-	switch: {
-		width: 52,
-		height: 24,
-		borderRadius: 12,
-		backgroundColor: "#9A9A9A",
-		padding: 4,
-		justifyContent: "center",
-	},
-	switchOn: {
-		backgroundColor: "#1EFF00",
-	},
-	switchThumb: {
-		width: 16,
-		height: 16,
-		borderRadius: 8,
-		backgroundColor: "#FFFFFF",
-	},
-	switchThumbOn: {
-		alignSelf: "flex-end",
-	},
-	locationRow: {
-		borderBottomWidth: 1,
-		borderBottomColor: "#FFFFFF",
-	},
-	cityRow: {
-		minHeight: 56,
-		paddingRight: 14,
-	},
-	cityValueRow: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 10,
-	},
 	cityValue: {
 		fontFamily: "Poppins-Regular",
 		fontSize: 14,
@@ -419,11 +370,15 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		gap: 8,
 		height: 44,
-		paddingHorizontal: 14,
+		paddingHorizontal: 16,
 		borderRadius: 22,
 		borderWidth: 1,
 		borderColor: "#1EFF00",
 		backgroundColor: "#FFFFFF",
+	},
+	searchIcon: {
+		width: 16,
+		height: 16,
 	},
 	searchInput: {
 		flex: 1,
@@ -431,14 +386,14 @@ const styles = StyleSheet.create({
 		padding: 0,
 		fontFamily: "Poppins-Regular",
 		fontSize: 16,
-		color: "#1A1A1A",
+		color: "#40404A",
 	},
 	cityGroup: {
 		fontFamily: "Reservation-Wide",
 		fontSize: 16,
 		color: "#FFFFFF",
-		marginTop: 12,
-		marginBottom: 4,
+		marginTop: 16,
+		marginBottom: 8,
 	},
 	cityOption: {
 		flexDirection: "row",
@@ -455,22 +410,9 @@ const styles = StyleSheet.create({
 		bottom: 0,
 		left: 0,
 		right: 0,
-		paddingTop: 12,
-		paddingHorizontal: 20,
+		paddingTop: 16,
+		paddingHorizontal: 16,
 		backgroundColor: "#40404A",
-	},
-	logoutButton: {
-		height: 54,
-		borderRadius: 999,
-		backgroundColor: "#1EFF00",
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	logoutText: {
-		fontFamily: "Reservation-Wide",
-		fontWeight: "bold",
-		fontSize: 20,
-		color: "#FFFFFF",
 	},
 	linkButton: {
 		minHeight: 44,
@@ -478,9 +420,9 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 	},
 	linkText: {
-		fontFamily: "Poppins-Regular",
-		fontSize: 16,
-		color: "#FFFFFF",
+		fontFamily: "Reservation-Wide",
+		fontSize: 14,
+		color: "#1EFF00",
 		textDecorationLine: "underline",
 	},
 });
