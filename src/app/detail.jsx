@@ -105,7 +105,7 @@ export default function DetailScreen() {
 
 	useEffect(() => {
 		if (step !== "thanks") return;
-		const timer = setTimeout(() => setPanelOpen(false), 1500);
+		const timer = setTimeout(() => setPanelOpen(false), 2500);
 		return () => clearTimeout(timer);
 	}, [step]);
 
@@ -121,7 +121,6 @@ export default function DetailScreen() {
 
 	function closePanel() {
 		setPanelOpen(false);
-		router.setParams({ ask: undefined });
 	}
 
 	async function checkIn() {
@@ -140,12 +139,15 @@ export default function DetailScreen() {
 
 	async function sendRating() {
 		if (busy) return;
+		if (stars === 0) {
+			setPanelError("Kies eerst een aantal sterren.");
+			return;
+		}
 		setBusy(true);
 		setPanelError(null);
 		try {
 			await api(`/events/${id}/rate`, { method: "POST", body: { rating: stars } });
 			setStep("thanks");
-			router.setParams({ ask: undefined });
 		} catch {
 			setPanelError("Versturen niet gelukt, probeer opnieuw.");
 		}
@@ -153,7 +155,7 @@ export default function DetailScreen() {
 	}
 
 	const panels = {
-		ask: { title: "Was je er?", clearLabel: "Nee", onClear: closePanel, applyLabel: "Ja, ik was er", onApply: checkIn },
+		ask: { title: "Was je er?", clearLabel: "Nee", onClear: closePanel, applyLabel: "Ik was er", onApply: checkIn },
 		stars: { title: "Hoe was het?", clearLabel: "Later", onClear: closePanel, applyLabel: "Versturen", onApply: sendRating },
 		thanks: { title: "Bedankt!" },
 	};
@@ -299,7 +301,7 @@ export default function DetailScreen() {
 									hitSlop={8}
 									accessibilityRole="button"
 									accessibilityLabel={number === 1 ? "1 ster" : `${number} sterren`}
-									accessibilityState={{ selected: number <= stars }}
+									accessibilityState={{ selected: number === stars }}
 								>
 									<Ionicons name={number <= stars ? "star" : "star-outline"} size={40} color="#1EFF00" />
 								</Pressable>
@@ -309,7 +311,11 @@ export default function DetailScreen() {
 
 					{step === "thanks" ? <Text style={styles.descriptionText}>Je score is verstuurd.</Text> : null}
 
-					{panelError ? <Text style={styles.descriptionText}>{panelError}</Text> : null}
+					{panelError ? (
+						<Text style={styles.descriptionText} accessibilityLiveRegion="polite">
+							{panelError}
+						</Text>
+					) : null}
 				</BottomPanel>
 			) : null}
 		</View>
