@@ -132,7 +132,11 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 								) : null}
 							</View>
 							<Text style={styles.organizer} numberOfLines={1}>
-								{event.organizer ? `Door ${event.organizer}` : ""}
+								{event.organizer ? (
+									<>
+										Door <Text style={styles.organizerName}>{event.organizer}</Text>
+									</>
+								) : null}
 							</Text>
 						</View>
 					</Pressable>
@@ -222,9 +226,8 @@ const styles = StyleSheet.create({
 	title: {
 		fontFamily: fonts.title,
 		fontSize: 24,
-		lineHeight: 40,
+		lineHeight: 30,
 		color: colors.white,
-		marginBottom: 12,
 	},
 	row: {
 		flexDirection: "row",
@@ -242,10 +245,13 @@ const styles = StyleSheet.create({
 		maxWidth: "100%",
 	},
 	organizer: {
-		height: 21,
-		fontFamily: fonts.bodyBold,
-		fontSize: 14,
-		lineHeight: 21,
+		height: 24,
+		fontFamily: fonts.body,
+		fontSize: 16,
+		lineHeight: 24,
 		color: colors.white,
+	},
+	organizerName: {
+		fontFamily: fonts.bodyBold,
 	},
 });
