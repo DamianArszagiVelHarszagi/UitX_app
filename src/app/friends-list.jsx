@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
 import { AvatarCircle, Button, EmptyState } from "@/components/ui";
+import { colors, fonts } from "@/styles/colors";
 
 function rowEntering(index) {
 	return FadeInDown.delay(Math.min(index, 8) * 40).duration(250);
@@ -83,98 +84,97 @@ export default function FriendsListScreen() {
 			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 				<View style={styles.top}>
 					<Pressable
-						style={styles.round}
-						hitSlop={4}
+						style={styles.backButton}
+						hitSlop={8}
 						onPress={() => router.back()}
 						accessibilityRole="button"
 						accessibilityLabel="Terug"
 					>
-						<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+						<Image source={require("@/assets/icons/back_grey.svg")} style={styles.backIcon} contentFit="contain" />
 					</Pressable>
 					<Pressable
-						style={styles.round}
-						hitSlop={4}
+						style={styles.addButton}
 						onPress={() => router.push("/add-friend")}
 						accessibilityRole="button"
 						accessibilityLabel="Vriend toevoegen"
 					>
-						<Ionicons name="person-add" size={20} color="#FFFFFF" />
+						<Image source={require("@/assets/icons/add_friend_grey.svg")} style={styles.addIcon} contentFit="contain" />
 					</Pressable>
 				</View>
 				<View style={styles.search}>
-					<Ionicons name="search" size={18} color="#1EFF00" />
+					<Image source={require("@/assets/icons/search_green.svg")} style={styles.searchIcon} contentFit="contain" />
 					<TextInput
 						style={styles.searchInput}
 						placeholder="Zoek vrienden"
-						placeholderTextColor="#8E8E93"
+						placeholderTextColor="#999999"
 						value={search}
 						onChangeText={setSearch}
 						autoCorrect={false}
 					/>
 				</View>
 
-				<View style={{ height: 68 }} />
-
-				{requests.length > 0 && <Text style={styles.sectionTitle}>Vriendschapsverzoeken</Text>}
-				{requests.map((user, index) => (
-					<Animated.View
-						key={`request-${user.id}`}
-						style={styles.request}
-						entering={rowEntering(index)}
-						exiting={rowExiting}
-						layout={rowLayout}
-					>
-						<View style={styles.requestTop}>
-							<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
-							<View style={styles.rowText}>
-								<Text style={styles.name} numberOfLines={1}>
-									{user.name}
-								</Text>
-								<Text style={styles.sub}>Wil je vriend zijn</Text>
-							</View>
-						</View>
-						<View style={styles.requestButtons}>
-							<Button label="Accepteren" onPress={() => accept(user)} style={styles.flex} />
-							<Button label="Weigeren" variant="secondary" onPress={() => decline(user)} style={styles.flex} />
-						</View>
-					</Animated.View>
-				))}
-
-				{shown.map((user, index) => (
-					<Animated.View
-						key={`friend-${user.id}`}
-						entering={rowEntering(index)}
-						exiting={rowExiting}
-						layout={rowLayout}
-					>
-						<Pressable
-							style={styles.row}
-							onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
-							accessibilityRole="button"
-							accessibilityLabel={user.name}
+				<View style={styles.list}>
+					{requests.length > 0 && <Text style={styles.name}>Vriendschapsverzoeken</Text>}
+					{requests.map((user, index) => (
+						<Animated.View
+							key={`request-${user.id}`}
+							style={styles.request}
+							entering={rowEntering(index)}
+							exiting={rowExiting}
+							layout={rowLayout}
 						>
-							<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
-							<View style={styles.rowText}>
-								<Text style={styles.name} numberOfLines={1}>
-									{user.name}
-								</Text>
-								<Text style={styles.sub} numberOfLines={1}>
-									{goingTo[user.id] ? `Gaat naar ${goingTo[user.id].title}` : "Nog geen plannen"}
-								</Text>
+							<View style={styles.row}>
+								<AvatarCircle uri={user.avatar_url} name={user.name} size={51} />
+								<View style={styles.rowText}>
+									<Text style={styles.name} numberOfLines={1}>
+										{user.name}
+									</Text>
+									<Text style={styles.sub}>Wil je vriend zijn</Text>
+								</View>
 							</View>
-							<Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
-						</Pressable>
-					</Animated.View>
-				))}
+							<View style={styles.requestButtons}>
+								<Button label="Accepteren" onPress={() => accept(user)} style={styles.flex} />
+								<Button label="Weigeren" variant="secondary" onPress={() => decline(user)} style={styles.flex} />
+							</View>
+						</Animated.View>
+					))}
 
-				{!loaded && <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />}
-				{failed && <EmptyState title="Kan je vrienden niet laden" text="Controleer je verbinding." />}
-				{loaded && !failed && friends.length === 0 && requests.length === 0 && (
-					<EmptyState title="Je hebt nog geen vrienden" text="Voeg vrienden toe met de knop rechtsboven." />
-				)}
-				{friends.length > 0 && shown.length === 0 && (
-					<EmptyState title="Geen vrienden gevonden" text="Probeer een andere naam." />
-				)}
+					{shown.map((user, index) => (
+						<Animated.View
+							key={`friend-${user.id}`}
+							entering={rowEntering(index)}
+							exiting={rowExiting}
+							layout={rowLayout}
+						>
+							<Pressable
+								style={styles.row}
+								onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
+								accessibilityRole="button"
+								accessibilityLabel={user.name}
+							>
+								<AvatarCircle uri={user.avatar_url} name={user.name} size={51} />
+								<View style={styles.rowText}>
+									<Text style={styles.name} numberOfLines={1}>
+										{user.name}
+									</Text>
+									<Text style={styles.sub} numberOfLines={1}>
+										{goingTo[user.id] ? `Gaat naar ${goingTo[user.id].title}` : "Nog geen plannen"}
+									</Text>
+								</View>
+								<Image source={require("@/assets/icons/chevron_right_green.svg")} style={styles.chevron} contentFit="contain" />
+							</Pressable>
+						</Animated.View>
+					))}
+
+					{!loaded && <ActivityIndicator size="large" color={colors.green} />}
+					{failed && <EmptyState title="Kan je vrienden niet laden" text="Controleer je verbinding." />}
+					{loaded && !failed && friends.length === 0 && requests.length === 0 && (
+						<EmptyState title="Je hebt nog geen vrienden" text="Voeg vrienden toe met de knop rechtsboven." />
+					)}
+					{friends.length > 0 && shown.length === 0 && (
+						<EmptyState title="Geen vrienden gevonden" text="Probeer een andere naam." />
+					)}
+				</View>
 			</ScrollView>
 		</SafeAreaView>
 	);
@@ -186,84 +186,95 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 	},
 	content: {
-		paddingBottom: 40,
+		gap: 32,
+		paddingTop: 16,
+		paddingBottom: 32,
 	},
 	top: {
 		flexDirection: "row",
 		justifyContent: "space-between",
-		marginTop: 16,
-		paddingLeft: 10,
+		alignItems: "center",
 	},
-	round: {
-		width: 40,
-		height: 40,
-		borderRadius: 20,
-		backgroundColor: "#1EFF00",
+	backButton: {
+		width: 38,
+		height: 38,
+		borderRadius: 19,
+		backgroundColor: colors.green,
 		alignItems: "center",
 		justifyContent: "center",
+	},
+	backIcon: {
+		width: 11,
+		height: 14,
+	},
+	addButton: {
+		width: 45,
+		height: 45,
+		borderRadius: 22.5,
+		backgroundColor: colors.green,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	addIcon: {
+		width: 23,
+		height: 20,
 	},
 	search: {
 		flexDirection: "row",
 		alignItems: "center",
-		height: 40,
-		marginTop: 36,
-		marginHorizontal: 7,
-		paddingHorizontal: 14,
-		borderRadius: 30,
+		gap: 8,
+		height: 36,
+		paddingHorizontal: 16,
+		borderRadius: 39,
 		borderWidth: 1,
-		borderColor: "#1EFF00",
-		backgroundColor: "#FFFFFF",
+		borderColor: colors.green,
+		backgroundColor: colors.white,
+	},
+	searchIcon: {
+		width: 14,
+		height: 14,
 	},
 	searchInput: {
 		flex: 1,
-		marginLeft: 8,
 		paddingVertical: 0,
-		fontSize: 16,
-		fontFamily: "Poppins-Regular",
-		color: "#000000",
+		fontSize: 14,
+		fontFamily: fonts.body,
+		color: colors.background,
 	},
-	sectionTitle: {
-		color: "#FFFFFF",
-		fontFamily: "Reservation-Wide",
-		fontSize: 18,
+	list: {
+		gap: 16,
 	},
 	row: {
 		flexDirection: "row",
 		alignItems: "center",
-		paddingVertical: 10,
-		paddingRight: 6,
+		gap: 16,
+	},
+	rowText: {
+		flex: 1,
+	},
+	name: {
+		color: colors.white,
+		fontFamily: fonts.title,
+		fontSize: 20,
+		lineHeight: 30,
+	},
+	sub: {
+		color: colors.white,
+		fontFamily: fonts.body,
+		fontSize: 14,
+	},
+	chevron: {
+		width: 10,
+		height: 17,
 	},
 	request: {
-		paddingVertical: 12,
-	},
-	requestTop: {
-		flexDirection: "row",
-		alignItems: "center",
+		gap: 16,
 	},
 	requestButtons: {
 		flexDirection: "row",
 		gap: 8,
-		marginTop: 12,
 	},
 	flex: {
 		flex: 1,
-	},
-	loading: {
-		marginTop: 20,
-	},
-	rowText: {
-		flex: 1,
-		marginLeft: 19,
-		marginRight: 8,
-	},
-	name: {
-		color: "#FFFFFF",
-		fontFamily: "Reservation-Wide",
-		fontSize: 18,
-	},
-	sub: {
-		color: "#FFFFFF",
-		fontFamily: "Poppins-Regular",
-		fontSize: 14,
 	},
 });
