@@ -384,12 +384,12 @@ export default function Filters({ value, onChange }) {
 					<View style={styles.block}>
 						<Text style={styles.optionText}>Locatie</Text>
 						<View style={styles.search}>
-							<Ionicons name="search" size={18} color="#1EFF00" />
+							<Image source={require("@/assets/icons/search_green.svg")} style={styles.searchIcon} contentFit="contain" />
 							<TextInput
 								value={draft.city}
 								onChangeText={changeCity}
 								placeholder="Zoek een stad"
-								placeholderTextColor="#8E8E93"
+								placeholderTextColor="rgba(64, 64, 74, 0.6)"
 								returnKeyType="search"
 								onSubmitEditing={apply}
 								style={styles.input}
@@ -403,7 +403,7 @@ export default function Filters({ value, onChange }) {
 								(pressed || locating) && styles.pressed,
 							]}
 						>
-							<Ionicons name="location" size={16} color="#FFFFFF" />
+							<Image source={require("@/assets/icons/pin_grey.svg")} style={styles.pin} contentFit="contain" />
 							<Text style={styles.locationText}>{locating ? "Zoeken..." : "Mijn locatie"}</Text>
 						</Pressable>
 						{draft.coordinates ? (
@@ -560,31 +560,33 @@ const styles = StyleSheet.create({
 	},
 	radioDotOn: { opacity: 1, transform: [{ scale: 1 }] },
 
-	block: { gap: 10 },
+	block: { gap: 8 },
 	search: {
 		flexDirection: "row",
 		alignItems: "center",
 		gap: 8,
 		height: 40,
-		paddingHorizontal: 14,
+		paddingHorizontal: 16,
 		borderRadius: 20,
 		borderWidth: 1,
 		borderColor: "#1EFF00",
 		backgroundColor: "#FFFFFF",
 	},
-	input: { flex: 1, height: 40, padding: 0, fontFamily: "Poppins-Regular", fontSize: 14, color: "#1A1A1A" },
+	searchIcon: { width: 14, height: 14 },
+	input: { flex: 1, height: 40, padding: 0, fontFamily: "Poppins-Regular", fontSize: 14, color: "#40404A" },
 	locationButton: {
 		alignSelf: "flex-start",
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 6,
+		gap: 8,
 		height: 36,
 		paddingHorizontal: 12,
 		borderRadius: 12,
 		backgroundColor: "#1EFF00",
 	},
-	locationText: { fontFamily: "Reservation-Wide", fontSize: 14, color: "#FFFFFF" },
-	hint: { fontFamily: "Poppins-Regular", fontSize: 14, color: "rgba(255, 255, 255, 0.7)" },
+	pin: { width: 10, height: 14.5 },
+	locationText: { fontFamily: "Reservation-Wide", fontSize: 14, color: "#40404A" },
+	hint: { fontFamily: "Poppins-Regular", fontSize: 14, color: "#FFFFFF" },
 	nearby: {
 		fontFamily: "Poppins-Regular",
 		fontSize: 14,
