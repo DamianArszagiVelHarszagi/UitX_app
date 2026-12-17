@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
 import { Image } from "expo-image";
 import * as Location from "expo-location";
@@ -15,7 +14,7 @@ import {
 } from "react-native";
 import { Calendar, LocaleConfig } from "react-native-calendars";
 import Animated from "react-native-reanimated";
-import { BottomPanel } from "@/components/ui";
+import { BottomPanel, Toggle } from "@/components/ui";
 
 LocaleConfig.locales["nl"] = {
 	monthNames: [
@@ -409,17 +408,10 @@ export default function Filters({ value, onChange }) {
 						{draft.coordinates ? (
 							<Animated.Text style={styles.nearby}>Binnen 10 km van jouw locatie</Animated.Text>
 						) : null}
-						<Pressable
-							onPress={toggleBelgium}
-							style={styles.freeRow}
-							accessibilityRole="switch"
-							accessibilityState={{ checked: allBelgium }}
-						>
+						<View style={styles.freeRow}>
 							<Text style={styles.optionText}>Heel België</Text>
-							<Animated.View style={[styles.track, allBelgium && styles.trackOn]}>
-								<Animated.View style={[styles.thumb, allBelgium && styles.thumbOn]} />
-							</Animated.View>
-						</Pressable>
+							<Toggle value={allBelgium} onChange={toggleBelgium} />
+						</View>
 						<Text style={styles.hint}>Zonder keuze zie je events in Brussel.</Text>
 					</View>
 				)}
@@ -443,17 +435,10 @@ export default function Filters({ value, onChange }) {
 							<Text style={styles.optionText}>€ 0</Text>
 							<Text style={styles.optionText}>€ 50+</Text>
 						</View>
-						<Pressable
-							onPress={toggleFree}
-							style={styles.freeRow}
-							accessibilityRole="switch"
-							accessibilityState={{ checked: isFree }}
-						>
+						<View style={styles.freeRow}>
 							<Text style={styles.optionText}>Alleen gratis</Text>
-							<Animated.View style={[styles.track, isFree && styles.trackOn]}>
-								<Animated.View style={[styles.thumb, isFree && styles.thumbOn]} />
-							</Animated.View>
-						</Pressable>
+							<Toggle value={isFree} onChange={toggleFree} />
+						</View>
 					</View>
 				)}
 			</BottomPanel>
@@ -602,30 +587,6 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
-		paddingVertical: 12,
-		borderTopWidth: 1,
-		borderBottomWidth: 1,
-		borderColor: "rgba(255, 255, 255, 0.5)",
+		paddingVertical: 8,
 	},
-	track: {
-		width: 72,
-		height: 36,
-		borderRadius: 18,
-		backgroundColor: "#2A2A30",
-		transitionProperty: "backgroundColor",
-		...soft,
-	},
-	trackOn: { backgroundColor: "#1EFF00" },
-	thumb: {
-		width: 36,
-		height: 36,
-		borderRadius: 18,
-		borderWidth: 3,
-		borderColor: "#1EFF00",
-		backgroundColor: "#FFFFFF",
-		transitionProperty: "transform",
-		...soft,
-		transform: [{ translateX: 0 }],
-	},
-	thumbOn: { transform: [{ translateX: 36 }] },
 });
