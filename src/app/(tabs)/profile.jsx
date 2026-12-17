@@ -3,8 +3,8 @@ import SmallHeader from "@/components/smallheader";
 import { AvatarStack, EmptyState } from "@/components/ui";
 import { api } from "@/lib/api";
 import { getDefaultCity } from "@/lib/location-pref";
-import { Ionicons } from "@expo/vector-icons";
 import { File } from "expo-file-system";
+import { Image } from "expo-image";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -186,7 +186,7 @@ export default function ProfileScreen() {
 									accessibilityRole="button"
 									accessibilityLabel="Profielfoto veranderen"
 								>
-									<Ionicons name="pencil" size={14} color="#40404A" />
+									<Image source={require("@/assets/icons/pencil_grey.svg")} style={styles.editIcon} />
 								</TouchableOpacity>
 							</View>
 
@@ -318,16 +318,20 @@ const styles = StyleSheet.create({
 	},
 	editBadge: {
 		position: "absolute",
-		bottom: 0,
+		bottom: -3,
 		right: 0,
-		width: 28,
-		height: 28,
-		borderRadius: 14,
+		width: 24,
+		height: 24,
+		borderRadius: 12,
 		backgroundColor: "#1EFF00",
-		borderWidth: 2,
-		borderColor: "#FFFFFF",
+		borderWidth: 1.5,
+		borderColor: "#40404A",
 		alignItems: "center",
 		justifyContent: "center",
+	},
+	editIcon: {
+		width: 8,
+		height: 8,
 	},
 	userInfo: {
 		flex: 1,
