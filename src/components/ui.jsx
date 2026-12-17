@@ -127,7 +127,7 @@ export function AvatarStack({ uris, names, label, size = 28, style }) {
 	);
 }
 
-export function Heart({ saved, onPress, size = 40, style }) {
+export function Heart({ saved, onPress, size = 42, style }) {
 	const press = usePressScale(0.9);
 	const pop = useSharedValue(1);
 	const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
@@ -156,7 +156,11 @@ export function Heart({ saved, onPress, size = 40, style }) {
 			]}
 		>
 			<Animated.View style={popStyle}>
-				<Ionicons name="heart" size={size * 0.5} color={saved ? colors.green : colors.white} />
+				<Image
+					source={saved ? require("@/assets/icons/heart_white.svg") : require("@/assets/icons/heart_green.svg")}
+					style={{ width: size * 0.45, height: size * 0.39 }}
+					contentFit="contain"
+				/>
 			</Animated.View>
 		</AnimatedPressable>
 	);
@@ -346,8 +350,14 @@ const styles = StyleSheet.create({
 	stack: { flexDirection: "row", alignItems: "center" },
 	stackLabel: { flexShrink: 1, fontFamily: fonts.title, fontSize: sizes.textSmall, color: colors.text },
 
-	heart: { backgroundColor: colors.green, alignItems: "center", justifyContent: "center" },
-	heartSaved: { backgroundColor: colors.white },
+	heart: {
+		backgroundColor: colors.background,
+		borderWidth: 1,
+		borderColor: colors.green,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	heartSaved: { backgroundColor: colors.green },
 
 	large: {
 		height: 220,
