@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
 	panelButtons: { flexDirection: "row", gap: sizes.gap, marginTop: 16 },
 
 	empty: { paddingHorizontal: sizes.padding, paddingTop: sizes.padding, paddingBottom: 32, gap: sizes.padding },
-	emptyTitle: { fontFamily: fonts.title, fontSize: 23, color: colors.text },
+	emptyTitle: { fontFamily: fonts.title, fontSize: 20, color: colors.text },
 	emptyAction: {
 		fontFamily: fonts.title,
 		fontSize: sizes.textSmall,
