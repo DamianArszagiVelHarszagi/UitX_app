@@ -23,6 +23,7 @@ export default function RootLayout() {
 		"Poppins-Regular": require("@/assets/fonts/Poppins-Regular.ttf"),
 		"Poppins-Bold": require("@/assets/fonts/Poppins-Bold.ttf"),
 		"Reservation-Wide": require("@/assets/fonts/Reservation-Wide-Bold.ttf"),
+		"Reservation-Wide-Regular": require("@/assets/fonts/Reservation-Wide-Regular.ttf"),
 		"ClashDisplay-Variable": require("@/assets/fonts/ClashDisplay-Variable.ttf"),
 	});
 
