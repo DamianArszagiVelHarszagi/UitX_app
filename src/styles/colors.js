@@ -6,7 +6,6 @@ export const colors = {
 	white: "#FFFFFF",
 	text: "#FFFFFF",
 	textOnGreen: "#40404A",
-	textOnWhite: "#340C7F",
 	dim: "rgba(26, 26, 26, 0.85)",
 };
 
@@ -23,7 +22,6 @@ export const sizes = {
 	text: 16,
 	textLarge: 18,
 	logo: 110,
-	radiusSmall: 6,
 	radiusLarge: 20,
 	padding: 16,
 	gap: 8,

@@ -196,13 +196,13 @@ export default function AddFriendScreen() {
 						<View style={styles.qrButtons}>
 							<Button
 								label="Mijn QR"
-								icon={<Ionicons name="qr-code" size={20} color="#FFFFFF" />}
+								icon={<Ionicons name="qr-code" size={20} color="#40404A" />}
 								onPress={() => setMode(mode === "qr" ? null : "qr")}
 								style={styles.qrButton}
 							/>
 							<Button
 								label="Scan QR"
-								icon={<Ionicons name="scan" size={20} color="#FFFFFF" />}
+								icon={<Ionicons name="scan" size={20} color="#40404A" />}
 								onPress={mode === "scan" ? () => setMode(null) : startScan}
 								style={styles.qrButton}
 							/>

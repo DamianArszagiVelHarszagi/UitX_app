@@ -154,7 +154,7 @@ export default function CategoryScreen() {
 					<View style={styles.header}>
 						<Button
 							label="Terug"
-							icon={<Ionicons name="chevron-back" size={20} color="#FFFFFF" />}
+							icon={<Ionicons name="chevron-back" size={20} color="#40404A" />}
 							onPress={goBack}
 							style={styles.back}
 						/>
