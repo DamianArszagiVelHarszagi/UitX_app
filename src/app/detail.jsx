@@ -337,7 +337,7 @@ export default function DetailScreen() {
 const styles = StyleSheet.create({
 	screen: {
 		flex: 1,
-		backgroundColor: "#3B3B40",
+		backgroundColor: "#40404A",
 	},
 	center: {
 		alignItems: "center",
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 		gap: 5,
-		backgroundColor: "#2E0F78",
+		backgroundColor: "#340C7F",
 		paddingHorizontal: 14,
 		paddingVertical: 7,
 		borderRadius: 5,
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		gap: 7,
 		alignSelf: "flex-start",
-		backgroundColor: "#2E0F78",
+		backgroundColor: "#340C7F",
 		paddingHorizontal: 16,
 		paddingVertical: 9,
 		borderRadius: 5,
@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
 		gap: 14,
 		paddingHorizontal: 20,
 		paddingTop: 12,
-		backgroundColor: "#3B3B40",
+		backgroundColor: "#40404A",
 	},
 	saveButton: {
 		width: 54,
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 	},
 	saveButtonActive: {
-		backgroundColor: "#3B3B40",
+		backgroundColor: "#40404A",
 		borderWidth: 2,
 		borderColor: "#1EFF00",
 	},

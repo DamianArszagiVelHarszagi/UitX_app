@@ -16,13 +16,14 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useReducedMotion } from "react-native-reanimated";
 
 SplashScreen.preventAutoHideAsync();
-SystemUI.setBackgroundColorAsync("#3B3B40");
+SystemUI.setBackgroundColorAsync("#40404A");
 
 export default function RootLayout() {
 	const [loaded, error] = useFonts({
 		"Poppins-Regular": require("@/assets/fonts/Poppins-Regular.ttf"),
 		"Poppins-Bold": require("@/assets/fonts/Poppins-Bold.ttf"),
 		"Reservation-Wide": require("@/assets/fonts/Reservation-Wide-Bold.ttf"),
+		"Reservation-Wide-Regular": require("@/assets/fonts/Reservation-Wide-Regular.ttf"),
 		"ClashDisplay-Variable": require("@/assets/fonts/ClashDisplay-Variable.ttf"),
 	});
 
@@ -82,7 +83,7 @@ function Routes() {
 			<Stack
 				screenOptions={{
 					headerShown: false,
-					contentStyle: { backgroundColor: "#3B3B40" },
+					contentStyle: { backgroundColor: "#40404A" },
 				}}
 			>
 				<Stack.Protected guard={!!token} redirectTo="/login">

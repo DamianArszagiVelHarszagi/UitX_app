@@ -328,7 +328,7 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
 	screen: {
 		flex: 1,
-		backgroundColor: "#3B3B40",
+		backgroundColor: "#40404A",
 	},
 	scroll: {
 		flex: 1,
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
 		marginBottom: 13,
 	},
 	card: {
-		backgroundColor: "#2E0F78",
+		backgroundColor: "#340C7F",
 		borderRadius: 17,
 		marginHorizontal: 4,
 		overflow: "hidden",
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
 		right: 0,
 		paddingTop: 12,
 		paddingHorizontal: 20,
-		backgroundColor: "#3B3B40",
+		backgroundColor: "#40404A",
 	},
 	logoutButton: {
 		height: 54,

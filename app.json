@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "uitxapp",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#3B3B40",
+    "backgroundColor": "#40404A",
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#1EFF00",
