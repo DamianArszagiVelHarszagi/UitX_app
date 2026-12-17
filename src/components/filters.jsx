@@ -296,7 +296,7 @@ export default function Filters({ value, onChange }) {
 									<Text style={styles.optionText}>{label}</Text>
 									<Animated.View style={[styles.box, checked && styles.boxOn]}>
 										<Animated.View style={[styles.mark, checked && styles.markOn]}>
-											<Ionicons name="checkmark" size={18} color="#FFFFFF" />
+											<Image source={require("@/assets/icons/check_grey.svg")} style={styles.check} contentFit="contain" />
 										</Animated.View>
 									</Animated.View>
 								</Pressable>
@@ -486,7 +486,7 @@ const styles = StyleSheet.create({
 	dotOn: { opacity: 1, transform: [{ scale: 1 }] },
 
 	option: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-	categoryOption: { paddingVertical: 4 },
+	categoryOption: { paddingVertical: 8 },
 	dateOption: { paddingVertical: 6 },
 	optionText: { fontFamily: "Poppins-Regular", fontSize: 16, color: "#FFFFFF" },
 	dateText: { transitionProperty: "color", ...soft },
@@ -520,6 +520,7 @@ const styles = StyleSheet.create({
 		...soft,
 	},
 	boxOn: { backgroundColor: "#1EFF00", borderColor: "#1EFF00" },
+	check: { width: 15.45, height: 12.12 },
 	mark: { opacity: 0, transform: [{ scale: 0.5 }], transitionProperty: ["opacity", "transform"], ...soft },
 	markOn: { opacity: 1, transform: [{ scale: 1 }] },
 
