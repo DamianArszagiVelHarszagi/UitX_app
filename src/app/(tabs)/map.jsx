@@ -246,7 +246,7 @@ export default function MapScreen() {
 					</Animated.View>
 				)}
 
-				<View style={[styles.bottom, { bottom: navSpace + 20 }]}>
+				<View style={[styles.bottom, { bottom: navSpace + 16 }]}>
 					{selectedEvent && (
 						<Animated.View entering={FadeInDown.duration(250)} exiting={FadeOutDown.duration(200)}>
 							<Pressable style={styles.card} onPress={() => pickEvent(selectedEvent)}>
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
 	},
 	top: {
 		position: "absolute",
-		top: 20,
+		top: 16,
 		left: 16,
 		right: 16,
 		alignItems: "flex-start",
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
 		backgroundColor: "#340C7F",
 		color: "#FFFFFF",
 		fontFamily: "Poppins-Regular",
-		fontSize: 16,
+		fontSize: 14,
 		paddingVertical: 8,
 		paddingHorizontal: 16,
 		borderRadius: 20,
