@@ -1,5 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
-import Slider from "@react-native-community/slider";
+import { Image } from "expo-image";
 import * as Location from "expo-location";
 import { useRef, useState } from "react";
 import {
@@ -14,7 +13,7 @@ import {
 } from "react-native";
 import { Calendar, LocaleConfig } from "react-native-calendars";
 import Animated from "react-native-reanimated";
-import { BottomPanel } from "@/components/ui";
+import { BottomPanel, Slider, Toggle } from "@/components/ui";
 
 LocaleConfig.locales["nl"] = {
 	monthNames: [
@@ -106,7 +105,7 @@ function periodMarks(from, to) {
 	while (dateString <= end) {
 		marks[dateString] = {
 			color: "#1EFF00",
-			customTextStyle: { color: "#FFFFFF", fontFamily: "Poppins-Bold" },
+			customTextStyle: { color: "#40404A", fontFamily: "Poppins-Bold" },
 		};
 		date.setDate(date.getDate() + 1);
 		dateString = toDateString(date);
@@ -265,7 +264,7 @@ export default function Filters({ value, onChange }) {
 						style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
 					>
 						<Text style={styles.pillText}>{label}</Text>
-						<Ionicons name="chevron-down" size={16} color="#1A1A1A" />
+						<Image source={require("@/assets/icons/chevron_down_grey.svg")} style={styles.pillChevron} contentFit="contain" />
 						<Animated.View style={[styles.dot, active[name] && styles.dotOn]} />
 					</Pressable>
 				))}
@@ -295,7 +294,7 @@ export default function Filters({ value, onChange }) {
 									<Text style={styles.optionText}>{label}</Text>
 									<Animated.View style={[styles.box, checked && styles.boxOn]}>
 										<Animated.View style={[styles.mark, checked && styles.markOn]}>
-											<Ionicons name="checkmark" size={18} color="#FFFFFF" />
+											<Image source={require("@/assets/icons/check_grey.svg")} style={styles.check} contentFit="contain" />
 										</Animated.View>
 									</Animated.View>
 								</Pressable>
@@ -346,20 +345,31 @@ export default function Filters({ value, onChange }) {
 									markedDates={periodMarks(draft.date_from, draft.date_to)}
 									onDayPress={pickDay}
 									disableAllTouchEventsForDisabledDays
+									renderArrow={(direction) => (
+										<Image
+											source={
+												direction === "left"
+													? require("@/assets/icons/chevron_left_big_green.svg")
+													: require("@/assets/icons/chevron_right_big_green.svg")
+											}
+											style={styles.arrow}
+											contentFit="contain"
+										/>
+									)}
 									theme={{
 										calendarBackground: "#340C7F",
 										monthTextColor: "#FFFFFF",
 										textMonthFontFamily: "Reservation-Wide",
 										textMonthFontSize: 16,
-										arrowColor: "#FFFFFF",
 										textSectionTitleColor: "#FFFFFF",
 										textDayHeaderFontFamily: "Poppins-Regular",
 										textDayHeaderFontSize: 14,
 										dayTextColor: "#FFFFFF",
 										textDayFontFamily: "Poppins-Regular",
 										textDayFontSize: 14,
-										textDisabledColor: "#7665A8",
-										textInactiveColor: "#7665A8",
+										// wit met opacity, zo blijft het in het palet
+										textDisabledColor: "rgba(255, 255, 255, 0.4)",
+										textInactiveColor: "rgba(255, 255, 255, 0.4)",
 										todayTextColor: "#1EFF00",
 									}}
 								/>
@@ -372,12 +382,12 @@ export default function Filters({ value, onChange }) {
 					<View style={styles.block}>
 						<Text style={styles.optionText}>Locatie</Text>
 						<View style={styles.search}>
-							<Ionicons name="search" size={18} color="#1EFF00" />
+							<Image source={require("@/assets/icons/search_green.svg")} style={styles.searchIcon} contentFit="contain" />
 							<TextInput
 								value={draft.city}
 								onChangeText={changeCity}
 								placeholder="Zoek een stad"
-								placeholderTextColor="#8E8E93"
+								placeholderTextColor="rgba(64, 64, 74, 0.6)"
 								returnKeyType="search"
 								onSubmitEditing={apply}
 								style={styles.input}
@@ -391,57 +401,33 @@ export default function Filters({ value, onChange }) {
 								(pressed || locating) && styles.pressed,
 							]}
 						>
-							<Ionicons name="location" size={16} color="#FFFFFF" />
+							<Image source={require("@/assets/icons/pin_grey.svg")} style={styles.pin} contentFit="contain" />
 							<Text style={styles.locationText}>{locating ? "Zoeken..." : "Mijn locatie"}</Text>
 						</Pressable>
 						{draft.coordinates ? (
 							<Animated.Text style={styles.nearby}>Binnen 10 km van jouw locatie</Animated.Text>
 						) : null}
-						<Pressable
-							onPress={toggleBelgium}
-							style={styles.freeRow}
-							accessibilityRole="switch"
-							accessibilityState={{ checked: allBelgium }}
-						>
+						<View style={styles.freeRow}>
 							<Text style={styles.optionText}>Heel België</Text>
-							<Animated.View style={[styles.track, allBelgium && styles.trackOn]}>
-								<Animated.View style={[styles.thumb, allBelgium && styles.thumbOn]} />
-							</Animated.View>
-						</Pressable>
+							<Toggle value={allBelgium} onChange={toggleBelgium} />
+						</View>
 						<Text style={styles.hint}>Zonder keuze zie je events in Brussel.</Text>
 					</View>
 				)}
 
 				{panel === "price" && (
-					<View>
+					<View style={styles.block}>
 						<Text style={styles.optionText}>Maximaal per persoon</Text>
 						<Text style={styles.amount}>{price >= 50 ? "€ 50+" : `€ ${price}`}</Text>
-						<Slider
-							minimumValue={0}
-							maximumValue={50}
-							step={1}
-							value={price}
-							onValueChange={changePrice}
-							minimumTrackTintColor="#1EFF00"
-							maximumTrackTintColor="#2A2A30"
-							thumbTintColor="#FFFFFF"
-							style={styles.slider}
-						/>
+						<Slider value={price} min={0} max={50} step={1} onChange={changePrice} />
 						<View style={styles.limits}>
 							<Text style={styles.optionText}>€ 0</Text>
 							<Text style={styles.optionText}>€ 50+</Text>
 						</View>
-						<Pressable
-							onPress={toggleFree}
-							style={styles.freeRow}
-							accessibilityRole="switch"
-							accessibilityState={{ checked: isFree }}
-						>
+						<View style={styles.freeRow}>
 							<Text style={styles.optionText}>Alleen gratis</Text>
-							<Animated.View style={[styles.track, isFree && styles.trackOn]}>
-								<Animated.View style={[styles.thumb, isFree && styles.thumbOn]} />
-							</Animated.View>
-						</Pressable>
+							<Toggle value={isFree} onChange={toggleFree} />
+						</View>
 					</View>
 				)}
 			</BottomPanel>
@@ -452,19 +438,21 @@ export default function Filters({ value, onChange }) {
 const soft = { transitionDuration: 200, transitionTimingFunction: "ease-out" };
 
 const styles = StyleSheet.create({
-	row: { gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
+	row: { gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
 	pill: {
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 4,
-		height: 38,
-		paddingLeft: 14,
-		paddingRight: 10,
-		borderRadius: 19,
+		gap: 8,
+		height: 41,
+		paddingHorizontal: 12,
+		borderRadius: 34,
+		borderWidth: 1,
+		borderColor: "#1EFF00",
 		backgroundColor: "#1EFF00",
 	},
 	pressed: { opacity: 0.7 },
-	pillText: { fontFamily: "Poppins-Bold", fontSize: 15, color: "#1A1A1A" },
+	pillText: { fontFamily: "Reservation-Wide", fontSize: 14, color: "#40404A" },
+	pillChevron: { width: 8.4, height: 5.17 },
 	dot: {
 		position: "absolute",
 		top: -3,
@@ -483,27 +471,28 @@ const styles = StyleSheet.create({
 	dotOn: { opacity: 1, transform: [{ scale: 1 }] },
 
 	option: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-	categoryOption: { paddingVertical: 4 },
-	dateOption: { paddingVertical: 6 },
+	categoryOption: { paddingVertical: 8 },
+	dateOption: { paddingVertical: 8 },
 	optionText: { fontFamily: "Poppins-Regular", fontSize: 16, color: "#FFFFFF" },
 	dateText: { transitionProperty: "color", ...soft },
 	chosen: { fontFamily: "Poppins-Bold", color: "#1EFF00" },
 	dateChoice: {
 		flex: 1,
-		marginHorizontal: 12,
+		marginHorizontal: 16,
 		textAlign: "right",
 		fontFamily: "Poppins-Regular",
 		fontSize: 14,
 		color: "#1EFF00",
 	},
 	calendarCard: {
-		marginTop: 12,
+		marginTop: 16,
 		backgroundColor: "#340C7F",
 		borderRadius: 20,
-		paddingVertical: 10,
+		paddingVertical: 8,
 		paddingHorizontal: 8,
 		overflow: "hidden",
 	},
+	arrow: { width: 17, height: 32 },
 
 	box: {
 		width: 24,
@@ -517,6 +506,7 @@ const styles = StyleSheet.create({
 		...soft,
 	},
 	boxOn: { backgroundColor: "#1EFF00", borderColor: "#1EFF00" },
+	check: { width: 15.45, height: 12.12 },
 	mark: { opacity: 0, transform: [{ scale: 0.5 }], transitionProperty: ["opacity", "transform"], ...soft },
 	markOn: { opacity: 1, transform: [{ scale: 1 }] },
 
@@ -544,31 +534,33 @@ const styles = StyleSheet.create({
 	},
 	radioDotOn: { opacity: 1, transform: [{ scale: 1 }] },
 
-	block: { gap: 10 },
+	block: { gap: 8 },
 	search: {
 		flexDirection: "row",
 		alignItems: "center",
 		gap: 8,
 		height: 40,
-		paddingHorizontal: 14,
+		paddingHorizontal: 16,
 		borderRadius: 20,
 		borderWidth: 1,
 		borderColor: "#1EFF00",
 		backgroundColor: "#FFFFFF",
 	},
-	input: { flex: 1, height: 40, padding: 0, fontFamily: "Poppins-Regular", fontSize: 14, color: "#1A1A1A" },
+	searchIcon: { width: 14, height: 14 },
+	input: { flex: 1, height: 40, padding: 0, fontFamily: "Poppins-Regular", fontSize: 14, color: "#40404A" },
 	locationButton: {
 		alignSelf: "flex-start",
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 6,
+		gap: 8,
 		height: 36,
 		paddingHorizontal: 12,
 		borderRadius: 12,
 		backgroundColor: "#1EFF00",
 	},
-	locationText: { fontFamily: "Reservation-Wide", fontSize: 14, color: "#FFFFFF" },
-	hint: { fontFamily: "Poppins-Regular", fontSize: 14, color: "rgba(255, 255, 255, 0.7)" },
+	pin: { width: 10, height: 14.5 },
+	locationText: { fontFamily: "Reservation-Wide", fontSize: 14, color: "#40404A" },
+	hint: { fontFamily: "Poppins-Regular", fontSize: 14, color: "#FFFFFF" },
 	nearby: {
 		fontFamily: "Poppins-Regular",
 		fontSize: 14,
@@ -577,37 +569,12 @@ const styles = StyleSheet.create({
 		animationDuration: 250,
 	},
 
-	amount: { fontFamily: "Poppins-Bold", fontSize: 52, color: "#FFFFFF", marginTop: 4 },
-	slider: { height: 40, marginTop: 8 },
-	limits: { flexDirection: "row", justifyContent: "space-between", marginTop: 4, marginBottom: 12 },
+	amount: { fontFamily: "Reservation-Wide", fontSize: 52, color: "#FFFFFF" },
+	limits: { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
 	freeRow: {
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
-		paddingVertical: 12,
-		borderTopWidth: 1,
-		borderBottomWidth: 1,
-		borderColor: "rgba(255, 255, 255, 0.5)",
+		paddingVertical: 8,
 	},
-	track: {
-		width: 72,
-		height: 36,
-		borderRadius: 18,
-		backgroundColor: "#2A2A30",
-		transitionProperty: "backgroundColor",
-		...soft,
-	},
-	trackOn: { backgroundColor: "#1EFF00" },
-	thumb: {
-		width: 36,
-		height: 36,
-		borderRadius: 18,
-		borderWidth: 3,
-		borderColor: "#1EFF00",
-		backgroundColor: "#FFFFFF",
-		transitionProperty: "transform",
-		...soft,
-		transform: [{ translateX: 0 }],
-	},
-	thumbOn: { transform: [{ translateX: 36 }] },
 });
