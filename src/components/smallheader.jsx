@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { colors, fonts } from "@/styles/colors";
 
 export default function SmallHeader({
 	title,
@@ -10,7 +10,7 @@ export default function SmallHeader({
 	backButton = false,
 	onBack,
 	actionHref = "/profile",
-	actionIcon = require("@/assets/icons/profile_white.svg"),
+	actionIcon = require("@/assets/icons/profile_grey.svg"),
 	actionAccessibilityLabel = "Profile",
 }) {
 	return (
@@ -22,7 +22,11 @@ export default function SmallHeader({
 						onPress={onBack}
 						accessibilityLabel="Terug"
 					>
-						<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+						<Image
+							source={require("@/assets/icons/back_grey.svg")}
+							style={styles.backIcon}
+							contentFit="contain"
+						/>
 					</TouchableOpacity>
 				) : null}
 				<Text
@@ -65,13 +69,13 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "center",
-		paddingHorizontal: 20,
+		paddingHorizontal: 16,
 	},
 	title: {
-		fontFamily: "ClashDisplay-Variable",
+		fontFamily: fonts.logo,
 		fontWeight: "bold",
 		fontSize: 50,
-		color: "#1EFF00",
+		color: colors.green,
 	},
 	rowWithBack: {
 		justifyContent: "flex-start",
@@ -80,18 +84,22 @@ const styles = StyleSheet.create({
 		marginLeft: 16,
 	},
 	backButton: {
-		width: 42,
-		height: 42,
-		borderRadius: 21,
-		backgroundColor: "#1EFF00",
+		width: 38,
+		height: 38,
+		borderRadius: 19,
+		backgroundColor: colors.green,
 		alignItems: "center",
 		justifyContent: "center",
 	},
+	backIcon: {
+		width: 11,
+		height: 14,
+	},
 	actionButton: {
-		width: 40,
-		height: 40,
-		borderRadius: 20,
-		backgroundColor: "#1EFF00",
+		width: 45,
+		height: 45,
+		borderRadius: 22.5,
+		backgroundColor: colors.green,
 		alignItems: "center",
 		justifyContent: "center",
 	},
