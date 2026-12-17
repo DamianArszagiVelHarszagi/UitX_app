@@ -38,21 +38,23 @@ function usePressScale(pressedScale) {
 
 export function Button({ label, onPress, variant = "primary", icon, style }) {
 	const press = usePressScale(0.96);
+	// secondary is de oude naam, schermen gebruiken die nog
+	const look = variant === "secondary" ? "outline" : variant;
 	return (
 		<AnimatedPressable
 			onPress={onPress}
 			onPressIn={press.onPressIn}
 			onPressOut={press.onPressOut}
 			accessibilityRole="button"
-			style={[styles.button, styles[variant], style, press.style]}
+			style={[styles.button, styles[look], style, press.style]}
 		>
 			{icon}
 			<Text
 				numberOfLines={1}
 				style={[
 					styles.buttonLabel,
-					variant === "secondary" && styles.greenText,
-					variant === "clear" && styles.roseText,
+					look === "outline" && styles.greenText,
+					look === "clear" && styles.whiteText,
 				]}
 			>
 				{label}
@@ -304,11 +306,12 @@ const styles = StyleSheet.create({
 	text: { fontFamily: fonts.body, fontSize: sizes.text, color: colors.text },
 	smallText: { fontFamily: fonts.body, fontSize: sizes.textSmall, color: colors.text },
 	greenText: { color: colors.green },
-	roseText: { color: colors.rosered },
+	whiteText: { color: colors.white },
 
 	button: {
-		height: sizes.button,
-		paddingHorizontal: sizes.padding,
+		minHeight: sizes.button,
+		paddingHorizontal: 24,
+		paddingVertical: 8,
 		borderRadius: 15,
 		flexDirection: "row",
 		alignItems: "center",
@@ -316,8 +319,8 @@ const styles = StyleSheet.create({
 		gap: sizes.gap,
 	},
 	primary: { backgroundColor: colors.green },
-	secondary: { borderWidth: 1, borderColor: colors.green, backgroundColor: colors.background },
-	clear: { borderWidth: 1, borderColor: colors.rosered, backgroundColor: colors.background },
+	outline: { borderWidth: 1, borderColor: colors.green, backgroundColor: colors.background },
+	clear: { borderWidth: 1, borderColor: colors.white, backgroundColor: colors.background },
 	buttonLabel: { flexShrink: 1, fontFamily: fonts.title, fontSize: sizes.textLarge, color: colors.textOnGreen },
 
 	tag: {
