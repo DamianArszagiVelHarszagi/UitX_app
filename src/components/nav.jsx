@@ -12,25 +12,25 @@ const tabs = [
 		href: "/",
 		label: "Home",
 		greenIcon: require("@/assets/icons/home_green.svg"),
-		whiteIcon: require("@/assets/icons/home_white.svg"),
+		greyIcon: require("@/assets/icons/home_grey.svg"),
 	},
 	{
 		href: "/browse",
 		label: "Ontdekken",
 		greenIcon: require("@/assets/icons/browse_green.svg"),
-		whiteIcon: require("@/assets/icons/browse_white.svg"),
+		greyIcon: require("@/assets/icons/browse_grey.svg"),
 	},
 	{
 		href: "/map",
 		label: "Kaart",
 		greenIcon: require("@/assets/icons/map_green.svg"),
-		whiteIcon: require("@/assets/icons/map_white.svg"),
+		greyIcon: require("@/assets/icons/map_grey.svg"),
 	},
 	{
 		href: "/friends",
 		label: "Vrienden",
 		greenIcon: require("@/assets/icons/friends_green.svg"),
-		whiteIcon: require("@/assets/icons/friends_white.svg"),
+		greyIcon: require("@/assets/icons/friends_grey.svg"),
 	},
 ];
 
@@ -59,7 +59,7 @@ export default function Navbar() {
 						>
 							<Animated.View layout={grow}>
 								<Image
-									source={isActive ? tab.greenIcon : tab.whiteIcon}
+									source={isActive ? tab.greenIcon : tab.greyIcon}
 									style={isActive ? styles.activeIcon : styles.icon}
 									contentFit="contain"
 								/>
@@ -109,6 +109,7 @@ const styles = StyleSheet.create({
 	activeTab: {
 		height: 46,
 		paddingHorizontal: 15,
+		borderRadius: 22,
 		backgroundColor: colors.background,
 	},
 	icon: {
