@@ -354,6 +354,12 @@ export function Slider({ value, min, max, step = 1, onChange }) {
 				onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
 				accessibilityRole="adjustable"
 				accessibilityValue={{ min, max, now: value }}
+				accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+				onAccessibilityAction={(event) => {
+					const change = event.nativeEvent.actionName === "increment" ? step : -step;
+					const next = Math.min(Math.max(value + change, min), max);
+					if (next !== value) onChange(next);
+				}}
 				style={styles.slider}
 			>
 				<View style={styles.sliderTrack}>
