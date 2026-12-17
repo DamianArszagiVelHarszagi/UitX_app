@@ -5,7 +5,7 @@ export const colors = {
 	background: "#40404A",
 	white: "#FFFFFF",
 	text: "#FFFFFF",
-	textOnGreen: "#FFFFFF",
+	textOnGreen: "#40404A",
 	textOnWhite: "#340C7F",
 	dim: "rgba(26, 26, 26, 0.85)",
 };
