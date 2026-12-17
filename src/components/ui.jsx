@@ -54,6 +54,7 @@ export function Button({ label, onPress, variant = "primary", icon, style }) {
 			onPressIn={press.onPressIn}
 			onPressOut={press.onPressOut}
 			accessibilityRole="button"
+			hitSlop={8}
 			style={[styles.button, styles[look], style, press.style]}
 		>
 			{icon}
@@ -321,7 +322,7 @@ export function Toggle({ value, onChange, label }) {
 	);
 }
 
-export function Slider({ value, min, max, step = 1, onChange }) {
+export function Slider({ value, min, max, step = 1, onChange, label }) {
 	const [width, setWidth] = useState(0);
 	// 40 is het bolletje, 20 de helft ervan
 	const room = Math.max(width - 40, 1);
@@ -343,6 +344,7 @@ export function Slider({ value, min, max, step = 1, onChange }) {
 	});
 	const tap = useTapGesture({
 		runOnJS: true,
+		maxDistance: 10,
 		onActivate: (event) => moveTo(event.x),
 	});
 	// wie eerst actief wordt wint: stil tikken = tap, slepen = pan
@@ -352,6 +354,8 @@ export function Slider({ value, min, max, step = 1, onChange }) {
 		<GestureDetector gesture={gesture}>
 			<View
 				onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+				accessible
+				accessibilityLabel={label}
 				accessibilityRole="adjustable"
 				accessibilityValue={{ min, max, now: value }}
 				accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}

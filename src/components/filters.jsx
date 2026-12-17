@@ -387,7 +387,7 @@ export default function Filters({ value, onChange }) {
 								value={draft.city}
 								onChangeText={changeCity}
 								placeholder="Zoek een stad"
-								placeholderTextColor="rgba(64, 64, 74, 0.6)"
+								placeholderTextColor="#999999"
 								returnKeyType="search"
 								onSubmitEditing={apply}
 								style={styles.input}
@@ -409,7 +409,7 @@ export default function Filters({ value, onChange }) {
 						) : null}
 						<View style={styles.freeRow}>
 							<Text style={styles.optionText}>Heel België</Text>
-							<Toggle value={allBelgium} onChange={toggleBelgium} />
+							<Toggle value={allBelgium} onChange={toggleBelgium} label="Heel België" />
 						</View>
 						<Text style={styles.hint}>Zonder keuze zie je events in Brussel.</Text>
 					</View>
@@ -419,14 +419,14 @@ export default function Filters({ value, onChange }) {
 					<View style={styles.block}>
 						<Text style={styles.optionText}>Maximaal per persoon</Text>
 						<Text style={styles.amount}>{price >= 50 ? "€ 50+" : `€ ${price}`}</Text>
-						<Slider value={price} min={0} max={50} step={1} onChange={changePrice} />
+						<Slider value={price} min={0} max={50} step={1} onChange={changePrice} label="Maximum prijs" />
 						<View style={styles.limits}>
 							<Text style={styles.optionText}>€ 0</Text>
 							<Text style={styles.optionText}>€ 50+</Text>
 						</View>
 						<View style={styles.freeRow}>
 							<Text style={styles.optionText}>Alleen gratis</Text>
-							<Toggle value={isFree} onChange={toggleFree} />
+							<Toggle value={isFree} onChange={toggleFree} label="Alleen gratis" />
 						</View>
 					</View>
 				)}
