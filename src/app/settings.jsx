@@ -1,5 +1,5 @@
 import SmallHeader from "@/components/smallheader";
-import { BottomPanel } from "@/components/ui";
+import { BottomPanel, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
@@ -38,21 +38,6 @@ const openSettingsButtons = [
 	{ text: "Annuleren", style: "cancel" },
 	{ text: "Open instellingen", onPress: () => Linking.openSettings() },
 ];
-
-function Switch({ value, onChange, disabled = false }) {
-	return (
-		<TouchableOpacity
-			style={[styles.switch, value && styles.switchOn]}
-			onPress={() => onChange(!value)}
-			activeOpacity={0.8}
-			disabled={disabled}
-			accessibilityRole="switch"
-			accessibilityState={{ checked: value }}
-		>
-			<View style={[styles.switchThumb, value && styles.switchThumbOn]} />
-		</TouchableOpacity>
-	);
-}
 
 export default function SettingsScreen() {
 	const router = useRouter();
@@ -108,6 +93,7 @@ export default function SettingsScreen() {
 	}, []);
 
 	async function handleToggleNotifications(nextValue) {
+		if (updatingNotifications) return;
 		const previous = notifications;
 		setUpdatingNotifications(true);
 
@@ -141,6 +127,7 @@ export default function SettingsScreen() {
 	}
 
 	async function handleToggleLocation(nextValue) {
+		if (updatingLocation) return;
 		if (!nextValue) {
 			setUseLocation(false);
 			await setUseMyLocationPref(false);
@@ -247,10 +234,10 @@ export default function SettingsScreen() {
 							<Text style={styles.rowTitle}>Meldingen voor events</Text>
 							<Text style={styles.rowSubtitle}>Krijg een herinnering voor een event</Text>
 						</View>
-						<Switch
+						<Toggle
 							value={notifications}
 							onChange={handleToggleNotifications}
-							disabled={updatingNotifications}
+							label="Meldingen voor events"
 						/>
 					</View>
 				</View>
@@ -263,10 +250,10 @@ export default function SettingsScreen() {
 								<Text style={styles.rowTitle}>Gebruik mijn locatie</Text>
 								<Text style={styles.rowSubtitle}>Om events in de buurt te ontdekken</Text>
 							</View>
-							<Switch
+							<Toggle
 								value={useLocation}
 								onChange={handleToggleLocation}
-								disabled={updatingLocation}
+								label="Gebruik mijn locatie"
 							/>
 						</View>
 						<TouchableOpacity
@@ -374,26 +361,6 @@ const styles = StyleSheet.create({
 		fontFamily: "Poppins-Regular",
 		fontSize: 14,
 		color: "#FFFFFF",
-	},
-	switch: {
-		width: 52,
-		height: 24,
-		borderRadius: 12,
-		backgroundColor: "#9A9A9A",
-		padding: 4,
-		justifyContent: "center",
-	},
-	switchOn: {
-		backgroundColor: "#1EFF00",
-	},
-	switchThumb: {
-		width: 16,
-		height: 16,
-		borderRadius: 8,
-		backgroundColor: "#FFFFFF",
-	},
-	switchThumbOn: {
-		alignSelf: "flex-end",
 	},
 	cityValueRow: {
 		flexDirection: "row",
