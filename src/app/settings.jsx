@@ -1,5 +1,5 @@
 import SmallHeader from "@/components/smallheader";
-import { BottomPanel, Toggle } from "@/components/ui";
+import { BottomPanel, Button, Toggle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
@@ -302,10 +302,8 @@ export default function SettingsScreen() {
 				</ScrollView>
 			</BottomPanel>
 
-			<View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }] }>
-				<TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.85}>
-					<Text style={styles.logoutText}>Uitloggen</Text>
-				</TouchableOpacity>
+			<View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+				<Button label="Uitloggen" variant="clear" onPress={handleLogout} />
 				<TouchableOpacity style={styles.linkButton} onPress={() => router.push("/voorwaarden")} accessibilityRole="link">
 					<Text style={styles.linkText}>Voorwaarden en privacy</Text>
 				</TouchableOpacity>
@@ -412,22 +410,9 @@ const styles = StyleSheet.create({
 		bottom: 0,
 		left: 0,
 		right: 0,
-		paddingTop: 12,
-		paddingHorizontal: 20,
+		paddingTop: 16,
+		paddingHorizontal: 16,
 		backgroundColor: "#40404A",
-	},
-	logoutButton: {
-		height: 54,
-		borderRadius: 999,
-		backgroundColor: "#1EFF00",
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	logoutText: {
-		fontFamily: "Reservation-Wide",
-		fontWeight: "bold",
-		fontSize: 20,
-		color: "#FFFFFF",
 	},
 	linkButton: {
 		minHeight: 44,
@@ -435,9 +420,9 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 	},
 	linkText: {
-		fontFamily: "Poppins-Regular",
-		fontSize: 16,
-		color: "#FFFFFF",
+		fontFamily: "Reservation-Wide",
+		fontSize: 14,
+		color: "#1EFF00",
 		textDecorationLine: "underline",
 	},
 });
