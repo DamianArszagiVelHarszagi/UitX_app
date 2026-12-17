@@ -122,7 +122,7 @@ export default function CategoryScreen() {
 	const isCurrent = result.name === name;
 	const isLoading = isKnown && !isCurrent;
 	const events = isCurrent ? result.events : [];
-	const cardWidth = (width - 44) / 2;
+	const cardWidth = (width - 48) / 2;
 
 	let empty;
 	if (isLoading) {
@@ -166,14 +166,16 @@ export default function CategoryScreen() {
 							/>
 							<Text style={styles.backLabel}>Terug</Text>
 						</Pressable>
-						<Text style={styles.title}>{isKnown ? titles[name] : "Activiteiten"}</Text>
+						<Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+							{isKnown ? titles[name] : "Activiteiten"}
+						</Text>
 					</View>
 				}
 				data={events}
 				numColumns={2}
 				keyExtractor={(event) => String(event.id)}
 				columnWrapperStyle={styles.column}
-				contentContainerStyle={[styles.list, { paddingTop: insets.top + 16 }]}
+				contentContainerStyle={[styles.list, { paddingTop: insets.top + 24 }]}
 				onEndReached={loadMore}
 				onEndReachedThreshold={1}
 				ListEmptyComponent={<Animated.View entering={FadeIn.duration(250)}>{empty}</Animated.View>}
@@ -199,7 +201,7 @@ export default function CategoryScreen() {
 
 const styles = StyleSheet.create({
 	container: { flex: 1, backgroundColor: "#40404A" },
-	header: { paddingHorizontal: 16, gap: 20 },
+	header: { paddingHorizontal: 16, gap: 24 },
 	// geen Button, die heeft label 18 en hier moet het 16 zijn
 	back: {
 		alignSelf: "flex-start",
@@ -214,8 +216,8 @@ const styles = StyleSheet.create({
 	pressed: { opacity: 0.8 },
 	backIcon: { width: 10, height: 14 },
 	backLabel: { fontFamily: "Reservation-Wide", fontSize: 16, color: "#40404A" },
-	title: { fontFamily: "Reservation-Wide", fontSize: 28, color: "#FFFFFF" },
-	list: { paddingBottom: navHeight + 40, gap: 24 },
-	column: { paddingHorizontal: 16, gap: 12 },
+	title: { fontFamily: "Reservation-Wide", fontSize: 20, color: "#FFFFFF" },
+	list: { paddingBottom: navHeight + 32, gap: 24 },
+	column: { paddingHorizontal: 16, gap: 16 },
 	loading: { marginTop: 40 },
 });
