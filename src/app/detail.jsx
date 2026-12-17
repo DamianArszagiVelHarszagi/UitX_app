@@ -1,5 +1,5 @@
 import JoinButton from "@/components/joinbutton";
-import { AvatarStack, Button, Chip, Tag } from "@/components/ui";
+import { AvatarCircle, Button, Chip, Tag } from "@/components/ui";
 import { api } from "@/lib/api";
 import { photoUrl, toEvent } from "@/lib/events";
 import { Ionicons } from "@expo/vector-icons";
@@ -197,14 +197,14 @@ export default function DetailScreen() {
 					</View>
 
 					{event.ticketUrl ? (
-						<TouchableOpacity
-							style={styles.ticketRow}
+						<Pressable
+							style={styles.ticket}
 							onPress={() => Linking.openURL(event.ticketUrl)}
-							activeOpacity={0.8}
+							hitSlop={8}
+							accessibilityRole="link"
 						>
-							<Text style={styles.ticketPrefix}>{event.ticketLabel ?? "Koop tickets"} </Text>
-							<Text style={styles.ticketLink}>{event.ticketUrl.replace(/^https?:\/\/(www\.)?/, "")}</Text>
-						</TouchableOpacity>
+							<Text style={styles.ticketText}>{event.ticketLabel ?? "Koop tickets"} 👉</Text>
+						</Pressable>
 					) : null}
 
 					<Text style={styles.sectionHeading}>Vrienden die al gaan</Text>
@@ -213,8 +213,8 @@ export default function DetailScreen() {
 						<View style={styles.friendsRow}>
 							{event.friendsGoing.map((friend) => (
 								<View key={friend.id} style={styles.friendItem}>
-									<AvatarStack uris={[friend.avatar]} names={[friend.name]} size={64} />
-									<Text style={styles.friendName}>{friend.name}</Text>
+									<AvatarCircle uri={friend.avatar} name={friend.name} size={66} />
+									<Text style={styles.friendName} numberOfLines={1}>{friend.name}</Text>
 								</View>
 							))}
 						</View>
@@ -358,49 +358,46 @@ const styles = StyleSheet.create({
 	},
 	sectionHeading: {
 		fontFamily: "Reservation-Wide",
-		fontSize: 16,
+		fontSize: 20,
+		lineHeight: 30,
 		color: "#FFFFFF",
-		marginTop: 26,
-		marginBottom: 5,
+		marginTop: 32,
+		marginBottom: 8,
 	},
 	descriptionBlock: {
-		gap: 12,
+		gap: 16,
 	},
 	descriptionText: {
 		fontFamily: "Poppins-Regular",
-		fontSize: 14,
-		lineHeight: 21,
-		color: "#E5E5EA",
+		fontSize: 16,
+		lineHeight: 24,
+		color: "#FFFFFF",
 	},
-	ticketRow: {
-		flexDirection: "row",
-		flexWrap: "wrap",
-		alignItems: "center",
-		marginTop: 12,
+	ticket: {
+		alignSelf: "flex-start",
+		marginTop: 16,
 	},
-	ticketPrefix: {
+	ticketText: {
 		fontFamily: "Poppins-Regular",
-		fontSize: 14,
-		color: "#E5E5EA",
-	},
-	ticketLink: {
-		fontFamily: "Poppins-Bold",
-		fontSize: 14,
+		fontSize: 16,
+		lineHeight: 24,
 		color: "#1EFF00",
+		textDecorationLine: "underline",
 	},
 	friendsRow: {
 		flexDirection: "row",
 		flexWrap: "wrap",
-		alignItems: "center",
-		gap: 18,
-		marginTop: 4,
+		gap: 16,
+		// kop heeft al 8 onder, samen 16
+		marginTop: 8,
 	},
 	friendItem: {
 		alignItems: "center",
-		gap: 6,
+		gap: 8,
 	},
 	friendName: {
-		fontFamily: "Poppins-Bold",
+		maxWidth: 82,
+		fontFamily: "Poppins-Regular",
 		fontSize: 14,
 		color: "#FFFFFF",
 	},
