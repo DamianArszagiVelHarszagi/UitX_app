@@ -1,5 +1,5 @@
-import { Ionicons } from "@expo/vector-icons";
-import { useMemo, useState } from "react";
+import { Image } from "expo-image";
+import { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Calendar, LocaleConfig } from "react-native-calendars";
 
@@ -47,54 +47,49 @@ function thisMonth() {
 export default function ProfileCalendar({ events, selectedDate, onSelectDate }) {
 	const [currentMonth, setCurrentMonth] = useState(thisMonth);
 
-	const markedDates = useMemo(() => {
-		const marks = {};
+	const markedDates = {};
 
-		events.forEach((event) => {
-			if (!event.start_date) return;
-			const dateKey = event.start_date.slice(0, 10);
-			marks[dateKey] = {
-				customStyles: {
-					container: {
-						backgroundColor: "#1EFF00",
-						borderRadius: 20,
-						width: 36,
-						height: 36,
-						alignItems: "center",
-						justifyContent: "center",
-					},
-					text: {
-						color: "#FFFFFF",
-						fontFamily: "Poppins-Bold",
-					},
+	events.forEach((event) => {
+		if (!event.start_date) return;
+		markedDates[event.start_date.slice(0, 10)] = {
+			customStyles: {
+				container: {
+					backgroundColor: "#1EFF00",
+					borderRadius: 18,
+					width: 36,
+					height: 36,
+					alignItems: "center",
+					justifyContent: "center",
 				},
-			};
-		});
-
-		if (selectedDate) {
-			const existing = marks[selectedDate]?.customStyles || {};
-			marks[selectedDate] = {
-				customStyles: {
-					container: {
-						backgroundColor: existing.container?.backgroundColor || "#340C7F",
-						borderRadius: 20,
-						width: 36,
-						height: 36,
-						alignItems: "center",
-						justifyContent: "center",
-						borderWidth: 2,
-						borderColor: "#FFFFFF",
-					},
-					text: {
-						color: existing.text?.color || "#FFFFFF",
-						fontFamily: "Poppins-Bold",
-					},
+				text: {
+					color: "#340C7F",
+					fontFamily: "Poppins-Bold",
 				},
-			};
-		}
+			},
+		};
+	});
 
-		return marks;
-	}, [events, selectedDate]);
+	if (selectedDate) {
+		const existing = markedDates[selectedDate]?.customStyles;
+		markedDates[selectedDate] = {
+			customStyles: {
+				container: {
+					backgroundColor: existing ? "#1EFF00" : "#340C7F",
+					borderRadius: 18,
+					width: 36,
+					height: 36,
+					alignItems: "center",
+					justifyContent: "center",
+					borderWidth: 2,
+					borderColor: "#FFFFFF",
+				},
+				text: {
+					color: existing ? "#340C7F" : "#FFFFFF",
+					fontFamily: "Poppins-Bold",
+				},
+			},
+		};
+	}
 
 	return (
 		<View style={styles.wrapper}>
@@ -102,18 +97,23 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 				<Text style={styles.monthTitle}>{formatMonthTitle(currentMonth)}</Text>
 				<View style={styles.arrows}>
 					<TouchableOpacity
-						style={styles.arrowBtn}
 						onPress={() => setCurrentMonth((prev) => shiftMonth(prev, -1))}
+						hitSlop={16}
+						accessibilityRole="button"
 						accessibilityLabel="Vorige maand"
 					>
-						<Ionicons name="chevron-back" size={22} color="#FFFFFF" />
+						<Image
+							source={require("@/assets/icons/chevron_right_green.svg")}
+							style={[styles.arrow, styles.arrowLeft]}
+						/>
 					</TouchableOpacity>
 					<TouchableOpacity
-						style={styles.arrowBtn}
 						onPress={() => setCurrentMonth((prev) => shiftMonth(prev, 1))}
+						hitSlop={16}
+						accessibilityRole="button"
 						accessibilityLabel="Volgende maand"
 					>
-						<Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+						<Image source={require("@/assets/icons/chevron_right_green.svg")} style={styles.arrow} />
 					</TouchableOpacity>
 				</View>
 			</View>
@@ -139,7 +139,7 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 						dayTextColor: "#FFFFFF",
 						textDayFontFamily: "Poppins-Regular",
 						textDayFontSize: 14,
-						textDisabledColor: "#7665A8",
+						textDisabledColor: "#FFFFFF",
 						todayTextColor: "#1EFF00",
 					}}
 				/>
@@ -150,13 +150,13 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 
 const styles = StyleSheet.create({
 	wrapper: {
-		marginBottom: 14,
+		gap: 16,
+		marginBottom: 32,
 	},
 	externalHeader: {
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "center",
-		paddingHorizontal: 2,
 	},
 	monthTitle: {
 		fontSize: 16,
@@ -166,16 +166,19 @@ const styles = StyleSheet.create({
 	arrows: {
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 24,
-		paddingRight: 6,
+		gap: 32,
 	},
-	arrowBtn: {
-		padding: 4,
+	arrow: {
+		width: 10,
+		height: 17,
+	},
+	arrowLeft: {
+		transform: [{ scaleX: -1 }],
 	},
 	calendarCard: {
 		backgroundColor: "#340C7F",
 		borderRadius: 20,
-		paddingVertical: 10,
+		paddingVertical: 8,
 		paddingHorizontal: 8,
 		overflow: "hidden",
 	},
