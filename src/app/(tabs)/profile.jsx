@@ -204,8 +204,8 @@ export default function ProfileScreen() {
 
 						<View style={styles.tabContainer} accessibilityRole="tablist">
 							{[
-								["saved", "Saved"],
-								["upcoming", "Upcoming"],
+								["saved", "Gesaved"],
+								["upcoming", "In mijn planning"],
 							].map(([key, label]) => {
 								const selected = activeTab === key;
 								return (
@@ -347,14 +347,17 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		backgroundColor: "#340C7F",
 		borderRadius: 999,
-		padding: 6,
-		gap: 40,
-		marginBottom: 18,
+		paddingVertical: 4,
+		paddingHorizontal: 6,
+		gap: 32,
+		marginBottom: 32,
 	},
 	tabPill: {
 		flex: 1,
-		paddingVertical: 10,
+		height: 40,
 		borderRadius: 999,
+		borderWidth: 1,
+		borderColor: "#1EFF00",
 		alignItems: "center",
 		justifyContent: "center",
 	},
@@ -367,7 +370,7 @@ const styles = StyleSheet.create({
 		color: "#1EFF00",
 	},
 	tabTextActive: {
-		color: "#FFFFFF",
+		color: "#340C7F",
 	},
 	filterBar: {
 		flexDirection: "row",
