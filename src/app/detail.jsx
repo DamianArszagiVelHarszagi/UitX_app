@@ -1,5 +1,5 @@
 import JoinButton from "@/components/joinbutton";
-import { AvatarStack, Button } from "@/components/ui";
+import { AvatarStack, Button, Tag } from "@/components/ui";
 import { api } from "@/lib/api";
 import { photoUrl, toEvent } from "@/lib/events";
 import { Ionicons } from "@expo/vector-icons";
@@ -108,13 +108,15 @@ export default function DetailScreen() {
 	}
 
 	const backButton = (
-		<TouchableOpacity
-			style={[styles.backButton, { top: Math.max(insets.top, 16) + 8 }]}
+		<Pressable
+			style={[styles.backButton, { top: Math.max(insets.top, 16) + 16 }]}
 			onPress={() => router.back()}
+			hitSlop={8}
+			accessibilityRole="button"
 			accessibilityLabel="Terug"
 		>
-			<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-		</TouchableOpacity>
+			<Image source={require("@/assets/icons/back_grey.svg")} style={styles.backIcon} contentFit="contain" />
+		</Pressable>
 	);
 
 	if (!event) {
@@ -147,44 +149,22 @@ export default function DetailScreen() {
 			>
 				<View style={styles.heroContainer}>
 					<Image
-						source={photoUrl(event.photo, 1080, 660)}
+						source={photoUrl(event.photo, 1080, 930)}
 						style={StyleSheet.absoluteFill}
 						contentFit="cover"
 						transition={200}
 					/>
 
 					<LinearGradient
-						colors={[
-							"rgba(52, 12, 127, 0)",
-							"rgba(52, 12, 127, 0)",
-							"rgba(52, 12, 127, 0.72)",
-							"#340C7F",
-						]}
-						locations={[0, 0.28, 0.78, 1]}
-						style={[StyleSheet.absoluteFill, { zIndex: 1 }]}
+						colors={["rgba(52, 12, 127, 0)", "#340C7F"]}
+						locations={[0.4, 1]}
+						style={StyleSheet.absoluteFill}
 						pointerEvents="none"
 					/>
 
 					{backButton}
 
-					<View style={styles.heroPillsRow}>
-						{category ? (
-							<View style={styles.heroPill}>
-								<Text style={styles.pillText}>{category}</Text>
-							</View>
-						) : null}
-
-						{event.startTime ? (
-							<View style={styles.heroPill}>
-								<Image
-									source={require("@/assets/icons/clock_white.svg")}
-									style={styles.pillIcon}
-									contentFit="contain"
-								/>
-								<Text style={styles.pillText}>{event.startTime}</Text>
-							</View>
-						) : null}
-					</View>
+					{category ? <Tag label={category} style={styles.heroTag} /> : null}
 				</View>
 
 				<View style={styles.bodyContainer}>
@@ -360,9 +340,7 @@ const styles = StyleSheet.create({
 		flexGrow: 1,
 	},
 	heroContainer: {
-		width: "100%",
-		height: 330,
-		position: "relative",
+		height: 346,
 		overflow: "hidden",
 		borderBottomLeftRadius: 30,
 		borderBottomRightRadius: 30,
@@ -370,33 +348,22 @@ const styles = StyleSheet.create({
 	},
 	backButton: {
 		position: "absolute",
-		zIndex: 2,
-		left: 20,
-		width: 42,
-		height: 42,
-		borderRadius: 21,
+		left: 16,
+		width: 38,
+		height: 38,
+		borderRadius: 19,
 		backgroundColor: "#1EFF00",
 		alignItems: "center",
 		justifyContent: "center",
 	},
-	heroPillsRow: {
-		position: "absolute",
-		zIndex: 2,
-		bottom: 16,
-		left: 20,
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 10,
+	backIcon: {
+		width: 11,
+		height: 14,
 	},
-	heroPill: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 5,
-		backgroundColor: "#340C7F",
-		paddingHorizontal: 14,
-		paddingVertical: 7,
-		borderRadius: 5,
+	heroTag: {
+		position: "absolute",
+		left: 16,
+		bottom: 16,
 	},
 	metaPill: {
 		flexDirection: "row",
