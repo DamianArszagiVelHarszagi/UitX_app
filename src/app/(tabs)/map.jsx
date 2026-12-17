@@ -427,8 +427,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 	},
 	friends: {
-		flexGrow: 1,
-		justifyContent: "center",
 		paddingHorizontal: 16,
 		gap: 16,
 	},
