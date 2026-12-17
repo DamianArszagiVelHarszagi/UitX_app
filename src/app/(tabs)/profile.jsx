@@ -330,8 +330,8 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 	},
 	editIcon: {
-		width: 8,
-		height: 8,
+		width: 12,
+		height: 12,
 	},
 	userInfo: {
 		flex: 1,
