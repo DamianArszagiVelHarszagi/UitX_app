@@ -155,7 +155,7 @@ export default function DetailScreen() {
 	const panels = {
 		ask: { title: "Was je er?", clearLabel: "Nee", onClear: closePanel, applyLabel: "Ja, ik was er", onApply: checkIn },
 		stars: { title: "Hoe was het?", clearLabel: "Later", onClear: closePanel, applyLabel: "Versturen", onApply: sendRating },
-		thanks: { title: "Bedankt!", clearLabel: "Sluiten", onClear: closePanel, applyLabel: "Ok", onApply: closePanel },
+		thanks: { title: "Bedankt!" },
 	};
 
 	const backButton = (

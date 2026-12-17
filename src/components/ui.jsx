@@ -282,10 +282,12 @@ export function BottomPanel({ visible, title, onClose, clearLabel, onClear, appl
 							</Pressable>
 						</View>
 						{shown.children}
-						<View style={styles.panelButtons}>
-							<Button label={clearLabel} variant="clear" onPress={onClear} style={styles.flex} />
-							<Button label={applyLabel} onPress={onApply} style={styles.flex} />
-						</View>
+						{applyLabel ? (
+							<View style={styles.panelButtons}>
+								{clearLabel ? <Button label={clearLabel} variant="clear" onPress={onClear} style={styles.flex} /> : null}
+								<Button label={applyLabel} onPress={onApply} style={styles.flex} />
+							</View>
+						) : null}
 					</Animated.View>
 				</KeyboardAvoidingView>
 			</GestureHandlerRootView>
