@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
 		backgroundColor: colors.purple,
 		borderTopLeftRadius: sizes.radiusLarge,
 		paddingHorizontal: 16,
-		paddingVertical: 1,
+		paddingVertical: 4,
 	},
 	priceText: { fontFamily: fonts.bodyBold, fontSize: sizes.textSmall, color: colors.text, includeFontPadding: false },
 
