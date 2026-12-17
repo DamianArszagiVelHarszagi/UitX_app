@@ -231,7 +231,7 @@ export default function DetailScreen() {
 			</View>
 
 			{question === "check_in" ? (
-				<View style={[styles.askCard, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+				<View style={[styles.askCard, { paddingBottom: bottomSpace }]}>
 					<Text style={styles.askTitle}>Ben je er?</Text>
 					<Text style={styles.descriptionText}>Check in zodat je vrienden zien dat je er bent.</Text>
 					<View style={styles.askButtons}>
@@ -242,7 +242,7 @@ export default function DetailScreen() {
 			) : null}
 
 			{question === "rate" ? (
-				<View style={[styles.askCard, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+				<View style={[styles.askCard, { paddingBottom: bottomSpace }]}>
 					<Text style={styles.askTitle}>Hoe was het?</Text>
 					<View
 						style={styles.stars}
@@ -256,7 +256,7 @@ export default function DetailScreen() {
 						}
 					>
 						{[1, 2, 3, 4, 5].map((number) => (
-							<Pressable key={number} onPress={() => setStars(stars === number ? 0 : number)} hitSlop={4}>
+							<Pressable key={number} onPress={() => setStars(stars === number ? 0 : number)} hitSlop={8}>
 								<Ionicons name={number <= stars ? "star" : "star-outline"} size={40} color="#1EFF00" />
 							</Pressable>
 						))}
@@ -405,25 +405,25 @@ const styles = StyleSheet.create({
 		bottom: 0,
 		left: 0,
 		right: 0,
-		gap: 14,
-		paddingHorizontal: 20,
+		gap: 16,
+		paddingHorizontal: 16,
 		paddingTop: 24,
-		borderTopLeftRadius: 30,
-		borderTopRightRadius: 30,
+		borderTopLeftRadius: 20,
+		borderTopRightRadius: 20,
 		backgroundColor: "#340C7F",
 	},
 	askTitle: {
 		fontFamily: "Reservation-Wide",
 		fontSize: 24,
+		lineHeight: 30,
 		color: "#FFFFFF",
 	},
 	askButtons: {
 		flexDirection: "row",
-		gap: 12,
-		marginTop: 6,
+		gap: 16,
 	},
 	stars: {
 		flexDirection: "row",
-		gap: 12,
+		gap: 16,
 	},
 });
