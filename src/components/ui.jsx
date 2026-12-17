@@ -167,6 +167,9 @@ export function Heart({ saved, onPress, size = 42, style }) {
 	);
 }
 
+// stijlgids: paars 72% naar transparant over foto's
+const photoGradient = ["rgba(52, 12, 127, 0)", "rgba(52, 12, 127, 0.72)"];
+
 export function EventCard({ photo, tag, title, date, place, price, saved, onSave, onPress, variant = "large", style }) {
 	if (variant === "grid") {
 		const gridPhoto = photoUrl(photo, 400, 500);
@@ -180,11 +183,7 @@ export function EventCard({ photo, tag, title, date, place, price, saved, onSave
 						transition={200}
 						onError={(event) => console.warn("Foto laadt niet:", gridPhoto, event.error)}
 					/>
-					<LinearGradient
-						colors={["rgba(52, 12, 127, 0)", "rgba(52, 12, 127, 0.5)"]}
-						locations={[0.6, 1]}
-						style={styles.fill}
-					/>
+					<LinearGradient colors={photoGradient} locations={[0.5, 1]} style={styles.fill} />
 					<Heart saved={saved} onPress={onSave} size={28} style={styles.gridHeart} />
 					{price ? (
 						<View style={styles.price}>
@@ -192,15 +191,15 @@ export function EventCard({ photo, tag, title, date, place, price, saved, onSave
 						</View>
 					) : null}
 				</View>
-				<View style={styles.gridInfo}>
+				<View>
 					<Text style={styles.gridTitle} numberOfLines={2}>{title}</Text>
-					{date ? <Text style={styles.smallText} numberOfLines={1}>{date}</Text> : null}
+					{date ? <Text style={styles.meta} numberOfLines={1}>{date}</Text> : null}
 				</View>
 			</Pressable>
 		);
 	}
 
-	const dateAndPlace = [date, place].filter(Boolean).join(" - ");
+	const dateAndPlace = [date, place].filter(Boolean).join(", ");
 	const largePhoto = photoUrl(photo, 1080, 640);
 	return (
 		<Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={[styles.large, style]}>
@@ -211,16 +210,14 @@ export function EventCard({ photo, tag, title, date, place, price, saved, onSave
 				transition={200}
 				onError={(event) => console.warn("Foto laadt niet:", largePhoto, event.error)}
 			/>
-			<LinearGradient
-				colors={["rgba(52, 12, 127, 0)", "rgba(52, 12, 127, 0.75)"]}
-				locations={[0.35, 1]}
-				style={styles.fill}
-			/>
-			<Heart saved={saved} onPress={onSave} style={styles.largeHeart} />
+			<LinearGradient colors={photoGradient} locations={[0.35, 1]} style={styles.fill} />
+			<View style={styles.largeTop}>
+				{tag ? <Tag label={tag} /> : <View />}
+				<Heart saved={saved} onPress={onSave} />
+			</View>
 			<View style={styles.largeText}>
-				{tag ? <Tag label={tag} style={styles.largeTag} /> : null}
 				<Text style={styles.largeTitle} numberOfLines={2}>{title}</Text>
-				{dateAndPlace ? <Text style={styles.text} numberOfLines={1}>{dateAndPlace}</Text> : null}
+				{dateAndPlace ? <Text style={styles.meta} numberOfLines={1}>{dateAndPlace}</Text> : null}
 			</View>
 		</Pressable>
 	);
@@ -303,7 +300,6 @@ const styles = StyleSheet.create({
 	fill: StyleSheet.absoluteFill,
 	row: { flexDirection: "row", alignItems: "center", gap: sizes.gap },
 	text: { fontFamily: fonts.body, fontSize: sizes.text, color: colors.text },
-	smallText: { fontFamily: fonts.body, fontSize: sizes.textSmall, color: colors.text },
 	greenText: { color: colors.green },
 	whiteText: { color: colors.white },
 
@@ -365,15 +361,22 @@ const styles = StyleSheet.create({
 		backgroundColor: colors.purple,
 		justifyContent: "flex-end",
 	},
-	largeHeart: { position: "absolute", top: 20, right: 20 },
-	largeText: { padding: 20, gap: 4 },
-	largeTag: { marginBottom: 8 },
+	largeTop: {
+		position: "absolute",
+		top: 16,
+		left: 16,
+		right: 16,
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "flex-start",
+	},
+	largeText: { padding: 16, gap: 8 },
 	largeTitle: { fontFamily: fonts.title, fontSize: 24, lineHeight: 34, color: colors.text },
+	meta: { fontFamily: fonts.titleRegular, fontSize: sizes.textSmall, color: colors.text },
 
-	grid: { width: 147, gap: 10 },
+	grid: { width: 147, gap: 8 },
 	gridPhotoBox: { height: 195, borderRadius: sizes.radiusLarge, overflow: "hidden", backgroundColor: colors.purple },
-	gridHeart: { position: "absolute", top: 10, right: 6 },
-	gridInfo: { gap: 4 },
+	gridHeart: { position: "absolute", top: 8, right: 8 },
 	gridTitle: { fontFamily: fonts.title, fontSize: 15, color: colors.green },
 	price: {
 		position: "absolute",
