@@ -13,7 +13,7 @@ import Animated, {
 	withSpring,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { AvatarStack, Chip, Tag } from "@/components/ui";
+import { AvatarCircle, Chip, Tag } from "@/components/ui";
 import { photoUrl } from "@/lib/events";
 import { colors, fonts } from "@/styles/colors";
 
@@ -72,7 +72,7 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 	});
 
 	const place = [event.place, event.city].filter(Boolean).join(", ");
-	const friends = event.friendsGoing.slice(0, 3);
+	const friends = event.friendsGoing.slice(0, 2);
 	const category = event.category
 		? event.category[0].toUpperCase() + event.category.slice(1)
 		: null;
@@ -124,11 +124,17 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 									{place ? <Chip label={place} style={styles.chip} /> : null}
 								</View>
 								{friends.length > 0 ? (
-									<AvatarStack
-										uris={friends.map((friend) => friend.avatar)}
-										names={friends.map((friend) => friend.name)}
-										size={56}
-									/>
+									<View style={styles.avatars}>
+										{friends.map((friend, index) => (
+											<AvatarCircle
+												key={index}
+												uri={friend.avatar}
+												name={friend.name}
+												size={66}
+												style={[styles.avatar, index > 0 && styles.avatarOverlap]}
+											/>
+										))}
+									</View>
 								) : null}
 							</View>
 							<Text style={styles.organizer} numberOfLines={1}>
@@ -243,6 +249,15 @@ const styles = StyleSheet.create({
 	},
 	chip: {
 		maxWidth: "100%",
+	},
+	avatars: {
+		flexDirection: "row",
+	},
+	avatar: {
+		borderColor: colors.purple,
+	},
+	avatarOverlap: {
+		marginLeft: -25,
 	},
 	organizer: {
 		height: 24,
