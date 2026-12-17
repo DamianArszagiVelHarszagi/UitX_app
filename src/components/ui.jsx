@@ -318,14 +318,17 @@ export function Slider({ value, min, max, step = 1, onChange }) {
 	const [width, setWidth] = useState(0);
 	// 40 is het bolletje, 20 de helft ervan
 	const room = Math.max(width - 40, 1);
-	const left = ((value - min) / (max - min)) * room;
+	// clampen, anders staat het bolletje naast de baan bij een oude waarde
+	const ratio = max > min ? Math.min(Math.max((value - min) / (max - min), 0), 1) : 0;
+	const left = ratio * room;
 
 	const pan = usePanGesture({
 		runOnJS: true,
 		activeOffsetX: [-8, 8],
+		failOffsetY: [-10, 10],
 		onUpdate: (event) => {
-			const ratio = Math.min(Math.max((event.x - 20) / room, 0), 1);
-			const next = min + Math.round((ratio * (max - min)) / step) * step;
+			const dragRatio = Math.min(Math.max((event.x - 20) / room, 0), 1);
+			const next = Math.min(max, min + Math.round((dragRatio * (max - min)) / step) * step);
 			if (next !== value) onChange(next);
 		},
 	});
