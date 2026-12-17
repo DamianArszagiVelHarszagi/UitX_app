@@ -67,6 +67,7 @@ function EventRow({ title, events, href, isSaved, onSave }) {
 				data={events}
 				keyExtractor={(event) => String(event.id)}
 				showsHorizontalScrollIndicator={false}
+				style={styles.rowList}
 				contentContainerStyle={styles.row}
 				renderItem={({ item, index }) => (
 					<Animated.View entering={FadeInDown.delay(Math.min(index, 4) * 60).duration(250)}>
@@ -242,7 +243,7 @@ export default function BrowseScreen() {
 					/>
 				</View>
 				<Filters value={filters} onChange={setFilters} />
-				{main}
+				<View style={styles.main}>{main}</View>
 				{isFiltering ? (
 					<EventRow
 						title="Meer resultaten"
@@ -278,10 +279,12 @@ export default function BrowseScreen() {
 
 const styles = StyleSheet.create({
 	container: { flex: 1, backgroundColor: "#40404A" },
-	content: { paddingBottom: navHeight + 40, gap: 16 },
+	content: { paddingBottom: navHeight + 32 },
 	padded: { marginHorizontal: 16 },
+	// filters hebben zelf 8 padding boven en onder, daarom 24 en 16
 	search: {
-		marginTop: -16,
+		marginTop: -8,
+		marginBottom: 24,
 		flexDirection: "row",
 		alignItems: "center",
 		gap: 16,
@@ -301,7 +304,8 @@ const styles = StyleSheet.create({
 		fontSize: 14,
 		color: "#40404A",
 	},
-	loading: { height: 220 },
+	main: { marginTop: 16 },
+	loading: { height: 219 },
 	rowTitleRow: {
 		flexDirection: "row",
 		justifyContent: "space-between",
@@ -312,6 +316,7 @@ const styles = StyleSheet.create({
 	},
 	rowTitle: { flex: 1, fontFamily: "Reservation-Wide", fontSize: 20, color: "#FFFFFF" },
 	chevron: { width: 10, height: 17 },
+	rowList: { marginTop: 16 },
 	row: { paddingHorizontal: 16, gap: 16 },
 	rowCard: { width: 147 },
 });
