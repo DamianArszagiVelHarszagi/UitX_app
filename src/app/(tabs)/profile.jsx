@@ -178,7 +178,7 @@ export default function ProfileScreen() {
 					<>
 						<View style={styles.profileSection}>
 							<View>
-								<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={88} />
+								<AvatarStack uris={[user.avatar_url]} names={[user.name]} size={71} />
 								<TouchableOpacity
 									style={styles.editBadge}
 									onPress={editPhoto}
