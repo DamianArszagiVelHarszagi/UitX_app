@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -52,8 +51,16 @@ function EventRow({ title, events, href, isSaved, onSave }) {
 				onPress={() => router.push(href)}
 				disabled={!href}
 			>
-				<Text style={styles.rowTitle}>{title}</Text>
-				{href ? <Ionicons name="chevron-forward" size={24} color="#1EFF00" /> : null}
+				<Text style={styles.rowTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+					{title}
+				</Text>
+				{href ? (
+					<Image
+						source={require("@/assets/icons/chevron_right_green.svg")}
+						style={styles.chevron}
+						contentFit="contain"
+					/>
+				) : null}
 			</Pressable>
 			<FlatList
 				horizontal
@@ -299,10 +306,12 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "center",
-		gap: 8,
-		marginTop: 16,
+		gap: 16,
+		minHeight: 44,
+		marginTop: 32,
 	},
-	rowTitle: { flex: 1, fontFamily: "Reservation-Wide", fontSize: 18, color: "#FFFFFF" },
-	row: { paddingHorizontal: 16, gap: 12 },
-	rowCard: { width: 148 },
+	rowTitle: { flex: 1, fontFamily: "Reservation-Wide", fontSize: 20, color: "#FFFFFF" },
+	chevron: { width: 10, height: 17 },
+	row: { paddingHorizontal: 16, gap: 16 },
+	rowCard: { width: 147 },
 });
