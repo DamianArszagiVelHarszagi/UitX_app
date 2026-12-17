@@ -1,5 +1,5 @@
 import JoinButton from "@/components/joinbutton";
-import { AvatarCircle, Button, Chip, Tag } from "@/components/ui";
+import { AvatarCircle, Button, Chip, Heart, Tag } from "@/components/ui";
 import { api } from "@/lib/api";
 import { photoUrl, toEvent } from "@/lib/events";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,7 +15,6 @@ import {
 	ScrollView,
 	StyleSheet,
 	Text,
-	TouchableOpacity,
 	View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -139,6 +138,8 @@ export default function DetailScreen() {
 	const chipRows = [[event.dateText, event.startTime], [location], [age, event.priceText]]
 		.map((row) => row.filter(Boolean))
 		.filter((row) => row.length > 0);
+	// onderbalk is 24 + 42 + bottomSpace hoog, scroll krijgt daar nog 32 bij
+	const bottomSpace = Math.max(insets.bottom, 24);
 
 	return (
 		<View style={styles.screen}>
@@ -146,7 +147,7 @@ export default function DetailScreen() {
 				style={styles.scroll}
 				contentContainerStyle={[
 					styles.scrollContent,
-					{ paddingBottom: 110 + insets.bottom },
+					{ paddingBottom: 98 + bottomSpace },
 				]}
 				showsVerticalScrollIndicator={false}
 			>
@@ -224,24 +225,8 @@ export default function DetailScreen() {
 				</View>
 			</ScrollView>
 
-			<View
-				style={[
-					styles.bottomBar,
-					{ paddingBottom: Math.max(insets.bottom, 16) },
-				]}
-			>
-				<TouchableOpacity
-					style={[styles.saveButton, isSaved && styles.saveButtonActive]}
-					onPress={() => toggle("save", isSaved, setIsSaved)}
-					accessibilityLabel={isSaved ? "Verwijder uit opgeslagen" : "Opslaan"}
-				>
-					<Ionicons
-						name={isSaved ? "heart" : "heart-outline"}
-						size={26}
-						color={isSaved ? "#1EFF00" : "#FFFFFF"}
-					/>
-				</TouchableOpacity>
-
+			<View style={[styles.bottomBar, { paddingBottom: bottomSpace }]}>
+				<Heart saved={isSaved} onPress={() => toggle("save", isSaved, setIsSaved)} />
 				<JoinButton going={isGoing} onPress={() => toggle("going", isGoing, setIsGoing)} style={styles.flex} />
 			</View>
 
@@ -408,23 +393,12 @@ const styles = StyleSheet.create({
 		right: 0,
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 14,
-		paddingHorizontal: 20,
-		paddingTop: 12,
+		gap: 16,
+		paddingHorizontal: 16,
+		paddingTop: 24,
+		borderTopLeftRadius: 20,
+		borderTopRightRadius: 20,
 		backgroundColor: "#40404A",
-	},
-	saveButton: {
-		width: 54,
-		height: 54,
-		borderRadius: 27,
-		backgroundColor: "#1EFF00",
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	saveButtonActive: {
-		backgroundColor: "#40404A",
-		borderWidth: 2,
-		borderColor: "#1EFF00",
 	},
 	askCard: {
 		position: "absolute",
