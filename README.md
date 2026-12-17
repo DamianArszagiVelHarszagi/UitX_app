@@ -3,7 +3,7 @@ UitX app
 Voor Studio Multi moeten we in groep een app maken voor Publiq/UitX
 
 ## Sources:
-- UseFocusEffect in index.jsx: https://medium.com/dev-stream/optimizing-screen-behavior-with-usefocuseffect-in-react-native-00e25ad6c4d9
+- UseFocusEffect in index.jsx: https://medium.com/dev-stream/optimizing-screen-behavior-with-usefocuseffect-in-react-native-00e25ad6c4d9 en https://docs.expo.dev/router/reference/hooks/
 - Swipe logica in swipecard.jsx: gebasseerd op een referentie uit een andere repo: Van 'Yei Linux' https://github.com/Yei-Linux/dating-app
 - Splash screen in _layout.jsx: https://dev.to/yhoungbrown/splash-screen-and-app-icon-in-react-native-get-it-done-right-3a7h
 - Expo navigation in _layout.jsx: https://docs.expo.dev/router/basics/navigation-layouts/
@@ -23,18 +23,27 @@ Voor Studio Multi moeten we in groep een app maken voor Publiq/UitX
 - Draaien en vervagen tijdens de swipe (interpolate) in swipecard.jsx: https://docs.swmansion.com/react-native-reanimated/docs/utilities/interpolate
 - Kaarten en rijen die zacht verschijnen en verdwijnen (FadeInDown, FadeOut): https://docs.swmansion.com/react-native-reanimated/docs/layout-animations/entering-exiting-animations
 - Rijen die opschuiven als er een weggaat (LinearTransition): https://docs.swmansion.com/react-native-reanimated/docs/layout-animations/layout-transitions
-
-
-De app gebruikt `EXPO_PUBLIC_API_URL`, bijvoorbeeld `http://10.38.90.174:8000/api`. Alle JSON-requests sturen standaard deze headers:
-
-```http
-Accept: application/json
-Content-Type: application/json
-```
-
-Voor beveiligde routes: `Authorization: Bearer <Sanctum-token>`.
-
-
+- QR-code van je vriendcode tonen in add-friend.jsx: https://github.com/awesomejerry/react-native-qrcode-svg
+- QR-code van een vriend scannen in add-friend.jsx: https://docs.expo.dev/versions/latest/sdk/camera/
+- Profielfoto kiezen, verkleinen en versturen in profile.jsx: https://docs.expo.dev/versions/latest/sdk/imagepicker/ en https://docs.expo.dev/versions/latest/sdk/imagemanipulator/ en https://docs.expo.dev/versions/latest/sdk/filesystem/
+- Pushmeldingen in notifications.js: https://docs.expo.dev/versions/latest/sdk/notifications/ en https://docs.expo.dev/push-notifications/push-notifications-setup/
+- Knoppen in de melding (Ik was er, Score geven) in notifications.js: https://docs.expo.dev/versions/latest/sdk/notifications/#manage-notification-categories-for-interactive-notifications
+- google-services.json via EAS in app.config.js: https://docs.expo.dev/push-notifications/fcm-credentials/ en https://docs.expo.dev/eas/environment-variables/manage/#secrets-and-file-variables
+- Kalender in profilecalender.jsx en filters.jsx: https://github.com/wix/react-native-calendars en https://wix.github.io/react-native-calendars/docs/Components/Calendar
+- Lottie-animatie in _layout.jsx: https://github.com/lottie-react-native/lottie-react-native
+- Categoriescherm ([name]) in category/[name].jsx: https://docs.expo.dev/router/basics/notation/ en https://docs.expo.dev/router/reference/url-parameters/
+- Meer events laden onderaan (onEndReached) in eventfeed.jsx en [name].jsx: https://reactnative.dev/docs/virtualizedlist
+- Token veilig bewaren (SecureStore) in api.js en location-pref.js: https://docs.expo.dev/versions/latest/sdk/securestore/
+- Achtergrondkleur van de app (SystemUI) in _layout.jsx: https://docs.expo.dev/versions/latest/sdk/system-ui/
+- Tabs en eigen navbar in (tabs)/_layout.jsx: https://docs.expo.dev/router/advanced/tabs/ en https://reactnavigation.org/docs/bottom-tab-navigator/
+- Ingelogd of niet (context) in auth.jsx: https://docs.expo.dev/router/advanced/authentication/ en https://react.dev/reference/react/createContext
+- API-URL uit een env-variabele (EXPO_PUBLIC_API_URL) in api.js: https://docs.expo.dev/guides/environment-variables/
+- Timeout op fetch (AbortController) in api.js: https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch
+- Onderpaneel (Modal) en toetsenbord in ui.jsx en login.jsx: https://reactnative.dev/docs/modal en https://reactnative.dev/docs/keyboardavoidingview
+- Toggle en slider met tikken en slepen in ui.jsx: https://docs.swmansion.com/react-native-gesture-handler/docs/gestures/use-tap-gesture en https://docs.swmansion.com/react-native-gesture-handler/docs/gestures/use-pan-gesture
+- SVG-iconen tonen en kleuren (tintColor): https://docs.expo.dev/versions/latest/sdk/image/
+- Verloop over de foto's (LinearGradient) in swipecard.jsx, detail.jsx en ui.jsx: https://docs.expo.dev/versions/latest/sdk/linear-gradient/
+- Schaduw (boxShadow) in ui.jsx: https://reactnative.dev/docs/view-style-props
 
 ## Mail van Publiq IT
 - Client id aanvragen: https://platform.publiq.be/nl
@@ -51,61 +60,81 @@ Voor beveiligde routes: `Authorization: Bearer <Sanctum-token>`.
 - Backend: UiTdatabank nabootsen in tests (Http::fake): https://laravel.com/docs/13.x/http-client#testing
 
 ## AI gebruikt voor:
-- Zorgen dat twee keer snel tikken in het profiel klopt met de backend
-- Juiste melding tonen bij een fout e-mailadres tijdens het registreren
-- Foto's als `File` versturen omdat Expo fetch geen URI aankan
-- De branch `kleine-fixes` mergen in `test-qr-stad-wiggles-splash`
-- Kaartkaartjes onderaan boven de navbar tonen, ook op Android met drie knoppen
-- Onderaan de feed rekening houden met Android-knoppen
-- De bewaarde marker buiten de kaart plaatsen, direct in de hoek
-- Geen `00:00` tonen bij events die een hele dag of meerdere dagen duren
-- De eindtijd in Belgische tijd tonen in plaats van UTC
-- In een leeg categoriescherm niet meer vragen om filters te wissen
-- "Alle datums" niet meer als filter laten meetellen
-- `loadEvents` de loading-status laten beheren, los van `loadMore`
-- Het splashscreen pas verbergen nadat het token is gelezen
-- Fontfouten niet meer negeren zodat het splashscreen niet blijft hangen
-- Dubbele navigatie naar login bij uitloggen voorkomen
-- Een catch toevoegen rond de meldingencheck in settings
-- Alleen de switch uitschakelen om dubbeltikken tegen te houden
-- Alertknoppen voor instellingen maar een keer tonen
-- Alleen komende events tonen bij upcoming
-- De navbar boven de Android-knoppen tonen met de safe area
-- Het toetsenbord ook op Android tonen in het paneel
-- Dubbele navigatie naar login voorkomen en seed-fouten alleen bij 404 behandelen
-- Een timeout toevoegen aan fetch
-- Push-tokenfouten niet meer inslikken
-- De locatie behouden bij het toepassen van filters
-- Een spinner tonen bij opnieuw proberen
-- De feed op dezelfde kaart houden na terugkeren uit details
-- Hartjes correct tonen na terugkeren
-- Feedfouten onderaan tonen in plaats van "alles gezien"
-- De kalender op de huidige maand laten starten
-- Een lintwaarschuwing oplossen
-- De vriendenlijst herladen na het accepteren van een verzoek
-- Het verzoek verwijderen bij een 404
-- Voorkomen dat er een knop in een knop zit bij add friend
-- Een 409 correct afhandelen bij het toevoegen van een vriend
-- Opnieuw zoeken naar add friend wanneer je terugkomt
-- Vrienden op de kaart laden bij focus en dubbele laadlussen voorkomen
-- Locatietoegang pas uitschakelen als de gebruiker expliciet weigert
-- HTML-codes zoals `&euml;` in beschrijvingen correct weergeven
-- De swipepositie maar een keer lezen
-- De detailanimatie en terugknop verbeteren
-- Fouten bij meldingen afhandelen
-- Geen push-token aanvragen in Expo Go
-- Dubbele events op Home voorkomen
-- Badges rechtsboven plaatsen en `absoluteFillObject` verwijderen
-- Een terugpijl toevoegen bij de standaardstad
-- Dubbele events op de kaart voorkomen
-- Dubbele events op volgende pagina's voorkomen
-- De settings-animatie en terugknop verbeteren
-- Foto's weer zichtbaar maken in kaarten
-- De push-token als object versturen
-- Eerst uitloggen bij de backend
-- De AsyncStorage-versie voor SDK 58 instellen
-- Dubbele ruimte boven de header verwijderen
-- Een crash op Home tijdens het laden oplossen
-- Layout en package na het mergen corrigeren
-- De navbarstijl voor `Link asChild` aanpassen
+- fix: zorgen dat twee keer snel tikken in het profiel klopt met de backend
+- fix: juiste melding tonen bij een fout e-mailadres tijdens het registreren
+- fix: foto's als `File` versturen omdat Expo fetch geen URI aankan
+- fix: de branch `kleine-fixes` mergen in `test-qr-stad-wiggles-splash`
+- fix: kaartkaartjes onderaan boven de navbar tonen, ook op Android met drie knoppen
+- fix: onderaan de feed rekening houden met Android-knoppen
+- fix: de bewaarde marker buiten de kaart plaatsen, direct in de hoek
+- fix: geen `00:00` tonen bij events die een hele dag of meerdere dagen duren
+- fix: de eindtijd in Belgische tijd tonen in plaats van UTC
+- fix: in een leeg categoriescherm niet meer vragen om filters te wissen
+- fix: "Alle datums" niet meer als filter laten meetellen
+- fix: `loadEvents` de loading-status laten beheren, los van `loadMore`
+- fix: het splashscreen pas verbergen nadat het token is gelezen
+- fix: fontfouten niet meer negeren zodat het splashscreen niet blijft hangen
+- fix: dubbele navigatie naar login bij uitloggen voorkomen
+- fix: een catch toevoegen rond de meldingencheck in settings
+- fix: alleen de switch uitschakelen om dubbeltikken tegen te houden
+- fix: alertknoppen voor instellingen maar een keer tonen
+- fix: alleen komende events tonen bij upcoming
+- fix: de navbar boven de Android-knoppen tonen met de safe area
+- fix: het toetsenbord ook op Android tonen in het paneel
+- fix: dubbele navigatie naar login voorkomen en seed-fouten alleen bij 404 behandelen
+- fix: een timeout toevoegen aan fetch
+- fix: push-tokenfouten niet meer inslikken
+- fix: de locatie behouden bij het toepassen van filters
+- fix: een spinner tonen bij opnieuw proberen
+- fix: de feed op dezelfde kaart houden na terugkeren uit details
+- fix: hartjes correct tonen na terugkeren
+- fix: feedfouten onderaan tonen in plaats van "alles gezien"
+- fix: de kalender op de huidige maand laten starten
+- fix: een lintwaarschuwing oplossen
+- fix: de vriendenlijst herladen na het accepteren van een verzoek
+- fix: het verzoek verwijderen bij een 404
+- fix: voorkomen dat er een knop in een knop zit bij add friend
+- fix: een 409 correct afhandelen bij het toevoegen van een vriend
+- fix: opnieuw zoeken naar add friend wanneer je terugkomt
+- fix: vrienden op de kaart laden bij focus en dubbele laadlussen voorkomen
+- fix: locatietoegang pas uitschakelen als de gebruiker expliciet weigert
+- fix: HTML-codes zoals `&euml;` in beschrijvingen correct weergeven
+- fix: de swipepositie maar een keer lezen
+- fix: de detailanimatie en terugknop verbeteren
+- fix: fouten bij meldingen afhandelen
+- fix: geen push-token aanvragen in Expo Go
+- fix: dubbele events op Home voorkomen
+- fix: badges rechtsboven plaatsen en `absoluteFillObject` verwijderen
+- fix: een terugpijl toevoegen bij de standaardstad
+- fix: dubbele events op de kaart voorkomen
+- fix: dubbele events op volgende pagina's voorkomen
+- fix: de settings-animatie en terugknop verbeteren
+- fix: foto's weer zichtbaar maken in kaarten
+- fix: de push-token als object versturen
+- fix: eerst uitloggen bij de backend
+- fix: de AsyncStorage-versie voor SDK 58 instellen
+- fix: dubbele ruimte boven de header verwijderen
+- fix: een crash op Home tijdens het laden oplossen
+- fix: layout en package na het mergen corrigeren
+- fix: de navbarstijl voor `Link asChild` aanpassen
+- fix: de prijs-slider binnen min en max houden en niet laten botsen met verticaal scrollen
+- fix: de terugknop in de kleine header groter maken om op te tikken en "Profiel" als label geven
+- fix: grijze iconen gebruiken in groene knoppen in plaats van groen op groen
+- fix: `pin_grey.svg` terugzetten omdat filters die nog gebruikt
+- fix: de vriendenrij 8 laten zakken zoals in Figma
+- fix: het hartje buiten de kaart zetten zodat een schermlezer het vindt
+- fix: labels geven aan de toggles en de slider in filters
+- fix: de slider bruikbaar maken met een schermlezer en ook laten reageren op een tik
+- fix: knoppen een grotere tikzone geven
+- fix: placeholders grijs maken in filters en instellingen
+- fix: in het profiel het potlood grijs maken en de Ik ga-knop groter en toegankelijk maken
+- fix: onderaan de vriendenlijst ruimte laten voor de navbar
+- fix: de sluitknop op de kaart groter maken om op te tikken
+- fix: vrienden op de kaart links zetten zoals in Figma
+- fix: het bedankt-paneel na een score zonder knoppen tonen
+- fix: de knop "Ik was er" laten passen op smalle schermen en geen 0 sterren laten versturen
+- fix: een oude melding niet opnieuw openen na opnieuw inloggen
+- fix: de foutmelding en de titel van het paneel laten voorlezen door een schermlezer
+- fix: in de backend een score pas vanaf 1 ster aanvaarden
+- fix: de cron-route de commando's zelf laten draaien, want Render mist het kwartier na het wakker worden
 
