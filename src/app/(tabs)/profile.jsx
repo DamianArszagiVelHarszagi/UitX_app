@@ -258,7 +258,7 @@ export default function ProfileScreen() {
 											>
 												<Text style={styles.eventTitle}>{event.title}</Text>
 												<Text style={styles.eventMeta}>
-													{[event.location_name, time].filter(Boolean).join(" | ")}
+													{[time, event.location_name].filter(Boolean).join(", ")}
 												</Text>
 											</TouchableOpacity>
 
@@ -376,12 +376,12 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "center",
-		marginBottom: 10,
+		marginBottom: 16,
 	},
 	filterText: {
 		fontSize: 14,
 		fontFamily: "Poppins-Regular",
-		color: "#C7C7CC",
+		color: "#FFFFFF",
 	},
 	clearFilterText: {
 		fontSize: 14,
@@ -389,20 +389,17 @@ const styles = StyleSheet.create({
 		color: "#1EFF00",
 	},
 	eventList: {
-		marginTop: 4,
+		gap: 32,
 	},
 	eventRow: {
 		flexDirection: "row",
 		alignItems: "center",
-		paddingVertical: 16,
-		borderBottomWidth: 1,
-		borderBottomColor: "#6A6A72",
-		gap: 14,
+		gap: 8,
 	},
 	dateBox: {
-		width: 58,
-		height: 58,
-		borderRadius: 14,
+		width: 55,
+		height: 62,
+		borderRadius: 8,
 		backgroundColor: "#340C7F",
 		alignItems: "center",
 		justifyContent: "center",
@@ -414,22 +411,22 @@ const styles = StyleSheet.create({
 	},
 	dateMonth: {
 		fontSize: 14,
-		fontFamily: "Poppins-Bold",
+		fontFamily: "Poppins-Regular",
 		color: "#FFFFFF",
 	},
 	eventInfo: {
 		flex: 1,
-		gap: 2,
 	},
 	eventTitle: {
-		fontSize: 18,
-		fontFamily: "Poppins-Bold",
+		fontSize: 20,
+		lineHeight: 30,
+		fontFamily: "Reservation-Wide",
 		color: "#FFFFFF",
 	},
 	eventMeta: {
-		fontSize: 15,
-		fontFamily: "Poppins-Regular",
-		color: "#D5D5DC",
+		fontSize: 14,
+		fontFamily: "Reservation-Wide-Regular",
+		color: "#FFFFFF",
 	},
 	goingButton: {
 		width: 96,
