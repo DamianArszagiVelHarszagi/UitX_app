@@ -183,29 +183,33 @@ export default function FriendsScreen() {
 					<EmptyState title="Nog geen plannen" text="Je vrienden hebben nog geen plannen." />
 				)}
 
-				{plans.map(({ event, users }, index) => (
-					<Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(300)}>
-						<View style={styles.plan}>
+				<View style={styles.plans}>
+					{plans.map(({ event, users }, index) => (
+						<Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(300)}>
 							<Pressable
+								style={styles.plan}
 								onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
 								accessibilityRole="button"
 								accessibilityLabel={event.title}
 							>
-								<View style={styles.planTop}>{event.category ? <Tag label={capitalize(event.category)} /> : <View />}</View>
-								<Text style={styles.planTitle}>{event.title}</Text>
-								<Text style={styles.planDate}>{[event.city, event.dateText].filter(Boolean).join(", ")}</Text>
+								<View style={styles.planTop}>
+									{event.category ? <Tag label={capitalize(event.category)} /> : <View />}
+									<Heart saved={isSaved(event)} onPress={() => toggleSave(event)} size={42} />
+								</View>
+								<View>
+									<Text style={styles.planTitle}>{event.title}</Text>
+									<Text style={styles.planMeta}>{[event.dateText, event.city].filter(Boolean).join(", ")}</Text>
+								</View>
 								<AvatarStack
 									uris={users.slice(0, 3).map((user) => user.avatar_url)}
 									names={users.slice(0, 3).map((user) => user.name)}
 									label={othersText(users)}
+									size={26}
 								/>
 							</Pressable>
-							<View style={styles.heart}>
-								<Heart saved={isSaved(event)} onPress={() => toggleSave(event)} size={42} />
-							</View>
-						</View>
-					</Animated.View>
-				))}
+						</Animated.View>
+					))}
+				</View>
 			</ScrollView>
 		</View>
 	);
@@ -292,31 +296,28 @@ const styles = StyleSheet.create({
 	addWide: {
 		marginHorizontal: 16,
 	},
-	plan: {
+	plans: {
+		gap: 32,
+		marginTop: 32,
 		paddingHorizontal: 16,
-		paddingVertical: 24,
+	},
+	plan: {
+		gap: 8,
 	},
 	planTop: {
-		minHeight: 42,
-		alignItems: "flex-start",
-	},
-	heart: {
-		position: "absolute",
-		top: 24,
-		right: 16,
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "center",
 	},
 	planTitle: {
-		color: "#FFFFFF",
-		fontFamily: "Reservation-Wide",
-		fontSize: 18,
-		marginTop: 6,
-		marginRight: 50,
+		color: colors.white,
+		fontFamily: fonts.title,
+		fontSize: 20,
+		lineHeight: 30,
 	},
-	planDate: {
-		color: "#FFFFFF",
-		fontFamily: "Poppins-Regular",
+	planMeta: {
+		color: colors.white,
+		fontFamily: fonts.titleRegular,
 		fontSize: 14,
-		marginTop: 10,
-		marginBottom: 12,
 	},
 });
