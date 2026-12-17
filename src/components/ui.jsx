@@ -271,21 +271,25 @@ export function BottomPanel({ visible, title, onClose, clearLabel, onClear, appl
 			{/* modal heeft op android een eigen root nodig, anders werkt de slider niet */}
 			<GestureHandlerRootView style={styles.modal}>
 				<Animated.View style={[styles.dim, dimStyle]}>
-					<Pressable style={styles.flex} onPress={onClose} accessibilityLabel="Sluiten" />
+					<Pressable style={styles.flex} onPress={onClose} accessible={false} />
 				</Animated.View>
 				<KeyboardAvoidingView behavior="padding">
 					<Animated.View style={[styles.panel, { paddingBottom: Math.max(insets.bottom, 24) }, panelStyle]}>
 						<View style={styles.panelTop}>
-							<Text style={styles.panelTitle} numberOfLines={1}>{shown.title}</Text>
+							<Text style={styles.panelTitle} numberOfLines={1} accessibilityRole="header" accessibilityLiveRegion="polite">
+								{shown.title}
+							</Text>
 							<Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Sluiten">
 								<Image source={require("@/assets/icons/close_green.svg")} style={styles.closeIcon} contentFit="contain" />
 							</Pressable>
 						</View>
 						{shown.children}
-						<View style={styles.panelButtons}>
-							<Button label={clearLabel} variant="clear" onPress={onClear} style={styles.flex} />
-							<Button label={applyLabel} onPress={onApply} style={styles.flex} />
-						</View>
+						{applyLabel ? (
+							<View style={styles.panelButtons}>
+								{clearLabel ? <Button label={clearLabel} variant="clear" onPress={onClear} style={styles.flex} /> : null}
+								<Button label={applyLabel} onPress={onApply} style={styles.flex} />
+							</View>
+						) : null}
 					</Animated.View>
 				</KeyboardAvoidingView>
 			</GestureHandlerRootView>
