@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -8,6 +8,7 @@ import { toEvent } from "@/lib/events";
 import SmallHeader from "@/components/smallheader";
 import { navHeight } from "@/components/nav";
 import { Avatar, AvatarCircle, AvatarStack, Button, EmptyState, Heart, Tag } from "@/components/ui";
+import { colors, fonts } from "@/styles/colors";
 
 function firstName(user) {
 	return user?.name?.trim().split(" ")[0] || "Vriend";
@@ -151,7 +152,7 @@ export default function FriendsScreen() {
 										accessibilityRole="button"
 										accessibilityLabel={friend.name}
 									>
-										<Avatar uri={friend.avatar_url} size={58} name={firstName(friend)} />
+										<Avatar uri={friend.avatar_url} size={66} name={firstName(friend)} />
 									</Pressable>
 								</Animated.View>
 							))}
@@ -163,7 +164,11 @@ export default function FriendsScreen() {
 							accessibilityRole="button"
 							accessibilityLabel="Vriend toevoegen"
 						>
-							<Ionicons name="person-add" size={20} color="#FFFFFF" />
+							<Image
+								source={require("@/assets/icons/add_friend_grey.svg")}
+								style={styles.addIcon}
+								contentFit="contain"
+							/>
 						</Pressable>
 					</View>
 				)}
@@ -214,16 +219,15 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	checkAll: {
-		marginTop: -28,
 		alignSelf: "flex-end",
-		marginRight: 15,
-		zIndex: 11,
+		marginTop: 8,
+		marginRight: 16,
 	},
 	checkAllText: {
-		color: "#FFFFFF",
+		color: colors.green,
 		fontSize: 14,
 		textDecorationLine: "underline",
-		fontFamily: "Poppins-Regular",
+		fontFamily: fonts.title,
 	},
 	loading: {
 		marginTop: 40,
@@ -264,25 +268,26 @@ const styles = StyleSheet.create({
 	},
 	friendsRow: {
 		flexDirection: "row",
-		alignItems: "flex-start",
-		paddingRight: 24,
-		marginTop: 14,
-		marginBottom: 30,
+		alignItems: "center",
+		paddingRight: 16,
+		marginTop: 16,
 	},
 	friendsScroll: {
 		gap: 16,
 		paddingLeft: 16,
-		paddingRight: 8,
 	},
 	addButton: {
-		width: 42,
-		height: 42,
-		borderRadius: 21,
-		marginTop: 8,
-		marginLeft: 8,
-		backgroundColor: "#1EFF00",
+		width: 45,
+		height: 45,
+		borderRadius: 22.5,
+		marginLeft: 16,
+		backgroundColor: colors.green,
 		alignItems: "center",
 		justifyContent: "center",
+	},
+	addIcon: {
+		width: 23,
+		height: 20,
 	},
 	addWide: {
 		marginHorizontal: 16,
