@@ -292,7 +292,7 @@ export function EmptyState({ title, text, actionLabel, onAction }) {
 			<Text style={styles.emptyTitle}>{title}</Text>
 			{text ? <Text style={styles.text}>{text}</Text> : null}
 			{actionLabel ? (
-				<Pressable onPress={onAction} hitSlop={8} accessibilityRole="button">
+				<Pressable onPress={onAction} hitSlop={12} accessibilityRole="button">
 					<Text style={styles.emptyAction}>{actionLabel}</Text>
 				</Pressable>
 			) : null}
