@@ -5,7 +5,6 @@ import { Avatar, Button } from "@/components/ui";
 import { api } from "@/lib/api";
 import { photoUrl, toEvent } from "@/lib/events";
 import { getDefaultCity, getUseMyLocation, setUseMyLocationPref } from "@/lib/location-pref";
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import * as Location from "expo-location";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -32,29 +31,6 @@ const purpleMap = [
 
 function hasPlace(event) {
 	return Number.isFinite(event.latitude) && Number.isFinite(event.longitude);
-}
-
-function distanceText(a, b) {
-	const rad = Math.PI / 180;
-	const dLat = (b.latitude - a.latitude) * rad;
-	const dLon = (b.longitude - a.longitude) * rad;
-	const h =
-		Math.sin(dLat / 2) ** 2 +
-		Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dLon / 2) ** 2;
-	const km = 12742 * Math.asin(Math.sqrt(h));
-	return km < 1 ? "< 1km" : `${Math.round(km)}km`;
-}
-
-function hourText(time, last) {
-	const [hour, minutes] = time.split(":");
-	if (minutes !== "00") return `${Number(hour)}u${minutes}`;
-	return last ? `${Number(hour)}u` : String(Number(hour));
-}
-
-function timeText(event) {
-	if (!event.startTime) return null;
-	if (!event.endTime || event.endTime === event.startTime) return hourText(event.startTime, true);
-	return `${hourText(event.startTime, false)} - ${hourText(event.endTime, true)}`;
 }
 
 export default function MapScreen() {
@@ -274,7 +250,7 @@ export default function MapScreen() {
 					{selectedEvent && (
 						<Animated.View entering={FadeInDown.duration(250)} exiting={FadeOutDown.duration(200)}>
 							<Pressable style={styles.card} onPress={() => pickEvent(selectedEvent)}>
-								<View style={styles.cardRow}>
+								<View style={styles.cardTop}>
 									<Image
 										source={photoUrl(selectedEvent.photo, 160, 160)}
 										style={styles.photo}
@@ -290,13 +266,12 @@ export default function MapScreen() {
 										style={styles.close}
 										accessibilityLabel="Sluiten"
 									>
-										<Ionicons name="close" size={22} color="#1EFF00" />
+										<Image source={require("@/assets/icons/close_green.svg")} style={styles.closeIcon} />
 									</Pressable>
 								</View>
-								<View style={styles.cardRow}>
-									<Text style={styles.info}>{selectedEvent.dateText?.slice(0, 5)}</Text>
-									<Text style={styles.info}>{timeText(selectedEvent)}</Text>
-									<Text style={[styles.info, styles.grow]}>{located ? distanceText(position, selectedEvent) : null}</Text>
+								<View style={styles.cardBottom}>
+									<Text style={styles.when}>{selectedEvent.dateText}</Text>
+									<Text style={[styles.when, styles.grow]}>{selectedEvent.startTime}</Text>
 									<Button
 										label="Info"
 										onPress={() => router.push({ pathname: "/detail", params: { id: selectedEvent.id } })}
@@ -385,30 +360,44 @@ const styles = StyleSheet.create({
 	},
 	card: {
 		backgroundColor: "#340C7F",
-		borderRadius: 12,
-		padding: 12,
-		gap: 12,
+		borderRadius: 15,
+		padding: 16,
+		gap: 8,
 	},
-	cardRow: {
+	cardTop: {
 		flexDirection: "row",
 		alignItems: "center",
 		gap: 16,
 	},
+	cardBottom: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 32,
+	},
 	photo: {
 		width: 77,
-		height: 77,
-		borderRadius: 12,
+		height: 80,
+		borderRadius: 15,
 		backgroundColor: "#40404A",
 	},
 	title: {
 		flex: 1,
 		color: "#FFFFFF",
 		fontFamily: "Reservation-Wide",
-		fontSize: 16,
-		lineHeight: 30,
+		fontSize: 20,
+		lineHeight: 26,
 	},
 	close: {
 		alignSelf: "flex-start",
+	},
+	closeIcon: {
+		width: 14,
+		height: 14,
+	},
+	when: {
+		color: "#FFFFFF",
+		fontFamily: "Reservation-Wide-Regular",
+		fontSize: 14,
 	},
 	info: {
 		color: "#FFFFFF",
@@ -419,8 +408,10 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	infoButton: {
-		height: 34,
-		paddingHorizontal: 22,
+		minHeight: 0,
+		paddingHorizontal: 24,
+		paddingVertical: 8,
+		borderRadius: 22,
 	},
 	friendsBox: {
 		flexGrow: 0,
