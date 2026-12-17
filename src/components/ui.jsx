@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
 	grid: { width: 147, gap: 8 },
 	gridPhotoBox: { height: 195, borderRadius: sizes.radiusLarge, overflow: "hidden", backgroundColor: colors.purple },
 	gridHeart: { position: "absolute", top: 8, right: 8 },
-	gridTitle: { fontFamily: fonts.title, fontSize: 15, color: colors.green },
+	gridTitle: { fontFamily: fonts.title, fontSize: 14, color: colors.green },
 	price: {
 		position: "absolute",
 		right: 0,
