@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
+import { Image } from "expo-image";
 import * as Location from "expo-location";
 import { useRef, useState } from "react";
 import {
@@ -265,7 +266,7 @@ export default function Filters({ value, onChange }) {
 						style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
 					>
 						<Text style={styles.pillText}>{label}</Text>
-						<Ionicons name="chevron-down" size={16} color="#1A1A1A" />
+						<Image source={require("@/assets/icons/chevron_down_grey.svg")} style={styles.pillChevron} contentFit="contain" />
 						<Animated.View style={[styles.dot, active[name] && styles.dotOn]} />
 					</Pressable>
 				))}
@@ -452,19 +453,21 @@ export default function Filters({ value, onChange }) {
 const soft = { transitionDuration: 200, transitionTimingFunction: "ease-out" };
 
 const styles = StyleSheet.create({
-	row: { gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
+	row: { gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
 	pill: {
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 4,
-		height: 38,
-		paddingLeft: 14,
-		paddingRight: 10,
-		borderRadius: 19,
+		gap: 8,
+		height: 41,
+		paddingHorizontal: 12,
+		borderRadius: 34,
+		borderWidth: 1,
+		borderColor: "#1EFF00",
 		backgroundColor: "#1EFF00",
 	},
 	pressed: { opacity: 0.7 },
-	pillText: { fontFamily: "Poppins-Bold", fontSize: 15, color: "#1A1A1A" },
+	pillText: { fontFamily: "Reservation-Wide", fontSize: 14, color: "#40404A" },
+	pillChevron: { width: 8.4, height: 5.17 },
 	dot: {
 		position: "absolute",
 		top: -3,
