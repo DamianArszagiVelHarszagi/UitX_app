@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	content: {
-		paddingHorizontal: 20,
+		paddingHorizontal: 16,
 	},
 	loading: {
 		marginTop: 40,
@@ -311,8 +311,8 @@ const styles = StyleSheet.create({
 	profileSection: {
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 18,
-		marginBottom: 24,
+		gap: 16,
+		marginBottom: 32,
 	},
 	editBadge: {
 		position: "absolute",
@@ -330,17 +330,18 @@ const styles = StyleSheet.create({
 	userInfo: {
 		flex: 1,
 		justifyContent: "center",
-		gap: 4,
+		gap: 8,
 	},
 	userName: {
-		fontSize: 22,
+		fontSize: 24,
+		lineHeight: 30,
 		fontFamily: "Reservation-Wide",
 		color: "#FFFFFF",
 	},
 	userCity: {
-		fontSize: 16,
-		fontFamily: "Poppins-Regular",
-		color: "#E0E0E5",
+		fontSize: 14,
+		fontFamily: "Reservation-Wide-Regular",
+		color: "#FFFFFF",
 	},
 	tabContainer: {
 		flexDirection: "row",
