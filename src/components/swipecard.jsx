@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
@@ -106,6 +107,12 @@ export default function SwipeCard({ event, onSave, hintX, hintY }) {
 								contentFit="cover"
 								transition={300}
 							/>
+							{/* loopt uit in hetzelfde paars als de info eronder, zo zie je geen rand */}
+							<LinearGradient
+								colors={["rgba(52, 12, 127, 0)", colors.purple]}
+								locations={[0.6, 1]}
+								style={styles.gradient}
+							/>
 							{category ? <Tag label={category} style={styles.tag} /> : null}
 						</View>
 						<View style={styles.info}>
@@ -174,6 +181,7 @@ const styles = StyleSheet.create({
 		flex: 1,
 		backgroundColor: colors.purple,
 	},
+	gradient: StyleSheet.absoluteFill,
 	tag: {
 		position: "absolute",
 		left: 16,
