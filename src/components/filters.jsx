@@ -107,7 +107,7 @@ function periodMarks(from, to) {
 	while (dateString <= end) {
 		marks[dateString] = {
 			color: "#1EFF00",
-			customTextStyle: { color: "#FFFFFF", fontFamily: "Poppins-Bold" },
+			customTextStyle: { color: "#40404A", fontFamily: "Poppins-Bold" },
 		};
 		date.setDate(date.getDate() + 1);
 		dateString = toDateString(date);
@@ -347,20 +347,31 @@ export default function Filters({ value, onChange }) {
 									markedDates={periodMarks(draft.date_from, draft.date_to)}
 									onDayPress={pickDay}
 									disableAllTouchEventsForDisabledDays
+									renderArrow={(direction) => (
+										<Image
+											source={
+												direction === "left"
+													? require("@/assets/icons/chevron_left_big_green.svg")
+													: require("@/assets/icons/chevron_right_big_green.svg")
+											}
+											style={styles.arrow}
+											contentFit="contain"
+										/>
+									)}
 									theme={{
 										calendarBackground: "#340C7F",
 										monthTextColor: "#FFFFFF",
 										textMonthFontFamily: "Reservation-Wide",
 										textMonthFontSize: 16,
-										arrowColor: "#FFFFFF",
 										textSectionTitleColor: "#FFFFFF",
 										textDayHeaderFontFamily: "Poppins-Regular",
 										textDayHeaderFontSize: 14,
 										dayTextColor: "#FFFFFF",
 										textDayFontFamily: "Poppins-Regular",
 										textDayFontSize: 14,
-										textDisabledColor: "#7665A8",
-										textInactiveColor: "#7665A8",
+										// wit met opacity, zo blijft het in het palet
+										textDisabledColor: "rgba(255, 255, 255, 0.4)",
+										textInactiveColor: "rgba(255, 255, 255, 0.4)",
 										todayTextColor: "#1EFF00",
 									}}
 								/>
@@ -487,26 +498,27 @@ const styles = StyleSheet.create({
 
 	option: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 	categoryOption: { paddingVertical: 8 },
-	dateOption: { paddingVertical: 6 },
+	dateOption: { paddingVertical: 8 },
 	optionText: { fontFamily: "Poppins-Regular", fontSize: 16, color: "#FFFFFF" },
 	dateText: { transitionProperty: "color", ...soft },
 	chosen: { fontFamily: "Poppins-Bold", color: "#1EFF00" },
 	dateChoice: {
 		flex: 1,
-		marginHorizontal: 12,
+		marginHorizontal: 16,
 		textAlign: "right",
 		fontFamily: "Poppins-Regular",
 		fontSize: 14,
 		color: "#1EFF00",
 	},
 	calendarCard: {
-		marginTop: 12,
+		marginTop: 16,
 		backgroundColor: "#340C7F",
 		borderRadius: 20,
-		paddingVertical: 10,
+		paddingVertical: 8,
 		paddingHorizontal: 8,
 		overflow: "hidden",
 	},
+	arrow: { width: 17, height: 32 },
 
 	box: {
 		width: 24,
