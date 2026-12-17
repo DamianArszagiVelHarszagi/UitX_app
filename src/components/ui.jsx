@@ -295,6 +295,20 @@ export function EmptyState({ title, text, actionLabel, onAction }) {
 	);
 }
 
+export function Toggle({ value, onChange }) {
+	return (
+		<Pressable
+			onPress={() => onChange(!value)}
+			hitSlop={8}
+			accessibilityRole="switch"
+			accessibilityState={{ checked: value }}
+			style={[styles.toggle, value && styles.toggleOn]}
+		>
+			<View style={styles.thumb} />
+		</Pressable>
+	);
+}
+
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	fill: StyleSheet.absoluteFill,
@@ -411,5 +425,23 @@ const styles = StyleSheet.create({
 		fontSize: sizes.textSmall,
 		color: colors.green,
 		textDecorationLine: "underline",
+	},
+
+	toggle: {
+		width: 86,
+		height: 40,
+		borderRadius: 20,
+		backgroundColor: colors.background,
+		boxShadow: "inset 0 4px 4px rgba(0, 0, 0, 0.25)",
+		alignItems: "flex-start",
+	},
+	toggleOn: { backgroundColor: colors.green, alignItems: "flex-end" },
+	thumb: {
+		width: 40,
+		height: 40,
+		borderRadius: 20,
+		backgroundColor: colors.white,
+		borderWidth: 4,
+		borderColor: colors.green,
 	},
 });
