@@ -1,4 +1,5 @@
-import { Ionicons } from "@expo/vector-icons";
+// Toggle: <Toggle value={aan} onChange={setAan} />
+// Slider: <Slider value={prijs} min={0} max={100} step={5} onChange={setPrijs} />
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
@@ -11,6 +12,7 @@ import {
 	View,
 	useWindowDimensions,
 } from "react-native";
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
 	Easing,
 	FadeIn,
@@ -38,21 +40,23 @@ function usePressScale(pressedScale) {
 
 export function Button({ label, onPress, variant = "primary", icon, style }) {
 	const press = usePressScale(0.96);
+	// secondary is de oude naam, schermen gebruiken die nog
+	const look = variant === "secondary" ? "outline" : variant;
 	return (
 		<AnimatedPressable
 			onPress={onPress}
 			onPressIn={press.onPressIn}
 			onPressOut={press.onPressOut}
 			accessibilityRole="button"
-			style={[styles.button, styles[variant], style, press.style]}
+			style={[styles.button, styles[look], style, press.style]}
 		>
 			{icon}
 			<Text
 				numberOfLines={1}
 				style={[
 					styles.buttonLabel,
-					variant === "secondary" && styles.greenText,
-					variant === "clear" && styles.roseText,
+					look === "outline" && styles.greenText,
+					look === "clear" && styles.whiteText,
 				]}
 			>
 				{label}
@@ -127,7 +131,7 @@ export function AvatarStack({ uris, names, label, size = 28, style }) {
 	);
 }
 
-export function Heart({ saved, onPress, size = 40, style }) {
+export function Heart({ saved, onPress, size = 42, style }) {
 	const press = usePressScale(0.9);
 	const pop = useSharedValue(1);
 	const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
@@ -156,11 +160,18 @@ export function Heart({ saved, onPress, size = 40, style }) {
 			]}
 		>
 			<Animated.View style={popStyle}>
-				<Ionicons name="heart" size={size * 0.5} color={saved ? colors.green : colors.white} />
+				<Image
+					source={saved ? require("@/assets/icons/heart_white.svg") : require("@/assets/icons/heart_green.svg")}
+					style={{ width: size * 0.45, height: size * 0.39 }}
+					contentFit="contain"
+				/>
 			</Animated.View>
 		</AnimatedPressable>
 	);
 }
+
+// stijlgids: paars 72% naar transparant over foto's
+const photoGradient = ["rgba(52, 12, 127, 0)", "rgba(52, 12, 127, 0.72)"];
 
 export function EventCard({ photo, tag, title, date, place, price, saved, onSave, onPress, variant = "large", style }) {
 	if (variant === "grid") {
@@ -175,11 +186,7 @@ export function EventCard({ photo, tag, title, date, place, price, saved, onSave
 						transition={200}
 						onError={(event) => console.warn("Foto laadt niet:", gridPhoto, event.error)}
 					/>
-					<LinearGradient
-						colors={["rgba(52, 12, 127, 0)", "rgba(52, 12, 127, 0.5)"]}
-						locations={[0.6, 1]}
-						style={styles.fill}
-					/>
+					<LinearGradient colors={photoGradient} locations={[0.5, 1]} style={styles.fill} />
 					<Heart saved={saved} onPress={onSave} size={28} style={styles.gridHeart} />
 					{price ? (
 						<View style={styles.price}>
@@ -187,15 +194,15 @@ export function EventCard({ photo, tag, title, date, place, price, saved, onSave
 						</View>
 					) : null}
 				</View>
-				<View style={styles.gridInfo}>
+				<View>
 					<Text style={styles.gridTitle} numberOfLines={2}>{title}</Text>
-					{date ? <Text style={styles.smallText} numberOfLines={1}>{date}</Text> : null}
+					{date ? <Text style={styles.meta} numberOfLines={1}>{date}</Text> : null}
 				</View>
 			</Pressable>
 		);
 	}
 
-	const dateAndPlace = [date, place].filter(Boolean).join(" - ");
+	const dateAndPlace = [date, place].filter(Boolean).join(", ");
 	const largePhoto = photoUrl(photo, 1080, 640);
 	return (
 		<Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={[styles.large, style]}>
@@ -206,16 +213,14 @@ export function EventCard({ photo, tag, title, date, place, price, saved, onSave
 				transition={200}
 				onError={(event) => console.warn("Foto laadt niet:", largePhoto, event.error)}
 			/>
-			<LinearGradient
-				colors={["rgba(52, 12, 127, 0)", "rgba(52, 12, 127, 0.75)"]}
-				locations={[0.35, 1]}
-				style={styles.fill}
-			/>
-			<Heart saved={saved} onPress={onSave} style={styles.largeHeart} />
+			<LinearGradient colors={photoGradient} locations={[0.35, 1]} style={styles.fill} />
+			<View style={styles.largeTop}>
+				{tag ? <Tag label={tag} /> : <View />}
+				<Heart saved={saved} onPress={onSave} />
+			</View>
 			<View style={styles.largeText}>
-				{tag ? <Tag label={tag} style={styles.largeTag} /> : null}
 				<Text style={styles.largeTitle} numberOfLines={2}>{title}</Text>
-				{dateAndPlace ? <Text style={styles.text} numberOfLines={1}>{dateAndPlace}</Text> : null}
+				{dateAndPlace ? <Text style={styles.meta} numberOfLines={1}>{dateAndPlace}</Text> : null}
 			</View>
 		</Pressable>
 	);
@@ -255,7 +260,8 @@ export function BottomPanel({ visible, title, onClose, clearLabel, onClear, appl
 
 	return (
 		<Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
-			<View style={styles.modal}>
+			{/* modal heeft op android een eigen root nodig, anders werkt de slider niet */}
+			<GestureHandlerRootView style={styles.modal}>
 				<Animated.View style={[styles.dim, dimStyle]}>
 					<Pressable style={styles.flex} onPress={onClose} accessibilityLabel="Sluiten" />
 				</Animated.View>
@@ -264,7 +270,7 @@ export function BottomPanel({ visible, title, onClose, clearLabel, onClear, appl
 						<View style={styles.panelTop}>
 							<Text style={styles.panelTitle} numberOfLines={1}>{shown.title}</Text>
 							<Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Sluiten">
-								<Ionicons name="close" size={28} color={colors.green} />
+								<Image source={require("@/assets/icons/close_green.svg")} style={styles.closeIcon} contentFit="contain" />
 							</Pressable>
 						</View>
 						{shown.children}
@@ -274,7 +280,7 @@ export function BottomPanel({ visible, title, onClose, clearLabel, onClear, appl
 						</View>
 					</Animated.View>
 				</KeyboardAvoidingView>
-			</View>
+			</GestureHandlerRootView>
 		</Modal>
 	);
 }
@@ -293,18 +299,64 @@ export function EmptyState({ title, text, actionLabel, onAction }) {
 	);
 }
 
+export function Toggle({ value, onChange }) {
+	return (
+		<Pressable
+			onPress={() => onChange(!value)}
+			hitSlop={8}
+			accessibilityRole="switch"
+			accessibilityState={{ checked: value }}
+			style={[styles.toggle, value && styles.toggleOn]}
+		>
+			<View style={styles.thumb} />
+		</Pressable>
+	);
+}
+
+export function Slider({ value, min, max, step = 1, onChange }) {
+	const [width, setWidth] = useState(0);
+	const room = Math.max(width - 40, 1);
+	const left = ((value - min) / (max - min)) * room;
+
+	const pan = usePanGesture({
+		runOnJS: true,
+		activeOffsetX: [-8, 8],
+		onUpdate: (e) => {
+			const ratio = Math.min(Math.max((e.x - 20) / room, 0), 1);
+			const next = min + Math.round((ratio * (max - min)) / step) * step;
+			if (next !== value) onChange(next);
+		},
+	});
+
+	return (
+		<GestureDetector gesture={pan}>
+			<View
+				onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+				accessibilityRole="adjustable"
+				accessibilityValue={{ min, max, now: value }}
+				style={styles.slider}
+			>
+				<View style={styles.sliderTrack}>
+					<View style={[styles.sliderFill, { width: left + 20 }]} />
+				</View>
+				<View style={[styles.thumb, styles.sliderThumb, { left }]} />
+			</View>
+		</GestureDetector>
+	);
+}
+
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	fill: StyleSheet.absoluteFill,
 	row: { flexDirection: "row", alignItems: "center", gap: sizes.gap },
 	text: { fontFamily: fonts.body, fontSize: sizes.text, color: colors.text },
-	smallText: { fontFamily: fonts.body, fontSize: sizes.textSmall, color: colors.text },
 	greenText: { color: colors.green },
-	roseText: { color: colors.rosered },
+	whiteText: { color: colors.white },
 
 	button: {
-		height: sizes.button,
-		paddingHorizontal: sizes.padding,
+		minHeight: sizes.button,
+		paddingHorizontal: 24,
+		paddingVertical: 8,
 		borderRadius: 15,
 		flexDirection: "row",
 		alignItems: "center",
@@ -312,42 +364,45 @@ const styles = StyleSheet.create({
 		gap: sizes.gap,
 	},
 	primary: { backgroundColor: colors.green },
-	secondary: { borderWidth: 1, borderColor: colors.green, backgroundColor: colors.background },
-	clear: { borderWidth: 1, borderColor: colors.rosered, backgroundColor: colors.background },
+	outline: { borderWidth: 1, borderColor: colors.green, backgroundColor: colors.background },
+	clear: { borderWidth: 1, borderColor: colors.white, backgroundColor: colors.background },
 	buttonLabel: { flexShrink: 1, fontFamily: fonts.title, fontSize: sizes.textLarge, color: colors.textOnGreen },
 
 	tag: {
 		alignSelf: "flex-start",
 		backgroundColor: colors.purple,
 		borderRadius: 5,
-		paddingHorizontal: 12,
-		paddingVertical: 6,
+		paddingHorizontal: 16,
+		paddingVertical: 4,
 	},
 	tagLabel: { fontFamily: fonts.title, fontSize: sizes.textSmall, color: colors.text },
 
 	chip: {
 		alignSelf: "flex-start",
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 6,
 		backgroundColor: colors.white,
-		borderRadius: sizes.radiusSmall,
-		paddingHorizontal: 10,
-		paddingVertical: 5,
+		borderRadius: 5,
+		paddingHorizontal: 16,
+		paddingVertical: 8,
 	},
-	chipLabel: { flexShrink: 1, fontFamily: fonts.title, fontSize: sizes.textSmall, color: colors.textOnWhite },
+	chipLabel: { fontFamily: fonts.titleRegular, fontSize: sizes.textSmall, color: colors.purple },
 
-	avatarBox: { alignItems: "center", gap: 4 },
+	avatarBox: { alignItems: "center", gap: 0 },
 	avatar: { backgroundColor: colors.purple, borderWidth: 1, borderColor: colors.white },
 	avatarSelected: { borderWidth: 2, borderColor: colors.green },
 	avatarEmpty: { alignItems: "center", justifyContent: "center" },
 	avatarLetter: { fontFamily: fonts.bodyBold, color: colors.white, includeFontPadding: false },
-	avatarName: { fontFamily: fonts.bodyBold, fontSize: sizes.textSmall, color: colors.text },
+	avatarName: { fontFamily: fonts.body, fontSize: sizes.textSmall, color: colors.text },
 	stack: { flexDirection: "row", alignItems: "center" },
-	stackLabel: { flexShrink: 1, fontFamily: fonts.title, fontSize: sizes.textSmall, color: colors.text },
+	stackLabel: { flexShrink: 1, fontFamily: fonts.body, fontSize: sizes.textSmall, color: colors.white },
 
-	heart: { backgroundColor: colors.green, alignItems: "center", justifyContent: "center" },
-	heartSaved: { backgroundColor: colors.white },
+	heart: {
+		backgroundColor: colors.background,
+		borderWidth: 1,
+		borderColor: colors.green,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	heartSaved: { backgroundColor: colors.green },
 
 	large: {
 		height: 220,
@@ -356,15 +411,22 @@ const styles = StyleSheet.create({
 		backgroundColor: colors.purple,
 		justifyContent: "flex-end",
 	},
-	largeHeart: { position: "absolute", top: 20, right: 20 },
-	largeText: { padding: 20, gap: 4 },
-	largeTag: { marginBottom: 8 },
+	largeTop: {
+		position: "absolute",
+		top: 16,
+		left: 16,
+		right: 16,
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "flex-start",
+	},
+	largeText: { padding: 16, gap: 8 },
 	largeTitle: { fontFamily: fonts.title, fontSize: 24, lineHeight: 34, color: colors.text },
+	meta: { fontFamily: fonts.titleRegular, fontSize: sizes.textSmall, color: colors.text },
 
-	grid: { width: 147, gap: 10 },
+	grid: { width: 147, gap: 8 },
 	gridPhotoBox: { height: 195, borderRadius: sizes.radiusLarge, overflow: "hidden", backgroundColor: colors.purple },
-	gridHeart: { position: "absolute", top: 10, right: 6 },
-	gridInfo: { gap: 4 },
+	gridHeart: { position: "absolute", top: 8, right: 8 },
 	gridTitle: { fontFamily: fonts.title, fontSize: 15, color: colors.green },
 	price: {
 		position: "absolute",
@@ -388,15 +450,45 @@ const styles = StyleSheet.create({
 		gap: sizes.padding,
 	},
 	panelTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: sizes.gap },
-	panelTitle: { flexShrink: 1, fontFamily: fonts.bodyBold, fontSize: 32, color: colors.text },
-	panelButtons: { flexDirection: "row", gap: sizes.gap, marginTop: 20 },
+	panelTitle: { flexShrink: 1, fontFamily: fonts.title, fontSize: 24, color: colors.white },
+	closeIcon: { width: 22, height: 22 },
+	panelButtons: { flexDirection: "row", gap: sizes.gap, marginTop: 16 },
 
 	empty: { paddingHorizontal: sizes.padding, paddingTop: sizes.padding, paddingBottom: 32, gap: sizes.padding },
-	emptyTitle: { fontFamily: fonts.title, fontSize: 23, color: colors.text },
+	emptyTitle: { fontFamily: fonts.title, fontSize: 20, color: colors.text },
 	emptyAction: {
 		fontFamily: fonts.title,
 		fontSize: sizes.textSmall,
 		color: colors.green,
 		textDecorationLine: "underline",
 	},
+
+	toggle: {
+		width: 86,
+		height: 40,
+		borderRadius: 20,
+		backgroundColor: colors.background,
+		boxShadow: "inset 0 4px 4px rgba(0, 0, 0, 0.25)",
+		alignItems: "flex-start",
+	},
+	toggleOn: { backgroundColor: colors.green, alignItems: "flex-end" },
+	thumb: {
+		width: 40,
+		height: 40,
+		borderRadius: 20,
+		backgroundColor: colors.white,
+		borderWidth: 4,
+		borderColor: colors.green,
+	},
+
+	slider: { height: 40, justifyContent: "center" },
+	sliderTrack: {
+		height: 23,
+		borderRadius: 11.5,
+		backgroundColor: colors.background,
+		boxShadow: "inset 0 4px 4px rgba(0, 0, 0, 0.25)",
+		overflow: "hidden",
+	},
+	sliderFill: { height: 23, borderRadius: 11.5, backgroundColor: colors.green },
+	sliderThumb: { position: "absolute", top: 0 },
 });
