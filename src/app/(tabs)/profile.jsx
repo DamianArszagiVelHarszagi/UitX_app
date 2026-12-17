@@ -159,7 +159,7 @@ export default function ProfileScreen() {
 			<SmallHeader
 				title="Profile"
 				actionHref="/settings"
-				actionIcon={require("@/assets/icons/settings_white.svg")}
+				actionIcon={require("@/assets/icons/settings_grey.svg")}
 				actionAccessibilityLabel="Settings"
 			/>
 
