@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -8,6 +8,7 @@ import { toEvent } from "@/lib/events";
 import SmallHeader from "@/components/smallheader";
 import { navHeight } from "@/components/nav";
 import { Avatar, AvatarCircle, AvatarStack, Button, EmptyState, Heart, Tag } from "@/components/ui";
+import { colors, fonts } from "@/styles/colors";
 
 function firstName(user) {
 	return user?.name?.trim().split(" ")[0] || "Vriend";
@@ -110,7 +111,7 @@ export default function FriendsScreen() {
 					</Pressable>
 				</Link>
 
-				{!loaded && <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />}
+				{!loaded && <ActivityIndicator size="large" color={colors.green} style={styles.loading} />}
 				{failed && <EmptyState title="Kan je vrienden niet laden" text="Controleer je verbinding." />}
 
 				{requests.length > 0 && <Text style={styles.sectionTitle}>Vriendschapsverzoeken</Text>}
@@ -122,7 +123,7 @@ export default function FriendsScreen() {
 						layout={LinearTransition.duration(250)}
 					>
 						<View style={styles.requestTop}>
-							<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
+							<AvatarCircle uri={user.avatar_url} name={user.name} size={51} />
 							<View style={styles.requestText}>
 								<Text style={styles.requestName} numberOfLines={1}>
 									{user.name}
@@ -151,7 +152,7 @@ export default function FriendsScreen() {
 										accessibilityRole="button"
 										accessibilityLabel={friend.name}
 									>
-										<Avatar uri={friend.avatar_url} size={58} name={firstName(friend)} />
+										<Avatar uri={friend.avatar_url} size={66} name={firstName(friend)} />
 									</Pressable>
 								</Animated.View>
 							))}
@@ -163,7 +164,11 @@ export default function FriendsScreen() {
 							accessibilityRole="button"
 							accessibilityLabel="Vriend toevoegen"
 						>
-							<Ionicons name="person-add" size={20} color="#FFFFFF" />
+							<Image
+								source={require("@/assets/icons/add_friend_grey.svg")}
+								style={styles.addIcon}
+								contentFit="contain"
+							/>
 						</Pressable>
 					</View>
 				)}
@@ -178,29 +183,33 @@ export default function FriendsScreen() {
 					<EmptyState title="Nog geen plannen" text="Je vrienden hebben nog geen plannen." />
 				)}
 
-				{plans.map(({ event, users }, index) => (
-					<Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(300)}>
-						<View style={styles.plan}>
+				<View style={styles.plans}>
+					{plans.map(({ event, users }, index) => (
+						<Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index, 5) * 60).duration(300)}>
 							<Pressable
+								style={styles.plan}
 								onPress={() => router.push({ pathname: "/detail", params: { id: event.id } })}
 								accessibilityRole="button"
 								accessibilityLabel={event.title}
 							>
-								<View style={styles.planTop}>{event.category ? <Tag label={capitalize(event.category)} /> : <View />}</View>
-								<Text style={styles.planTitle}>{event.title}</Text>
-								<Text style={styles.planDate}>{[event.city, event.dateText].filter(Boolean).join(", ")}</Text>
+								<View style={styles.planTop}>
+									{event.category ? <Tag label={capitalize(event.category)} /> : <View />}
+									<Heart saved={isSaved(event)} onPress={() => toggleSave(event)} size={42} />
+								</View>
+								<View>
+									<Text style={styles.planTitle}>{event.title}</Text>
+									<Text style={styles.planMeta}>{[event.dateText, event.city].filter(Boolean).join(", ")}</Text>
+								</View>
 								<AvatarStack
 									uris={users.slice(0, 3).map((user) => user.avatar_url)}
 									names={users.slice(0, 3).map((user) => user.name)}
 									label={othersText(users)}
+									size={26}
 								/>
 							</Pressable>
-							<View style={styles.heart}>
-								<Heart saved={isSaved(event)} onPress={() => toggleSave(event)} size={42} />
-							</View>
-						</View>
-					</Animated.View>
-				))}
+						</Animated.View>
+					))}
+				</View>
 			</ScrollView>
 		</View>
 	);
@@ -214,104 +223,103 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	checkAll: {
-		marginTop: -28,
 		alignSelf: "flex-end",
-		marginRight: 15,
-		zIndex: 11,
+		marginTop: 8,
+		marginRight: 16,
 	},
 	checkAllText: {
-		color: "#FFFFFF",
+		color: colors.green,
 		fontSize: 14,
 		textDecorationLine: "underline",
-		fontFamily: "Poppins-Regular",
+		fontFamily: fonts.title,
 	},
 	loading: {
-		marginTop: 40,
+		marginTop: 32,
 	},
 	sectionTitle: {
-		color: "#FFFFFF",
-		fontFamily: "Reservation-Wide",
-		fontSize: 18,
+		color: colors.white,
+		fontFamily: fonts.title,
+		fontSize: 20,
+		lineHeight: 30,
 		marginHorizontal: 16,
-		marginTop: 20,
+		marginTop: 32,
 	},
 	request: {
 		marginHorizontal: 16,
-		paddingVertical: 12,
+		marginTop: 16,
+		gap: 16,
 	},
 	requestTop: {
 		flexDirection: "row",
 		alignItems: "center",
+		gap: 16,
 	},
 	requestText: {
 		flex: 1,
-		marginLeft: 16,
 	},
 	requestName: {
-		color: "#FFFFFF",
-		fontFamily: "Reservation-Wide",
-		fontSize: 18,
+		color: colors.white,
+		fontFamily: fonts.title,
+		fontSize: 20,
+		lineHeight: 30,
 	},
 	requestSub: {
-		color: "#FFFFFF",
-		fontFamily: "Poppins-Regular",
+		color: colors.white,
+		fontFamily: fonts.body,
 		fontSize: 14,
 	},
 	requestButtons: {
 		flexDirection: "row",
 		gap: 8,
-		marginTop: 12,
 	},
 	friendsRow: {
 		flexDirection: "row",
-		alignItems: "flex-start",
-		paddingRight: 24,
-		marginTop: 14,
-		marginBottom: 30,
+		alignItems: "center",
+		paddingRight: 16,
+		marginTop: 8,
 	},
 	friendsScroll: {
 		gap: 16,
 		paddingLeft: 16,
-		paddingRight: 8,
 	},
 	addButton: {
-		width: 42,
-		height: 42,
-		borderRadius: 21,
-		marginTop: 8,
-		marginLeft: 8,
-		backgroundColor: "#1EFF00",
+		width: 45,
+		height: 45,
+		borderRadius: 22.5,
+		marginLeft: 16,
+		backgroundColor: colors.green,
 		alignItems: "center",
 		justifyContent: "center",
+	},
+	addIcon: {
+		width: 23,
+		height: 20,
 	},
 	addWide: {
 		marginHorizontal: 16,
 	},
-	plan: {
+	plans: {
+		gap: 32,
+		marginTop: 32,
 		paddingHorizontal: 16,
-		paddingVertical: 24,
+	},
+	plan: {
+		gap: 8,
 	},
 	planTop: {
-		minHeight: 42,
-		alignItems: "flex-start",
-	},
-	heart: {
-		position: "absolute",
-		top: 24,
-		right: 16,
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "center",
 	},
 	planTitle: {
-		color: "#FFFFFF",
-		fontFamily: "Reservation-Wide",
-		fontSize: 18,
-		marginTop: 6,
-		marginRight: 50,
+		color: colors.white,
+		fontFamily: fonts.title,
+		fontSize: 20,
+		lineHeight: 30,
 	},
-	planDate: {
-		color: "#FFFFFF",
-		fontFamily: "Poppins-Regular",
+	planMeta: {
+		color: colors.white,
+		fontFamily: fonts.titleRegular,
 		fontSize: 14,
-		marginTop: 10,
-		marginBottom: 12,
 	},
 });

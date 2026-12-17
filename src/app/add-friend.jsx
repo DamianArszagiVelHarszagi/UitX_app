@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -19,19 +20,7 @@ import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { AvatarCircle, Button, EmptyState } from "@/components/ui";
-
-function Pill({ label, onPress, outline }) {
-	return (
-		<Pressable
-			onPress={onPress}
-			hitSlop={6}
-			accessibilityRole="button"
-			style={[styles.pill, outline && styles.pillOutline]}
-		>
-			<Text style={styles.pillLabel}>{label}</Text>
-		</Pressable>
-	);
-}
+import { colors, fonts } from "@/styles/colors";
 
 function findCode(text) {
 	return text.toUpperCase().match(/\bUITX-[A-Z0-9]{4}\b/)?.[0] ?? null;
@@ -155,31 +144,27 @@ export default function AddFriendScreen() {
 	return (
 		<SafeAreaView style={styles.container}>
 			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-				<View style={styles.top}>
-					<Pressable
-						style={styles.round}
-						hitSlop={4}
-						onPress={() => router.back()}
-						accessibilityRole="button"
-						accessibilityLabel="Terug"
-					>
-						<Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-					</Pressable>
-				</View>
+				<Pressable
+					style={styles.backButton}
+					hitSlop={8}
+					onPress={() => router.back()}
+					accessibilityRole="button"
+					accessibilityLabel="Terug"
+				>
+					<Image source={require("@/assets/icons/back_grey.svg")} style={styles.backIcon} contentFit="contain" />
+				</Pressable>
 				<View style={styles.search}>
-					<Ionicons name="search" size={18} color="#1EFF00" />
+					<Image source={require("@/assets/icons/search_green.svg")} style={styles.searchIcon} contentFit="contain" />
 					<TextInput
 						style={styles.searchInput}
 						placeholder="Zoek op naam of code"
-						placeholderTextColor="#8E8E93"
+						placeholderTextColor="#999999"
 						value={search}
 						onChangeText={setSearch}
 						autoCapitalize="none"
 						autoCorrect={false}
 					/>
 				</View>
-
-				<View style={{ height: 68 }} />
 
 				{!searching && (
 					<Animated.View entering={FadeIn.duration(250)} style={styles.codeBox}>
@@ -190,25 +175,25 @@ export default function AddFriendScreen() {
 							</View>
 						)}
 						{code && <Text style={styles.code}>{code}</Text>}
-						{!code && !codeFailed && <ActivityIndicator size="large" color="#1EFF00" />}
+						{!code && !codeFailed && <ActivityIndicator size="large" color={colors.green} />}
 						{!code && codeFailed && <Text style={styles.codeText}>Kan je code niet laden. Controleer je verbinding.</Text>}
 						<Text style={styles.codeText}>Deel je code of laat vrienden je QR-code scannen.</Text>
-						<View style={styles.qrButtons}>
+						<View style={styles.buttons}>
 							<Button
 								label="Mijn QR"
-								icon={<Ionicons name="qr-code" size={20} color="#40404A" />}
+								icon={<Ionicons name="qr-code" size={20} color={colors.textOnGreen} />}
 								onPress={() => setMode(mode === "qr" ? null : "qr")}
-								style={styles.qrButton}
+								style={styles.flex}
 							/>
 							<Button
 								label="Scan QR"
-								icon={<Ionicons name="scan" size={20} color="#40404A" />}
+								icon={<Ionicons name="scan" size={20} color={colors.textOnGreen} />}
 								onPress={mode === "scan" ? () => setMode(null) : startScan}
-								style={styles.qrButton}
+								style={styles.flex}
 							/>
 						</View>
 
-						{mode === "scan" && !permission && <ActivityIndicator size="large" color="#1EFF00" />}
+						{mode === "scan" && !permission && <ActivityIndicator size="large" color={colors.green} />}
 						{mode === "scan" && permission?.granted && (
 							<>
 								<View style={styles.camera}>
@@ -225,7 +210,7 @@ export default function AddFriendScreen() {
 						{mode === "scan" && permission && !permission.granted && permission.canAskAgain && (
 							<>
 								<Text style={styles.codeText}>UitX heeft je camera nodig om een QR-code te scannen.</Text>
-								<Button label="Camera toestaan" onPress={requestPermission} style={styles.shareButton} />
+								<Button label="Camera toestaan" onPress={requestPermission} style={styles.wide} />
 							</>
 						)}
 						{mode === "scan" && permission && !permission.granted && !permission.canAskAgain && (
@@ -233,76 +218,107 @@ export default function AddFriendScreen() {
 								<Text style={styles.codeText}>
 									Je gaf UitX geen toegang tot je camera. Zet de camera aan in de instellingen van je gsm.
 								</Text>
-								<Button label="Naar instellingen" onPress={() => Linking.openSettings()} style={styles.shareButton} />
+								<Button label="Naar instellingen" onPress={() => Linking.openSettings()} style={styles.wide} />
 							</>
 						)}
 
-						{code && <Button label="Deel je code" variant="secondary" onPress={shareCode} style={styles.shareButton} />}
+						{code && <Button label="Deel je code" variant="secondary" onPress={shareCode} style={styles.wide} />}
 					</Animated.View>
 				)}
 
-				{searching && !done && <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />}
+				{searching && !done && <ActivityIndicator size="large" color={colors.green} />}
 
-				{done &&
-					result.users.map((user, index) => {
-						const status = changed[user.id] ?? user.relation ?? "none";
-						const path = `/friends/${user.id}`;
-						return (
-							<Animated.View key={user.id} entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(250)}>
-								<View style={styles.row}>
-									<Pressable
-										style={styles.main}
-										onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
-										disabled={status !== "friend"}
-										accessibilityRole={status === "friend" ? "button" : undefined}
-										accessibilityLabel={user.name}
-									>
-										<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
-										<View style={styles.nameBox}>
-											<Text style={styles.name} numberOfLines={1}>
-												{user.name}
-											</Text>
-											{status === "sent" && (
-												<Animated.Text entering={FadeIn.duration(200)} style={styles.sentText}>
-													Verzoek verstuurd
-												</Animated.Text>
+				{done && (
+					<View style={styles.list}>
+						{result.users.map((user, index) => {
+							const status = changed[user.id] ?? user.relation ?? "none";
+							const path = `/friends/${user.id}`;
+							return (
+								<Animated.View
+									key={user.id}
+									style={styles.result}
+									entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(250)}
+								>
+									<View style={styles.row}>
+										<Pressable
+											style={styles.main}
+											onPress={() => router.push({ pathname: "/friend-profile", params: { id: user.id } })}
+											disabled={status !== "friend"}
+											accessibilityRole={status === "friend" ? "button" : undefined}
+											accessibilityLabel={user.name}
+										>
+											<AvatarCircle uri={user.avatar_url} name={user.name} size={51} />
+											<View style={styles.nameBox}>
+												<Text style={styles.name} numberOfLines={1}>
+													{user.name}
+												</Text>
+												{status === "sent" && (
+													<Animated.Text entering={FadeIn.duration(200)} style={styles.sentText}>
+														Verzoek verstuurd
+													</Animated.Text>
+												)}
+											</View>
+										</Pressable>
+										<Animated.View key={status} entering={FadeIn.duration(200)}>
+											{status === "none" && (
+												<Pressable
+													style={styles.addButton}
+													onPress={() => change(user, status, "sent", path, "POST")}
+													accessibilityRole="button"
+													accessibilityLabel={`${user.name} toevoegen`}
+												>
+													<Image
+														source={require("@/assets/icons/add_friend_grey.svg")}
+														style={styles.addIcon}
+														contentFit="contain"
+													/>
+												</Pressable>
 											)}
-										</View>
-									</Pressable>
-									<Animated.View key={status} entering={FadeIn.duration(200)}>
-										{status === "none" && (
-											<Pill label="Toevoegen" onPress={() => change(user, status, "sent", path, "POST")} />
-										)}
-										{status === "sent" && (
-											<Pill
-												label="Annuleren"
-												outline
-												onPress={() => change(user, status, "none", path, "DELETE")}
+											{status === "sent" && (
+												<Pressable
+													style={styles.cancelButton}
+													onPress={() => change(user, status, "none", path, "DELETE")}
+													accessibilityRole="button"
+													accessibilityLabel="Verzoek annuleren"
+												>
+													<Image
+														source={require("@/assets/icons/close_green.svg")}
+														style={styles.cancelIcon}
+														contentFit="contain"
+													/>
+												</Pressable>
+											)}
+											{status === "friend" && (
+												<Image
+													source={require("@/assets/icons/chevron_right_green.svg")}
+													style={styles.chevron}
+													contentFit="contain"
+												/>
+											)}
+										</Animated.View>
+									</View>
+									{status === "incoming" && (
+										<Animated.View entering={FadeIn.duration(200)} style={styles.buttons}>
+											<Button
+												label="Accepteren"
+												onPress={() => change(user, status, "friend", `${path}/accept`, "POST")}
+												style={styles.flex}
 											/>
-										)}
-										{status === "friend" && <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />}
-									</Animated.View>
-								</View>
-								{status === "incoming" && (
-									<Animated.View entering={FadeIn.duration(200)} style={styles.pills}>
-										<Pill
-											label="Accepteren"
-											onPress={() => change(user, status, "friend", `${path}/accept`, "POST")}
-										/>
-										<Pill
-											label="Weigeren"
-											outline
-											onPress={() => change(user, status, "none", path, "DELETE")}
-										/>
-									</Animated.View>
-								)}
-							</Animated.View>
-						);
-					})}
-
-				{done && result.failed && (
-					<EmptyState title="Kan niet zoeken" text="Controleer je verbinding." />
+											<Button
+												label="Weigeren"
+												variant="secondary"
+												onPress={() => change(user, status, "none", path, "DELETE")}
+												style={styles.flex}
+											/>
+										</Animated.View>
+									)}
+								</Animated.View>
+							);
+						})}
+					</View>
 				)}
+
+				{done && result.failed && <EmptyState title="Kan niet zoeken" text="Controleer je verbinding." />}
 				{done && !result.failed && result.users.length === 0 && (
 					<EmptyState title="Niemand gevonden" text="Probeer een andere naam of code." />
 				)}
@@ -317,143 +333,149 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 	},
 	content: {
-		paddingBottom: 40,
+		gap: 32,
+		paddingTop: 16,
+		paddingBottom: 32,
 	},
-	top: {
-		flexDirection: "row",
-		marginTop: 16,
-		paddingLeft: 10,
+	flex: {
+		flex: 1,
 	},
-	round: {
-		width: 40,
-		height: 40,
-		borderRadius: 20,
-		backgroundColor: "#1EFF00",
+	backButton: {
+		width: 38,
+		height: 38,
+		borderRadius: 19,
+		backgroundColor: colors.green,
 		alignItems: "center",
 		justifyContent: "center",
+	},
+	backIcon: {
+		width: 11,
+		height: 14,
 	},
 	search: {
 		flexDirection: "row",
 		alignItems: "center",
-		height: 40,
-		marginTop: 36,
-		marginHorizontal: 7,
-		paddingHorizontal: 14,
-		borderRadius: 30,
+		gap: 8,
+		height: 36,
+		paddingHorizontal: 16,
+		borderRadius: 39,
 		borderWidth: 1,
-		borderColor: "#1EFF00",
-		backgroundColor: "#FFFFFF",
+		borderColor: colors.green,
+		backgroundColor: colors.white,
+	},
+	searchIcon: {
+		width: 14,
+		height: 14,
 	},
 	searchInput: {
 		flex: 1,
-		marginLeft: 8,
 		paddingVertical: 0,
-		fontSize: 16,
-		fontFamily: "Poppins-Regular",
-		color: "#000000",
+		fontSize: 14,
+		fontFamily: fonts.body,
+		color: colors.background,
 	},
 	codeBox: {
 		alignItems: "center",
-		gap: 12,
-		marginHorizontal: 7,
+		gap: 16,
 		padding: 24,
 		borderRadius: 15,
 		borderWidth: 1,
-		borderColor: "#1EFF00",
+		borderColor: colors.green,
 	},
 	codeLabel: {
-		color: "#FFFFFF",
-		fontFamily: "Reservation-Wide",
-		fontSize: 18,
+		color: colors.white,
+		fontFamily: fonts.title,
+		fontSize: 20,
 	},
 	code: {
-		color: "#1EFF00",
-		fontFamily: "Reservation-Wide",
+		color: colors.green,
+		fontFamily: fonts.title,
 		fontSize: 32,
 	},
 	codeText: {
-		color: "#FFFFFF",
-		fontFamily: "Poppins-Regular",
+		color: colors.white,
+		fontFamily: fonts.body,
 		fontSize: 16,
 		textAlign: "center",
 	},
-	shareButton: {
+	wide: {
 		alignSelf: "stretch",
-		marginTop: 8,
 	},
-	qrButton: {
-		flex: 1,
-		paddingHorizontal: 12,
-	},
-	qrButtons: {
+	buttons: {
 		flexDirection: "row",
 		alignSelf: "stretch",
 		gap: 8,
-		marginTop: 8,
 	},
 	qrBox: {
 		padding: 16,
 		borderRadius: 15,
-		backgroundColor: "#FFFFFF",
+		backgroundColor: colors.white,
 	},
 	camera: {
 		alignSelf: "stretch",
 		aspectRatio: 1,
 		borderRadius: 15,
 		overflow: "hidden",
-		backgroundColor: "#000000",
+		backgroundColor: colors.background,
 	},
-	loading: {
-		marginTop: 20,
+	list: {
+		gap: 16,
+	},
+	result: {
+		gap: 16,
 	},
 	row: {
 		flexDirection: "row",
 		alignItems: "center",
-		paddingVertical: 10,
-		paddingRight: 6,
+		gap: 16,
 	},
 	main: {
 		flex: 1,
 		flexDirection: "row",
 		alignItems: "center",
+		gap: 16,
 	},
 	nameBox: {
 		flex: 1,
-		marginLeft: 19,
-		marginRight: 8,
 	},
 	name: {
-		color: "#FFFFFF",
-		fontFamily: "Reservation-Wide",
-		fontSize: 18,
+		color: colors.white,
+		fontFamily: fonts.title,
+		fontSize: 20,
+		lineHeight: 30,
 	},
 	sentText: {
-		color: "#1EFF00",
-		fontFamily: "Poppins-Regular",
+		color: colors.green,
+		fontFamily: fonts.body,
 		fontSize: 14,
 	},
-	pills: {
-		flexDirection: "row",
-		gap: 8,
-		marginLeft: 69,
-		marginBottom: 6,
-	},
-	pill: {
-		height: 32,
-		paddingHorizontal: 16,
-		borderRadius: 10,
-		backgroundColor: "#1EFF00",
+	addButton: {
+		width: 45,
+		height: 45,
+		borderRadius: 22.5,
+		backgroundColor: colors.green,
 		alignItems: "center",
 		justifyContent: "center",
 	},
-	pillOutline: {
-		borderWidth: 1,
-		borderColor: "#1EFF00",
-		backgroundColor: "transparent",
+	addIcon: {
+		width: 23,
+		height: 20,
 	},
-	pillLabel: {
-		color: "#FFFFFF",
-		fontFamily: "Poppins-Bold",
-		fontSize: 14,
+	cancelButton: {
+		width: 45,
+		height: 45,
+		borderRadius: 22.5,
+		borderWidth: 1,
+		borderColor: colors.green,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	cancelIcon: {
+		width: 16,
+		height: 16,
+	},
+	chevron: {
+		width: 10,
+		height: 17,
 	},
 });
