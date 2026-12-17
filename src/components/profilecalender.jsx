@@ -76,7 +76,7 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 			marks[selectedDate] = {
 				customStyles: {
 					container: {
-						backgroundColor: existing.container?.backgroundColor || "#45219E",
+						backgroundColor: existing.container?.backgroundColor || "#340C7F",
 						borderRadius: 20,
 						width: 36,
 						height: 36,
@@ -132,7 +132,7 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 						onSelectDate(selectedDate === day.dateString ? null : day.dateString)
 					}
 					theme={{
-						calendarBackground: "#2E0F78",
+						calendarBackground: "#340C7F",
 						textSectionTitleColor: "#FFFFFF",
 						textDayHeaderFontFamily: "Poppins-Regular",
 						textDayHeaderFontSize: 14,
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
 		padding: 4,
 	},
 	calendarCard: {
-		backgroundColor: "#2E0F78",
+		backgroundColor: "#340C7F",
 		borderRadius: 20,
 		paddingVertical: 10,
 		paddingHorizontal: 8,

@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
 	},
 	tabContainer: {
 		flexDirection: "row",
-		backgroundColor: "#2E0F78",
+		backgroundColor: "#340C7F",
 		borderRadius: 999,
 		padding: 6,
 		gap: 40,
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
 		width: 58,
 		height: 58,
 		borderRadius: 14,
-		backgroundColor: "#2E0F78",
+		backgroundColor: "#340C7F",
 		alignItems: "center",
 		justifyContent: "center",
 	},

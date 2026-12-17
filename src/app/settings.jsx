@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
 		marginBottom: 13,
 	},
 	card: {
-		backgroundColor: "#2E0F78",
+		backgroundColor: "#340C7F",
 		borderRadius: 17,
 		marginHorizontal: 4,
 		overflow: "hidden",

@@ -347,7 +347,7 @@ export default function Filters({ value, onChange }) {
 									onDayPress={pickDay}
 									disableAllTouchEventsForDisabledDays
 									theme={{
-										calendarBackground: "#2E0F78",
+										calendarBackground: "#340C7F",
 										monthTextColor: "#FFFFFF",
 										textMonthFontFamily: "Reservation-Wide",
 										textMonthFontSize: 16,
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
 	},
 	calendarCard: {
 		marginTop: 12,
-		backgroundColor: "#2E0F78",
+		backgroundColor: "#340C7F",
 		borderRadius: 20,
 		paddingVertical: 10,
 		paddingHorizontal: 8,
