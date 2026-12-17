@@ -1,5 +1,5 @@
 import JoinButton from "@/components/joinbutton";
-import { AvatarStack, Button, Tag } from "@/components/ui";
+import { AvatarStack, Button, Chip, Tag } from "@/components/ui";
 import { api } from "@/lib/api";
 import { photoUrl, toEvent } from "@/lib/events";
 import { Ionicons } from "@expo/vector-icons";
@@ -136,6 +136,9 @@ export default function DetailScreen() {
 	const age = ageLabel(event.age);
 	const location = [event.place, event.city].filter(Boolean).join(", ");
 	const paragraphs = paragraphsOf(event.description);
+	const chipRows = [[event.dateText, event.startTime], [location], [age, event.priceText]]
+		.map((row) => row.filter(Boolean))
+		.filter((row) => row.length > 0);
 
 	return (
 		<View style={styles.screen}>
@@ -170,44 +173,14 @@ export default function DetailScreen() {
 				<View style={styles.bodyContainer}>
 					<Text style={styles.title}>{event.title}</Text>
 
-					<View style={styles.metaGrid}>
-						<View style={styles.metaRow}>
-							{event.dateText ? (
-								<View style={styles.metaPill}>
-									<Image
-										source={require("@/assets/icons/calendar_white.svg")}
-										style={styles.pillIcon}
-										contentFit="contain"
-									/>
-									<Text style={styles.pillText}>{event.dateText}</Text>
-								</View>
-							) : null}
-
-							{age ? (
-								<View style={styles.metaPill}>
-									<Text style={styles.pillText}>{age}</Text>
-								</View>
-							) : null}
-						</View>
-
-						<View style={styles.metaRow}>
-							{location ? (
-								<View style={[styles.metaPill, styles.shrink]}>
-									<Image
-										source={require("@/assets/icons/pin_white.png")}
-										style={styles.pillIcon}
-										contentFit="contain"
-									/>
-									<Text style={[styles.pillText, styles.shrink]} numberOfLines={1}>{location}</Text>
-								</View>
-							) : null}
-
-							{event.priceText ? (
-								<View style={styles.metaPill}>
-									<Text style={styles.pillText}>{event.priceText}</Text>
-								</View>
-							) : null}
-						</View>
+					<View style={styles.chips}>
+						{chipRows.map((row, index) => (
+							<View key={index} style={styles.chipRow}>
+								{row.map((label) => (
+									<Chip key={label} label={label} style={styles.shrink} />
+								))}
+							</View>
+						))}
 					</View>
 
 					<Text style={styles.sectionHeading}>Over deze activiteit</Text>
@@ -365,43 +338,22 @@ const styles = StyleSheet.create({
 		left: 16,
 		bottom: 16,
 	},
-	metaPill: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 7,
-		alignSelf: "flex-start",
-		backgroundColor: "#340C7F",
-		paddingHorizontal: 16,
-		paddingVertical: 9,
-		borderRadius: 5,
-	},
-	pillIcon: {
-		width: 18,
-		height: 18,
-	},
-	pillText: {
-		fontFamily: "Reservation-Wide",
-		fontSize: 14,
-		color: "#FFFFFF",
-	},
 	bodyContainer: {
-		paddingHorizontal: 20,
+		paddingHorizontal: 16,
+		paddingTop: 32,
 	},
 	title: {
-		paddingTop: 26,
 		fontFamily: "Reservation-Wide",
 		fontSize: 24,
-		color: "#FFFFFF",
 		lineHeight: 30,
-		marginBottom: 26,
+		color: "#FFFFFF",
+		marginBottom: 16,
 	},
-	metaGrid: {
-		gap: 12,
+	chips: {
+		gap: 8,
 	},
-	metaRow: {
+	chipRow: {
 		flexDirection: "row",
-		alignItems: "center",
 		gap: 8,
 	},
 	sectionHeading: {
