@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
 import { useFocusEffect } from "expo-router";
 import {
 	Easing,
@@ -14,7 +15,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import SwipeCard from "@/components/swipecard";
 import { headerHeight } from "@/components/header";
 import { navHeight } from "@/components/nav";
+import { colors } from "@/styles/colors";
 
+// pijl omlaag omgedraaid, er is geen pijl omhoog in assets
+const chevron = require("@/assets/icons/chevron_down_grey.svg");
 const swipeHintDelay = 900;
 const swipeHintDistance = 40;
 const scrollHintDelay = 1500;
@@ -27,7 +31,7 @@ export default function EventFeed({ events, onSave, onEnd, footer }) {
 	const navSpace = 76 + Math.max(navHeight - 76, insets.bottom - 15);
 	const pageStyle = [
 		styles.page,
-		{ height: pageHeight, paddingBottom: navSpace + 16 },
+		{ height: pageHeight, paddingBottom: navSpace + 32 },
 	];
 	const hintX = useSharedValue(0);
 	const hintY = useSharedValue(0);
@@ -90,6 +94,14 @@ export default function EventFeed({ events, onSave, onEnd, footer }) {
 					)}
 				/>
 			) : null}
+			<View
+				style={[styles.arrows, { bottom: navSpace + 8 }]}
+				importantForAccessibility="no-hide-descendants"
+				accessibilityElementsHidden
+			>
+				<Image source={chevron} tintColor={colors.white} style={styles.arrow} />
+				<Image source={chevron} tintColor={colors.white} style={[styles.arrow, styles.arrowLow]} />
+			</View>
 		</View>
 	);
 }
@@ -106,5 +118,20 @@ const styles = StyleSheet.create({
 	footer: {
 		justifyContent: "center",
 		alignItems: "stretch",
+	},
+	arrows: {
+		position: "absolute",
+		left: 0,
+		right: 0,
+		alignItems: "center",
+		pointerEvents: "none",
+	},
+	arrow: {
+		width: 14,
+		height: 8.6,
+		transform: [{ rotate: "180deg" }],
+	},
+	arrowLow: {
+		marginTop: -3,
 	},
 });
