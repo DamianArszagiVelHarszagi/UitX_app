@@ -1,3 +1,5 @@
+// Toggle: <Toggle value={aan} onChange={setAan} />
+// Slider: <Slider value={prijs} min={0} max={100} step={5} onChange={setPrijs} />
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
@@ -10,6 +12,7 @@ import {
 	View,
 	useWindowDimensions,
 } from "react-native";
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
 	Easing,
 	FadeIn,
@@ -257,7 +260,8 @@ export function BottomPanel({ visible, title, onClose, clearLabel, onClear, appl
 
 	return (
 		<Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
-			<View style={styles.modal}>
+			{/* modal heeft op android een eigen root nodig, anders werkt de slider niet */}
+			<GestureHandlerRootView style={styles.modal}>
 				<Animated.View style={[styles.dim, dimStyle]}>
 					<Pressable style={styles.flex} onPress={onClose} accessibilityLabel="Sluiten" />
 				</Animated.View>
@@ -276,7 +280,7 @@ export function BottomPanel({ visible, title, onClose, clearLabel, onClear, appl
 						</View>
 					</Animated.View>
 				</KeyboardAvoidingView>
-			</View>
+			</GestureHandlerRootView>
 		</Modal>
 	);
 }
@@ -306,6 +310,38 @@ export function Toggle({ value, onChange }) {
 		>
 			<View style={styles.thumb} />
 		</Pressable>
+	);
+}
+
+export function Slider({ value, min, max, step = 1, onChange }) {
+	const [width, setWidth] = useState(0);
+	const room = Math.max(width - 40, 1);
+	const left = ((value - min) / (max - min)) * room;
+
+	const pan = usePanGesture({
+		runOnJS: true,
+		activeOffsetX: [-8, 8],
+		onUpdate: (e) => {
+			const ratio = Math.min(Math.max((e.x - 20) / room, 0), 1);
+			const next = min + Math.round((ratio * (max - min)) / step) * step;
+			if (next !== value) onChange(next);
+		},
+	});
+
+	return (
+		<GestureDetector gesture={pan}>
+			<View
+				onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+				accessibilityRole="adjustable"
+				accessibilityValue={{ min, max, now: value }}
+				style={styles.slider}
+			>
+				<View style={styles.sliderTrack}>
+					<View style={[styles.sliderFill, { width: left + 20 }]} />
+				</View>
+				<View style={[styles.thumb, styles.sliderThumb, { left }]} />
+			</View>
+		</GestureDetector>
 	);
 }
 
@@ -444,4 +480,15 @@ const styles = StyleSheet.create({
 		borderWidth: 4,
 		borderColor: colors.green,
 	},
+
+	slider: { height: 40, justifyContent: "center" },
+	sliderTrack: {
+		height: 23,
+		borderRadius: 11.5,
+		backgroundColor: colors.background,
+		boxShadow: "inset 0 4px 4px rgba(0, 0, 0, 0.25)",
+		overflow: "hidden",
+	},
+	sliderFill: { height: 23, borderRadius: 11.5, backgroundColor: colors.green },
+	sliderThumb: { position: "absolute", top: 0 },
 });
