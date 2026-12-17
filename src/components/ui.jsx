@@ -215,6 +215,7 @@ export function EventCard({ photo, tag, title, date, place, price, saved, onSave
 			/>
 			<LinearGradient colors={photoGradient} locations={[0.35, 1]} style={styles.fill} />
 			<View style={styles.largeTop}>
+				{/* lege view zodat het hart rechts blijft */}
 				{tag ? <Tag label={tag} /> : <View />}
 				<Heart saved={saved} onPress={onSave} />
 			</View>
@@ -315,14 +316,15 @@ export function Toggle({ value, onChange }) {
 
 export function Slider({ value, min, max, step = 1, onChange }) {
 	const [width, setWidth] = useState(0);
+	// 40 is het bolletje, 20 de helft ervan
 	const room = Math.max(width - 40, 1);
 	const left = ((value - min) / (max - min)) * room;
 
 	const pan = usePanGesture({
 		runOnJS: true,
 		activeOffsetX: [-8, 8],
-		onUpdate: (e) => {
-			const ratio = Math.min(Math.max((e.x - 20) / room, 0), 1);
+		onUpdate: (event) => {
+			const ratio = Math.min(Math.max((event.x - 20) / room, 0), 1);
 			const next = min + Math.round((ratio * (max - min)) / step) * step;
 			if (next !== value) onChange(next);
 		},
@@ -331,7 +333,7 @@ export function Slider({ value, min, max, step = 1, onChange }) {
 	return (
 		<GestureDetector gesture={pan}>
 			<View
-				onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+				onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
 				accessibilityRole="adjustable"
 				accessibilityValue={{ min, max, now: value }}
 				style={styles.slider}
@@ -386,7 +388,7 @@ const styles = StyleSheet.create({
 	},
 	chipLabel: { fontFamily: fonts.titleRegular, fontSize: sizes.textSmall, color: colors.purple },
 
-	avatarBox: { alignItems: "center", gap: 0 },
+	avatarBox: { alignItems: "center" },
 	avatar: { backgroundColor: colors.purple, borderWidth: 1, borderColor: colors.white },
 	avatarSelected: { borderWidth: 2, borderColor: colors.green },
 	avatarEmpty: { alignItems: "center", justifyContent: "center" },
