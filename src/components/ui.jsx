@@ -40,8 +40,8 @@ function usePressScale(pressedScale) {
 
 export function Button({ label, onPress, variant = "primary", icon, style }) {
 	const press = usePressScale(0.96);
-	// secondary is de oude naam, schermen gebruiken die nog
-	const look = variant === "secondary" ? "outline" : variant;
+	// secondary = wit zoals clear, groene rand is "geselecteerd" in de stijlgids
+	const look = variant === "secondary" ? "clear" : variant;
 	return (
 		<AnimatedPressable
 			onPress={onPress}
