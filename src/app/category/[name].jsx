@@ -1,10 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	ActivityIndicator,
 	Alert,
 	FlatList,
+	Pressable,
 	StyleSheet,
 	Text,
 	useWindowDimensions,
@@ -12,7 +13,7 @@ import {
 } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, EmptyState, EventCard } from "@/components/ui";
+import { EmptyState, EventCard } from "@/components/ui";
 import { navHeight } from "@/components/nav";
 import { api } from "@/lib/api";
 import { toEvent } from "@/lib/events";
@@ -152,12 +153,19 @@ export default function CategoryScreen() {
 				key={name}
 				ListHeaderComponent={
 					<View style={styles.header}>
-						<Button
-							label="Terug"
-							icon={<Ionicons name="chevron-back" size={20} color="#40404A" />}
+						<Pressable
 							onPress={goBack}
-							style={styles.back}
-						/>
+							hitSlop={8}
+							accessibilityRole="button"
+							style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+						>
+							<Image
+								source={require("@/assets/icons/terug_grey.svg")}
+								style={styles.backIcon}
+								contentFit="contain"
+							/>
+							<Text style={styles.backLabel}>Terug</Text>
+						</Pressable>
 						<Text style={styles.title}>{isKnown ? titles[name] : "Activiteiten"}</Text>
 					</View>
 				}
@@ -192,7 +200,20 @@ export default function CategoryScreen() {
 const styles = StyleSheet.create({
 	container: { flex: 1, backgroundColor: "#40404A" },
 	header: { paddingHorizontal: 16, gap: 20 },
-	back: { alignSelf: "flex-start", height: 36, paddingHorizontal: 12, gap: 4, borderRadius: 10 },
+	// geen Button, die heeft label 18 en hier moet het 16 zijn
+	back: {
+		alignSelf: "flex-start",
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 8,
+		paddingHorizontal: 12,
+		paddingVertical: 8,
+		borderRadius: 15,
+		backgroundColor: "#1EFF00",
+	},
+	pressed: { opacity: 0.8 },
+	backIcon: { width: 10, height: 14 },
+	backLabel: { fontFamily: "Reservation-Wide", fontSize: 16, color: "#40404A" },
 	title: { fontFamily: "Reservation-Wide", fontSize: 28, color: "#FFFFFF" },
 	list: { paddingBottom: navHeight + 40, gap: 24 },
 	column: { paddingHorizontal: 16, gap: 12 },
