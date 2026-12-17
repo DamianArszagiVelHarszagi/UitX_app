@@ -1,5 +1,5 @@
 import JoinButton from "@/components/joinbutton";
-import { AvatarCircle, Button, Chip, Heart, Tag } from "@/components/ui";
+import { AvatarCircle, BottomPanel, Chip, Heart, Tag } from "@/components/ui";
 import { api } from "@/lib/api";
 import { photoUrl, toEvent } from "@/lib/events";
 import { Ionicons } from "@expo/vector-icons";
@@ -62,8 +62,13 @@ export default function DetailScreen() {
 	const [loadError, setLoadError] = useState(null);
 	const [isSaved, setIsSaved] = useState(false);
 	const [isGoing, setIsGoing] = useState(false);
-	const [question, setQuestion] = useState(ask);
+	// ask gaat weg na sluiten, met de eerste waarde laden we niet opnieuw
+	const [firstAsk] = useState(ask);
+	const [step, setStep] = useState(null);
+	const [panelOpen, setPanelOpen] = useState(false);
 	const [stars, setStars] = useState(0);
+	const [busy, setBusy] = useState(false);
+	const [panelError, setPanelError] = useState(null);
 
 	useEffect(() => {
 		api(`/events/${id}`)
@@ -71,9 +76,38 @@ export default function DetailScreen() {
 				setEvent(toEvent(json));
 				setIsSaved(json.is_saved ?? false);
 				setIsGoing(json.is_going ?? false);
+
+				// oude backend stuurt checked_in en rating nog niet
+				const checkedIn = json.checked_in ?? false;
+				const rating = json.rating ?? null;
+				if (!firstAsk || rating !== null) return;
+
+				setPanelOpen(true);
+				if (checkedIn) {
+					setStep("stars");
+				} else if (firstAsk === "was_er") {
+					// user tikte al "Ik was er" in de melding, dus meteen inchecken
+					setStep("stars");
+					setBusy(true);
+					api(`/events/${id}/check-in`, { method: "POST" })
+						.then(() => setIsGoing(true))
+						.catch(() => {
+							setStep("ask");
+							setPanelError("Inchecken niet gelukt, probeer opnieuw.");
+						})
+						.finally(() => setBusy(false));
+				} else {
+					setStep("ask");
+				}
 			})
 			.catch(setLoadError);
-	}, [id]);
+	}, [id, firstAsk]);
+
+	useEffect(() => {
+		if (step !== "thanks") return;
+		const timer = setTimeout(() => setPanelOpen(false), 1500);
+		return () => clearTimeout(timer);
+	}, [step]);
 
 	async function toggle(action, isOn, setOn) {
 		setOn(!isOn);
@@ -85,26 +119,44 @@ export default function DetailScreen() {
 		}
 	}
 
+	function closePanel() {
+		setPanelOpen(false);
+		router.setParams({ ask: undefined });
+	}
+
 	async function checkIn() {
+		if (busy) return;
+		setBusy(true);
+		setPanelError(null);
 		try {
 			await api(`/events/${id}/check-in`, { method: "POST" });
 			setIsGoing(true);
-			setQuestion(null);
-			Alert.alert("Ingecheckt", "Je vrienden zien dat je er bent.");
-		} catch (error) {
-			Alert.alert("Inchecken niet gelukt", error.message);
+			setStep("stars");
+		} catch {
+			setPanelError("Inchecken niet gelukt, probeer opnieuw.");
 		}
+		setBusy(false);
 	}
 
 	async function sendRating() {
+		if (busy) return;
+		setBusy(true);
+		setPanelError(null);
 		try {
 			await api(`/events/${id}/rate`, { method: "POST", body: { rating: stars } });
-			setQuestion(null);
-			Alert.alert("Bedankt!", "Je score is verstuurd.");
-		} catch (error) {
-			Alert.alert("Versturen niet gelukt", error.message);
+			setStep("thanks");
+			router.setParams({ ask: undefined });
+		} catch {
+			setPanelError("Versturen niet gelukt, probeer opnieuw.");
 		}
+		setBusy(false);
 	}
+
+	const panels = {
+		ask: { title: "Was je er?", clearLabel: "Nee", onClear: closePanel, applyLabel: "Ja, ik was er", onApply: checkIn },
+		stars: { title: "Hoe was het?", clearLabel: "Later", onClear: closePanel, applyLabel: "Versturen", onApply: sendRating },
+		thanks: { title: "Bedankt!", clearLabel: "Sluiten", onClear: closePanel, applyLabel: "Ok", onApply: closePanel },
+	};
 
 	const backButton = (
 		<Pressable
@@ -230,43 +282,35 @@ export default function DetailScreen() {
 				<JoinButton going={isGoing} onPress={() => toggle("going", isGoing, setIsGoing)} style={styles.flex} />
 			</View>
 
-			{question === "check_in" ? (
-				<View style={[styles.askCard, { paddingBottom: bottomSpace }]}>
-					<Text style={styles.askTitle}>Ben je er?</Text>
-					<Text style={styles.descriptionText}>Check in zodat je vrienden zien dat je er bent.</Text>
-					<View style={styles.askButtons}>
-						<Button label="Nee" variant="secondary" onPress={() => setQuestion(null)} style={styles.flex} />
-						<Button label="Ja" onPress={checkIn} style={styles.flex} />
-					</View>
-				</View>
-			) : null}
+			{step ? (
+				<BottomPanel visible={panelOpen} onClose={closePanel} {...panels[step]}>
+					{step === "ask" ? (
+						<Text style={styles.descriptionText}>
+							Was je bij {event.title}? Dan kan je het daarna een score geven.
+						</Text>
+					) : null}
 
-			{question === "rate" ? (
-				<View style={[styles.askCard, { paddingBottom: bottomSpace }]}>
-					<Text style={styles.askTitle}>Hoe was het?</Text>
-					<View
-						style={styles.stars}
-						accessible
-						accessibilityRole="adjustable"
-						accessibilityLabel="Score"
-						accessibilityValue={{ min: 0, max: 5, now: stars, text: `${stars} van 5 sterren` }}
-						accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-						onAccessibilityAction={(e) =>
-							setStars(e.nativeEvent.actionName === "increment" ? Math.min(stars + 1, 5) : Math.max(stars - 1, 0))
-						}
-					>
-						{[1, 2, 3, 4, 5].map((number) => (
-							<Pressable key={number} onPress={() => setStars(stars === number ? 0 : number)} hitSlop={8}>
-								<Ionicons name={number <= stars ? "star" : "star-outline"} size={40} color="#1EFF00" />
-							</Pressable>
-						))}
-					</View>
-					<Text style={styles.descriptionText}>{stars} van 5 sterren</Text>
-					<View style={styles.askButtons}>
-						<Button label="Later" variant="secondary" onPress={() => setQuestion(null)} style={styles.flex} />
-						<Button label="Verstuur" onPress={sendRating} style={styles.flex} />
-					</View>
-				</View>
+					{step === "stars" ? (
+						<View style={styles.stars}>
+							{[1, 2, 3, 4, 5].map((number) => (
+								<Pressable
+									key={number}
+									onPress={() => setStars(stars === number ? 0 : number)}
+									hitSlop={8}
+									accessibilityRole="button"
+									accessibilityLabel={number === 1 ? "1 ster" : `${number} sterren`}
+									accessibilityState={{ selected: number <= stars }}
+								>
+									<Ionicons name={number <= stars ? "star" : "star-outline"} size={40} color="#1EFF00" />
+								</Pressable>
+							))}
+						</View>
+					) : null}
+
+					{step === "thanks" ? <Text style={styles.descriptionText}>Je score is verstuurd.</Text> : null}
+
+					{panelError ? <Text style={styles.descriptionText}>{panelError}</Text> : null}
+				</BottomPanel>
 			) : null}
 		</View>
 	);
@@ -399,28 +443,6 @@ const styles = StyleSheet.create({
 		borderTopLeftRadius: 20,
 		borderTopRightRadius: 20,
 		backgroundColor: "#40404A",
-	},
-	askCard: {
-		position: "absolute",
-		bottom: 0,
-		left: 0,
-		right: 0,
-		gap: 16,
-		paddingHorizontal: 16,
-		paddingTop: 24,
-		borderTopLeftRadius: 20,
-		borderTopRightRadius: 20,
-		backgroundColor: "#340C7F",
-	},
-	askTitle: {
-		fontFamily: "Reservation-Wide",
-		fontSize: 24,
-		lineHeight: 30,
-		color: "#FFFFFF",
-	},
-	askButtons: {
-		flexDirection: "row",
-		gap: 16,
 	},
 	stars: {
 		flexDirection: "row",
