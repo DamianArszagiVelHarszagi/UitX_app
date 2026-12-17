@@ -12,7 +12,13 @@ import {
 	View,
 	useWindowDimensions,
 } from "react-native";
-import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-native-gesture-handler";
+import {
+	GestureDetector,
+	GestureHandlerRootView,
+	useCompetingGestures,
+	usePanGesture,
+	useTapGesture,
+} from "react-native-gesture-handler";
 import Animated, {
 	Easing,
 	FadeIn,
@@ -323,19 +329,27 @@ export function Slider({ value, min, max, step = 1, onChange }) {
 	const ratio = max > min ? Math.min(Math.max((value - min) / (max - min), 0), 1) : 0;
 	const left = ratio * room;
 
+	function moveTo(x) {
+		const touchRatio = Math.min(Math.max((x - 20) / room, 0), 1);
+		const next = Math.min(max, min + Math.round((touchRatio * (max - min)) / step) * step);
+		if (next !== value) onChange(next);
+	}
+
 	const pan = usePanGesture({
 		runOnJS: true,
 		activeOffsetX: [-8, 8],
 		failOffsetY: [-10, 10],
-		onUpdate: (event) => {
-			const dragRatio = Math.min(Math.max((event.x - 20) / room, 0), 1);
-			const next = Math.min(max, min + Math.round((dragRatio * (max - min)) / step) * step);
-			if (next !== value) onChange(next);
-		},
+		onUpdate: (event) => moveTo(event.x),
 	});
+	const tap = useTapGesture({
+		runOnJS: true,
+		onActivate: (event) => moveTo(event.x),
+	});
+	// wie eerst actief wordt wint: stil tikken = tap, slepen = pan
+	const gesture = useCompetingGestures(pan, tap);
 
 	return (
-		<GestureDetector gesture={pan}>
+		<GestureDetector gesture={gesture}>
 			<View
 				onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
 				accessibilityRole="adjustable"
