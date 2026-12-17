@@ -44,6 +44,14 @@ function thisMonth() {
 	return shiftMonth(`${today.getFullYear()}-${today.getMonth() + 1}-01`, 0);
 }
 
+const dayCircle = {
+	width: 36,
+	height: 36,
+	borderRadius: 18,
+	alignItems: "center",
+	justifyContent: "center",
+};
+
 export default function ProfileCalendar({ events, selectedDate, onSelectDate }) {
 	const [currentMonth, setCurrentMonth] = useState(thisMonth);
 
@@ -53,40 +61,23 @@ export default function ProfileCalendar({ events, selectedDate, onSelectDate }) 
 		if (!event.start_date) return;
 		markedDates[event.start_date.slice(0, 10)] = {
 			customStyles: {
-				container: {
-					backgroundColor: "#1EFF00",
-					borderRadius: 18,
-					width: 36,
-					height: 36,
-					alignItems: "center",
-					justifyContent: "center",
-				},
-				text: {
-					color: "#340C7F",
-					fontFamily: "Poppins-Bold",
-				},
+				container: { ...dayCircle, backgroundColor: "#1EFF00" },
+				text: { color: "#340C7F", fontFamily: "Poppins-Bold" },
 			},
 		};
 	});
 
 	if (selectedDate) {
-		const existing = markedDates[selectedDate]?.customStyles;
+		const hasEvent = Boolean(markedDates[selectedDate]);
 		markedDates[selectedDate] = {
 			customStyles: {
 				container: {
-					backgroundColor: existing ? "#1EFF00" : "#340C7F",
-					borderRadius: 18,
-					width: 36,
-					height: 36,
-					alignItems: "center",
-					justifyContent: "center",
+					...dayCircle,
+					backgroundColor: hasEvent ? "#1EFF00" : "#340C7F",
 					borderWidth: 2,
 					borderColor: "#FFFFFF",
 				},
-				text: {
-					color: existing ? "#340C7F" : "#FFFFFF",
-					fontFamily: "Poppins-Bold",
-				},
+				text: { color: hasEvent ? "#340C7F" : "#FFFFFF", fontFamily: "Poppins-Bold" },
 			},
 		};
 	}
