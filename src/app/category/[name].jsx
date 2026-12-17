@@ -219,5 +219,5 @@ const styles = StyleSheet.create({
 	title: { fontFamily: "Reservation-Wide", fontSize: 20, color: "#FFFFFF" },
 	list: { paddingBottom: navHeight + 32, gap: 24 },
 	column: { paddingHorizontal: 16, gap: 16 },
-	loading: { marginTop: 40 },
+	loading: { marginTop: 32 },
 });
