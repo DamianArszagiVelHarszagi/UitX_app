@@ -111,7 +111,7 @@ export default function FriendsScreen() {
 					</Pressable>
 				</Link>
 
-				{!loaded && <ActivityIndicator size="large" color="#1EFF00" style={styles.loading} />}
+				{!loaded && <ActivityIndicator size="large" color={colors.green} style={styles.loading} />}
 				{failed && <EmptyState title="Kan je vrienden niet laden" text="Controleer je verbinding." />}
 
 				{requests.length > 0 && <Text style={styles.sectionTitle}>Vriendschapsverzoeken</Text>}
@@ -123,7 +123,7 @@ export default function FriendsScreen() {
 						layout={LinearTransition.duration(250)}
 					>
 						<View style={styles.requestTop}>
-							<AvatarCircle uri={user.avatar_url} name={user.name} size={50} />
+							<AvatarCircle uri={user.avatar_url} name={user.name} size={51} />
 							<View style={styles.requestText}>
 								<Text style={styles.requestName} numberOfLines={1}>
 									{user.name}
@@ -234,41 +234,43 @@ const styles = StyleSheet.create({
 		fontFamily: fonts.title,
 	},
 	loading: {
-		marginTop: 40,
+		marginTop: 32,
 	},
 	sectionTitle: {
-		color: "#FFFFFF",
-		fontFamily: "Reservation-Wide",
-		fontSize: 18,
+		color: colors.white,
+		fontFamily: fonts.title,
+		fontSize: 20,
+		lineHeight: 30,
 		marginHorizontal: 16,
-		marginTop: 20,
+		marginTop: 32,
 	},
 	request: {
 		marginHorizontal: 16,
-		paddingVertical: 12,
+		marginTop: 16,
+		gap: 16,
 	},
 	requestTop: {
 		flexDirection: "row",
 		alignItems: "center",
+		gap: 16,
 	},
 	requestText: {
 		flex: 1,
-		marginLeft: 16,
 	},
 	requestName: {
-		color: "#FFFFFF",
-		fontFamily: "Reservation-Wide",
-		fontSize: 18,
+		color: colors.white,
+		fontFamily: fonts.title,
+		fontSize: 20,
+		lineHeight: 30,
 	},
 	requestSub: {
-		color: "#FFFFFF",
-		fontFamily: "Poppins-Regular",
+		color: colors.white,
+		fontFamily: fonts.body,
 		fontSize: 14,
 	},
 	requestButtons: {
 		flexDirection: "row",
 		gap: 8,
-		marginTop: 12,
 	},
 	friendsRow: {
 		flexDirection: "row",
