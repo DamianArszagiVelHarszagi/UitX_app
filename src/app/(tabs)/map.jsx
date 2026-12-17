@@ -262,8 +262,9 @@ export default function MapScreen() {
 									</Text>
 									<Pressable
 										onPress={() => setSelected(null)}
-										hitSlop={12}
+										hitSlop={16}
 										style={styles.close}
+										accessibilityRole="button"
 										accessibilityLabel="Sluiten"
 									>
 										<Image source={require("@/assets/icons/close_green.svg")} style={styles.closeIcon} />

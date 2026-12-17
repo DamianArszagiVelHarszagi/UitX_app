@@ -186,7 +186,7 @@ export default function ProfileScreen() {
 									accessibilityRole="button"
 									accessibilityLabel="Profielfoto veranderen"
 								>
-									<Ionicons name="pencil" size={14} color="#FFFFFF" />
+									<Ionicons name="pencil" size={14} color="#40404A" />
 								</TouchableOpacity>
 							</View>
 
@@ -270,6 +270,8 @@ export default function ProfileScreen() {
 														: styles.goingButtonInactive,
 												]}
 												onPress={() => toggleGoing(event)}
+												hitSlop={8}
+												accessibilityRole="button"
 											>
 												<Text
 													style={[
@@ -306,7 +308,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 	},
 	loading: {
-		marginTop: 40,
+		marginTop: 32,
 	},
 	profileSection: {
 		flexDirection: "row",
@@ -348,7 +350,7 @@ const styles = StyleSheet.create({
 		backgroundColor: "#340C7F",
 		borderRadius: 999,
 		paddingVertical: 4,
-		paddingHorizontal: 6,
+		paddingHorizontal: 8,
 		gap: 32,
 		marginBottom: 32,
 	},

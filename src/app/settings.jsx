@@ -287,7 +287,7 @@ export default function SettingsScreen() {
 						value={search}
 						onChangeText={setSearch}
 						placeholder="Zoek een stad of gemeente"
-						placeholderTextColor="#40404A"
+						placeholderTextColor="#999999"
 						style={styles.searchInput}
 					/>
 				</View>
