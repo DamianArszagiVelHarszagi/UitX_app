@@ -11,7 +11,7 @@ export default function SmallHeader({
 	onBack,
 	actionHref = "/profile",
 	actionIcon = require("@/assets/icons/profile_grey.svg"),
-	actionAccessibilityLabel = "Profile",
+	actionAccessibilityLabel = "Profiel",
 }) {
 	return (
 		<SafeAreaView style={styles.header} edges={["top"]}>
@@ -20,6 +20,7 @@ export default function SmallHeader({
 					<TouchableOpacity
 						style={styles.backButton}
 						onPress={onBack}
+						hitSlop={8}
 						accessibilityLabel="Terug"
 					>
 						<Image
