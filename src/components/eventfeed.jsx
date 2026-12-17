@@ -27,7 +27,7 @@ export default function EventFeed({ events, onSave, onEnd, footer }) {
 	const navSpace = 76 + Math.max(navHeight - 76, insets.bottom - 15);
 	const pageStyle = [
 		styles.page,
-		{ height: pageHeight, paddingBottom: navSpace + 12 },
+		{ height: pageHeight, paddingBottom: navSpace + 16 },
 	];
 	const hintX = useSharedValue(0);
 	const hintY = useSharedValue(0);
@@ -99,8 +99,8 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	page: {
-		paddingTop: headerHeight + 12,
-		paddingHorizontal: 18,
+		paddingTop: headerHeight + 16,
+		paddingHorizontal: 16,
 		alignItems: "center",
 	},
 	footer: {

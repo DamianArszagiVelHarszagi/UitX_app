@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
 	card: {
 		flex: 1,
 		backgroundColor: colors.purple,
-		borderRadius: 12,
+		borderRadius: 15,
 		overflow: "hidden",
 	},
 	fill: {
@@ -176,8 +176,8 @@ const styles = StyleSheet.create({
 	},
 	tag: {
 		position: "absolute",
-		left: 24,
-		bottom: 22,
+		left: 16,
+		bottom: 16,
 	},
 	badges: {
 		position: "absolute",
@@ -208,10 +208,8 @@ const styles = StyleSheet.create({
 		fontSize: 16,
 	},
 	info: {
-		paddingTop: 20,
-		paddingHorizontal: 24,
-		paddingBottom: 16,
-		gap: 10,
+		padding: 16,
+		gap: 16,
 	},
 	title: {
 		fontFamily: fonts.title,
@@ -224,13 +222,13 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
-		gap: 12,
+		gap: 16,
 	},
 	chips: {
 		flex: 1,
 		flexDirection: "row",
 		flexWrap: "wrap",
-		gap: 10,
+		gap: 8,
 	},
 	chip: {
 		maxWidth: "100%",
